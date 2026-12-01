@@ -27,6 +27,17 @@ object StoragePermissionHelper {
 
     fun hasStoragePermission(context: Context): Boolean {
         return when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
+                val hasMediaAudio = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.READ_MEDIA_AUDIO
+                ) == PackageManager.PERMISSION_GRANTED
+                val hasMediaVideo = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.READ_MEDIA_VIDEO
+                ) == PackageManager.PERMISSION_GRANTED
+                Environment.isExternalStorageManager() && hasMediaAudio && hasMediaVideo
+            }
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
                 Environment.isExternalStorageManager()
             }
@@ -56,6 +67,28 @@ object StoragePermissionHelper {
             return
         }
         appConfig.hasAskedStoragePermission = true
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && context is Activity) {
+            val needMedia = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.READ_MEDIA_AUDIO
+            ) != PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.READ_MEDIA_VIDEO
+            ) != PackageManager.PERMISSION_GRANTED
+            if (needMedia) {
+                pendingCallback = WeakReference(onGranted)
+                ActivityCompat.requestPermissions(
+                    context,
+                    arrayOf(
+                        Manifest.permission.READ_MEDIA_AUDIO,
+                        Manifest.permission.READ_MEDIA_VIDEO
+                    ),
+                    REQ_CODE_STORAGE
+                )
+                return
+            }
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             MaterialAlertDialogBuilder(context)

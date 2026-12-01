@@ -570,6 +570,8 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
 
         phoneRecTickerJob?.cancel()
         stbRecTickerJob?.cancel()
+        AudioStreamPlayer.stop()
+        TtsHelper.stop()
         StreamRecorderManager.removeListener(this)
         serviceScope.cancel()
         AppLogger.i("GMScreenBackgroundService", "Background foreground service destroyed")

@@ -229,6 +229,8 @@ class ChannelsFragment : Fragment() {
             }
         }
 
+        btnSatelliteFilter.text = "فیلتر ماهواره: همه ماهواره‌ها"
+        btnSatelliteFilter.contentDescription = "فیلتر ماهواره: همه ماهواره‌ها"
         btnSatelliteFilter.setOnClickListener {
             showSatelliteSelectionDialog()
         }
@@ -297,10 +299,12 @@ class ChannelsFragment : Fragment() {
                 filterChannels()
 
                 announceJob?.cancel()
-                announceJob = viewLifecycleOwner.lifecycleScope.launch {
-                    delay(400)
-                    val count = (recyclerViewChannels.adapter as? ChannelsAdapter)?.itemCount ?: 0
-                    AccessibilityHelper.announce(recyclerViewChannels, "$count کانال پیدا شد")
+                if (edtSearch.hasFocus()) {
+                    announceJob = viewLifecycleOwner.lifecycleScope.launch {
+                        delay(400)
+                        val count = (recyclerViewChannels.adapter as? ChannelsAdapter)?.itemCount ?: 0
+                        AccessibilityHelper.announce(recyclerViewChannels, "$count کانال پیدا شد")
+                    }
                 }
             }
             override fun afterTextChanged(s: Editable?) {}
@@ -392,14 +396,16 @@ class ChannelsFragment : Fragment() {
             .setSingleChoiceItems(items.toTypedArray(), selectedIndex) { dialog, which ->
                 if (which == 0) {
                     selectedSatelliteId = -1
-                    btnSatelliteFilter.text = "همه ماهواره‌ها"
-                    AccessibilityHelper.announce(btnSatelliteFilter, "فیلتر بر روی همه ماهواره‌ها تنظیم شد")
+                    btnSatelliteFilter.text = "فیلتر ماهواره: همه ماهواره‌ها"
+                    btnSatelliteFilter.contentDescription = "فیلتر ماهواره: همه ماهواره‌ها"
+                    AccessibilityHelper.announce(btnSatelliteFilter, "فیلتر ماهواره: همه ماهواره‌ها")
                 } else {
                     val sat = activeSats.getOrNull(which - 1)
                     if (sat != null) {
                         selectedSatelliteId = sat.first
-                        btnSatelliteFilter.text = sat.second
-                        AccessibilityHelper.announce(btnSatelliteFilter, "فیلتر اعمال شد: ${sat.second}، شامل ${sat.third} شبکه")
+                        btnSatelliteFilter.text = "فیلتر ماهواره: ${sat.second}"
+                        btnSatelliteFilter.contentDescription = "فیلتر ماهواره: ${sat.second}"
+                        AccessibilityHelper.announce(btnSatelliteFilter, "فیلتر ماهواره: ${sat.second}، شامل ${sat.third} شبکه")
                     }
                 }
                 filterChannels()
@@ -428,7 +434,9 @@ class ChannelsFragment : Fragment() {
                     if (playingCh != null && playingCh.satIndex >= 0) {
                         hasAutoSelectedSatOnConnect = true
                         selectedSatelliteId = playingCh.satIndex
-                        btnSatelliteFilter.text = playingCh.satelliteName.ifBlank { "ماهواره #${playingCh.satIndex}" }
+                        val satTitle = playingCh.satelliteName.ifBlank { "ماهواره #${playingCh.satIndex}" }
+                        btnSatelliteFilter.text = "فیلتر ماهواره: $satTitle"
+                        btnSatelliteFilter.contentDescription = "فیلتر ماهواره: $satTitle"
                     }
                 }
                 filterChannels()

@@ -43,6 +43,7 @@ object AudioStreamPlayer {
     fun play(context: Context, httpUrl: String, channel: Channel) {
         currentChannel = channel
         isStreaming = true
+        GMScreenBackgroundService.startService(context.applicationContext)
 
         if (exoPlayer == null) {
             val audioAttributes = AudioAttributes.Builder()
@@ -53,6 +54,7 @@ object AudioStreamPlayer {
             exoPlayer = ExoPlayer.Builder(context.applicationContext)
                 .setAudioAttributes(audioAttributes, true)
                 .build().apply {
+                    setWakeMode(C.WAKE_MODE_NETWORK)
                     addListener(object : Player.Listener {
                         override fun onIsPlayingChanged(playing: Boolean) {
                             this@AudioStreamPlayer.isPlaying = playing

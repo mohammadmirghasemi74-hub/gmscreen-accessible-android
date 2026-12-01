@@ -108,9 +108,12 @@ class MainActivity : AppCompatActivity() {
                 moveTaskToBack(true)
             }
             .setNegativeButton("خروج کامل از برنامه") { _, _ ->
+                com.gmscreen.accessible.player.AudioStreamPlayer.stop()
+                com.gmscreen.accessible.util.TtsHelper.stop()
                 com.gmscreen.accessible.service.GMScreenBackgroundService.stopService(this)
                 GMScreenApplication.instance.repository.disconnect()
                 finishAffinity()
+                android.os.Process.killProcess(android.os.Process.myPid())
             }
             .setNeutralButton("انصراف", null)
             .show()

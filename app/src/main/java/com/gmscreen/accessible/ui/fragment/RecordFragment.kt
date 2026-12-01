@@ -1614,10 +1614,6 @@ class RecordFragment : Fragment() {
         btnStartPhoneAudioRec.isEnabled = true
         updateFormatLabels()
 
-        val activeBtn = if (lastRecordingWasAudio) btnStartPhoneAudioRec else btnStartPhoneVideoRec
-        activeBtn.requestFocus()
-        activeBtn.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED)
-
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val file = com.gmscreen.accessible.player.StreamRecorderManager.stopRecording()
             withContext(Dispatchers.Main) {

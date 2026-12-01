@@ -158,8 +158,15 @@ object EpgHelper {
                 }
             }
             2 -> {
-                val timePart = if (eFmt.isNotBlank()) " تا $eFmt" else ""
-                val nextPart = if (next != null) "؛ برنامه بعدی: ${next.title}" else ""
+                val timePart = if (sFmt.isNotBlank() && eFmt.isNotBlank()) {
+                    " از $sFmt تا $eFmt"
+                } else if (eFmt.isNotBlank()) {
+                    " تا $eFmt"
+                } else ""
+                val nextPart = if (next != null) {
+                    val ns = formatFriendlyTime(next.startRaw)
+                    if (ns.isNotBlank()) "؛ برنامه بعدی: ${next.title} ($ns)" else "؛ برنامه بعدی: ${next.title}"
+                } else ""
                 "برنامه در حال پخش: $title$timePart$nextPart"
             }
             else -> { // 0

@@ -144,11 +144,11 @@ class AppConfig(context: Context) {
         set(value) = prefs.edit().putString(KEY_REC_NAMING_PATTERN, value).apply()
 
     var autoAnnounceEpg: Boolean
-        get() = prefs.getBoolean(KEY_AUTO_ANNOUNCE_EPG, false)
+        get() = prefs.getBoolean(KEY_AUTO_ANNOUNCE_EPG, true)
         set(value) = prefs.edit().putBoolean(KEY_AUTO_ANNOUNCE_EPG, value).apply()
 
     var epgAnnounceDetail: Int
-        get() = prefs.getInt(KEY_EPG_ANNOUNCE_DETAIL, 0)
+        get() = prefs.getInt(KEY_EPG_ANNOUNCE_DETAIL, 2)
         set(value) = prefs.edit().putInt(KEY_EPG_ANNOUNCE_DETAIL, value).apply()
 
     var parentalPin: String
