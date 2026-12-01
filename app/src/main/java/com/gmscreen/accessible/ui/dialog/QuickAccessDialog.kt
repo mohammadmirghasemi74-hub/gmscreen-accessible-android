@@ -49,6 +49,7 @@ object QuickAccessDialog {
     }
 
     private val repository get() = GMScreenApplication.instance.repository
+    private var activeRefreshUi: (() -> Unit)? = null
 
     val ALL_AVAILABLE_ACTIONS = listOf(
         ActionItem("power", "🔴 روشن / خاموش (Power)", "خاموش یا روشن کردن رسیور", Color.parseColor("#B91C1C"), true),
@@ -77,22 +78,41 @@ object QuickAccessDialog {
             }
         ),
         ActionItem(
-            id = "rec_phone_toggle",
-            defaultTitle = "🎙 ضبط فوری گوشی",
-            defaultDescription = "آغاز ضبط صدای شبکه زنده روی حافظه گوشی",
+            id = "rec_phone_audio_toggle",
+            defaultTitle = "🎙 ضبط صوتی کانال",
+            defaultDescription = "آغاز ضبط صوتی شبکه زنده روی حافظه گوشی",
             defaultBgTint = Color.parseColor("#7C3AED"),
             isDefault = true,
             dynamicTitle = {
-                if (StreamRecorderManager.isRecording) "⏹ توقف ضبط گوشی"
-                else "🎙 ضبط فوری گوشی"
+                if (StreamRecorderManager.isRecording && StreamRecorderManager.isRecordingAudioOnly) "⏹ توقف ضبط صوتی"
+                else "🎙 ضبط صوتی کانال"
             },
             dynamicDescription = {
-                if (StreamRecorderManager.isRecording) "پایان ضبط و ذخیره‌سازی فایل صوتی روی گوشی"
-                else "آغاز ضبط صدای زنده شبکه فعلی روی حافظه گوشی"
+                if (StreamRecorderManager.isRecording && StreamRecorderManager.isRecordingAudioOnly) "پایان ضبط صوتی و ذخیره‌سازی فایل روی گوشی"
+                else "آغاز ضبط صوتی زنده شبکه فعلی روی حافظه گوشی"
             },
             dynamicBgTint = {
-                if (StreamRecorderManager.isRecording) Color.parseColor("#4B5563")
+                if (StreamRecorderManager.isRecording && StreamRecorderManager.isRecordingAudioOnly) Color.parseColor("#4B5563")
                 else Color.parseColor("#7C3AED")
+            }
+        ),
+        ActionItem(
+            id = "rec_phone_video_toggle",
+            defaultTitle = "🎥 ضبط تصویری کانال",
+            defaultDescription = "آغاز ضبط تصویری شبکه زنده روی حافظه گوشی",
+            defaultBgTint = Color.parseColor("#6D28D9"),
+            isDefault = true,
+            dynamicTitle = {
+                if (StreamRecorderManager.isRecording && !StreamRecorderManager.isRecordingAudioOnly) "⏹ توقف ضبط تصویری"
+                else "🎥 ضبط تصویری کانال"
+            },
+            dynamicDescription = {
+                if (StreamRecorderManager.isRecording && !StreamRecorderManager.isRecordingAudioOnly) "پایان ضبط تصویری و ذخیره‌سازی فایل روی گوشی"
+                else "آغاز ضبط تصویری زنده شبکه فعلی روی حافظه گوشی"
+            },
+            dynamicBgTint = {
+                if (StreamRecorderManager.isRecording && !StreamRecorderManager.isRecordingAudioOnly) Color.parseColor("#4B5563")
+                else Color.parseColor("#6D28D9")
             }
         ),
         ActionItem("status", "📢 گزارش وضعیت", "خواندن صوتی وضعیت رسیور، شبکه فعلی و مدت ضبط", Color.parseColor("#0369A1"), true),
@@ -315,6 +335,7 @@ object QuickAccessDialog {
 
         // 2. Setup Action Buttons Pager (Carousel)
         lateinit var refreshActionButtons: () -> Unit
+        activeRefreshUi = { refreshActionButtons() }
 
         val removeAction = { item: ActionItem ->
             MaterialAlertDialogBuilder(activity)
@@ -343,7 +364,7 @@ object QuickAccessDialog {
                 it.id != "vol_slider" && selectedIds.contains(it.id)
             }
 
-            val pageSize = 6
+            val pageSize = 10
             val pages = if (actionsToDisplay.isEmpty()) {
                 listOf(emptyList())
             } else {
@@ -466,14 +487,15 @@ object QuickAccessDialog {
     private fun handleQuickAction(activity: Activity, action: ActionItem, buttonView: MaterialButton) {
         val isConnected = repository.isConnected.value
 
-        if (!isConnected && action.id != "status" && action.id != "rec_phone_toggle") {
+        val isPhoneRecAction = action.id == "rec_phone_audio_toggle" || action.id == "rec_phone_video_toggle"
+        if (!isConnected && action.id != "status" && !isPhoneRecAction) {
             val msg = "رسیور متصل نیست. لطفاً ابتدا به رسیور متصل شوید."
             AccessibilityHelper.announce(buttonView, msg)
             Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
             return
         }
 
-        if (isConnected && !repository.isStbPowerOn.value && action.id != "power" && action.id != "status" && action.id != "rec_phone_toggle") {
+        if (isConnected && !repository.isStbPowerOn.value && action.id != "power" && action.id != "status" && !isPhoneRecAction) {
             val prompt = "رسیور در حالت آماده‌به‌کار (خاموش) است. آیا می‌خواهید ابتدا رسیور روشن شود؟"
             AccessibilityHelper.announce(buttonView, prompt)
             MaterialAlertDialogBuilder(activity)
@@ -571,50 +593,11 @@ object QuickAccessDialog {
                     }
                 }
             }
-            "rec_phone_toggle" -> {
-                if (StreamRecorderManager.isRecording) {
-                    // Stop phone recording in-place
-                    buttonView.text = "🎙 ضبط فوری گوشی"
-                    buttonView.contentDescription = "🎙 ضبط فوری گوشی. آغاز ضبط صدای شبکه فعلی روی حافظه گوشی"
-                    buttonView.setBackgroundColor(Color.parseColor("#7C3AED"))
-                    AccessibilityHelper.announce(buttonView, "ضبط روی گوشی متوقف شد")
-                    Toast.makeText(activity, "ضبط روی گوشی متوقف شد", Toast.LENGTH_SHORT).show()
-
-                    CoroutineScope(Dispatchers.IO).launch {
-                        StreamRecorderManager.stopRecording()
-                    }
-                } else {
-                    // Start phone recording in-place
-                    val ip = repository.connectedIp.value
-                    val curCh = repository.currentChannel.value
-                    if (ip.isBlank() || curCh == null) {
-                        Toast.makeText(activity, "شبکه‌ای برای ضبط در دسترس نیست", Toast.LENGTH_SHORT).show()
-                        return
-                    }
-                    buttonView.text = "⏹ توقف ضبط گوشی"
-                    buttonView.contentDescription = "⏹ توقف ضبط گوشی. پایان ضبط و ذخیره‌سازی فایل صوتی روی گوشی"
-                    buttonView.setBackgroundColor(Color.parseColor("#4B5563"))
-                    AccessibilityHelper.announce(buttonView, "ضبط شروع شد روی گوشی")
-                    Toast.makeText(activity, "ضبط شروع شد روی گوشی", Toast.LENGTH_SHORT).show()
-
-                    CoroutineScope(Dispatchers.IO).launch {
-                        val file = StreamRecorderManager.startRecording(
-                            activity,
-                            repository.client,
-                            ip,
-                            curCh,
-                            isAudioOnly = true
-                        )
-                        if (file == null) {
-                            withContext(Dispatchers.Main) {
-                                buttonView.text = "🎙 ضبط فوری گوشی"
-                                buttonView.contentDescription = "🎙 ضبط فوری گوشی"
-                                buttonView.setBackgroundColor(Color.parseColor("#7C3AED"))
-                                Toast.makeText(activity, "خطا در شروع ضبط", Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }
-                }
+            "rec_phone_audio_toggle" -> {
+                handleQuickPhoneRecordToggle(activity, buttonView, isAudioOnly = true)
+            }
+            "rec_phone_video_toggle" -> {
+                handleQuickPhoneRecordToggle(activity, buttonView, isAudioOnly = false)
             }
             "play_stream" -> {
                 val curCh = repository.currentChannel.value
@@ -683,6 +666,58 @@ object QuickAccessDialog {
         }
     }
 
+    private fun handleQuickPhoneRecordToggle(
+        activity: FragmentActivity,
+        buttonView: MaterialButton,
+        isAudioOnly: Boolean
+    ) {
+        if (StreamRecorderManager.isRecording) {
+            val wasAudio = StreamRecorderManager.isRecordingAudioOnly
+            CoroutineScope(Dispatchers.IO).launch {
+                val file = StreamRecorderManager.stopRecording()
+                val durStr = StreamRecorderManager.formatDurationPersian(StreamRecorderManager.lastRecordingDurationSeconds)
+                val sizeMb = String.format(java.util.Locale.US, "%.2f", (file?.length() ?: 0L) / (1024.0 * 1024.0))
+                val typeLabel = if (wasAudio) "صوتی" else "تصویری"
+                val msg = "ضبط $typeLabel متوقف و با مدت $durStr و حجم $sizeMb مگابایت ذخیره شد"
+                withContext(Dispatchers.Main) {
+                    activeRefreshUi?.invoke()
+                    AccessibilityHelper.announce(buttonView, msg)
+                    Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()
+                }
+            }
+        } else {
+            val ip = repository.connectedIp.value
+            val curCh = repository.currentChannel.value
+            if (ip.isBlank() || curCh == null) {
+                Toast.makeText(activity, "شبکه‌ای برای ضبط در دسترس نیست", Toast.LENGTH_SHORT).show()
+                return
+            }
+            com.gmscreen.accessible.util.StoragePermissionHelper.ensureStoragePermissionForRecording(activity) {
+                val effectiveAudioOnly = isAudioOnly || curCh.isRadio
+                CoroutineScope(Dispatchers.IO).launch {
+                    val file = StreamRecorderManager.startRecording(
+                        activity,
+                        repository.client,
+                        ip,
+                        curCh,
+                        isAudioOnly = effectiveAudioOnly
+                    )
+                    withContext(Dispatchers.Main) {
+                        activeRefreshUi?.invoke()
+                        if (file != null) {
+                            val typeLabel = if (effectiveAudioOnly) "صوتی" else "تصویری"
+                            val msg = "ضبط $typeLabel شبکه ${curCh.serviceName} روی گوشی آغاز شد"
+                            AccessibilityHelper.announce(buttonView, msg)
+                            Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(activity, "خطا در شروع ضبط", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private fun sendRcuKeyMatchingRemote(keyCode: Int, view: View?, text: String) {
         if (!repository.isConnected.value) {
             val msg = "رسیور متصل نیست. لطفاً ابتدا به رسیور متصل شوید."
@@ -716,8 +751,8 @@ object QuickAccessDialog {
         ),
         ActionCategory(
             "۳. ضبط و پخش زنده",
-            "کلیدهای ضبط فوری فلش، ضبط گوشی و پخش زنده استریم",
-            listOf("rec_stb_toggle", "rec_phone_toggle", "play_stream")
+            "کلیدهای ضبط فوری فلش، ضبط صوتی و تصویری گوشی و پخش زنده استریم",
+            listOf("rec_stb_toggle", "rec_phone_audio_toggle", "rec_phone_video_toggle", "play_stream")
         ),
         ActionCategory(
             "۴. اطلاعات، جدول برنامه‌ها و ابزارها",

@@ -24,6 +24,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.google.android.material.button.MaterialButton
 import com.gmscreen.accessible.GMScreenApplication
@@ -72,6 +73,11 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener {
         setContentView(R.layout.activity_video_player)
 
         playerView = findViewById(R.id.playerViewFullscreen)
+        playerView.resizeMode = if (appConfig.videoLandscapeOrientation) {
+            AspectRatioFrameLayout.RESIZE_MODE_FILL
+        } else {
+            AspectRatioFrameLayout.RESIZE_MODE_FIT
+        }
         btnClosePlayer = findViewById(R.id.btnClosePlayer)
         btnToggleRecordInPlayer = findViewById(R.id.btnToggleRecordInPlayer)
 
@@ -134,22 +140,24 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener {
                 }
             }
         } else {
-            lifecycleScope.launch(Dispatchers.IO) {
-                val file = StreamRecorderManager.startRecording(
-                    this@VideoPlayerActivity,
-                    repository.client,
-                    ip,
-                    channel,
-                    isAudioOnly = false
-                )
-                withContext(Dispatchers.Main) {
-                    if (file != null) {
-                        updateRecordButtonUi(true)
-                        val msg = "ضبط همزمان ویدیویی شبکه ${channel.serviceName} روی گوشی آغاز شد"
-                        AccessibilityHelper.announce(playerView, msg)
-                        Toast.makeText(this@VideoPlayerActivity, msg, Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(this@VideoPlayerActivity, "خطا در شروع ضبط همزمان", Toast.LENGTH_SHORT).show()
+            com.gmscreen.accessible.util.StoragePermissionHelper.ensureStoragePermissionForRecording(this) {
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val file = StreamRecorderManager.startRecording(
+                        this@VideoPlayerActivity,
+                        repository.client,
+                        ip,
+                        channel,
+                        isAudioOnly = false
+                    )
+                    withContext(Dispatchers.Main) {
+                        if (file != null) {
+                            updateRecordButtonUi(true)
+                            val msg = "ضبط همزمان ویدیویی شبکه ${channel.serviceName} روی گوشی آغاز شد"
+                            AccessibilityHelper.announce(playerView, msg)
+                            Toast.makeText(this@VideoPlayerActivity, msg, Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(this@VideoPlayerActivity, "خطا در شروع ضبط همزمان", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
             }
@@ -253,6 +261,15 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener {
 
     override fun onPlayerError(error: PlaybackException) {
         AccessibilityHelper.announce(playerView, "خطا در پخش تصویر یا صدای شبکه")
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        com.gmscreen.accessible.util.StoragePermissionHelper.handlePermissionResult(this, requestCode, grantResults)
     }
 
     override fun onDestroy() {

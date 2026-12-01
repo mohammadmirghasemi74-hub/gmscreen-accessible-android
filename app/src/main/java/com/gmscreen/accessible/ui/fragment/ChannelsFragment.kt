@@ -160,22 +160,24 @@ class ChannelsFragment : Fragment() {
                     }
                 }
             } else {
-                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                    val file = com.gmscreen.accessible.player.StreamRecorderManager.startRecording(
-                        requireContext(),
-                        repository.client,
-                        ip,
-                        ch,
-                        isAudioOnly = true
-                    )
-                    withContext(Dispatchers.Main) {
-                        if (file != null) {
-                            updateAudioBarRecordBtn(true)
-                            val msg = "ضبط صوتی شبکه ${ch.serviceName} روی گوشی آغاز شد"
-                            AccessibilityHelper.announce(btnToggleRecordAudioInBar, msg)
-                            Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
-                        } else {
-                            Toast.makeText(requireContext(), "خطا در شروع ضبط صوتی", Toast.LENGTH_SHORT).show()
+                com.gmscreen.accessible.util.StoragePermissionHelper.ensureStoragePermissionForRecording(requireActivity()) {
+                    viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                        val file = com.gmscreen.accessible.player.StreamRecorderManager.startRecording(
+                            requireContext(),
+                            repository.client,
+                            ip,
+                            ch,
+                            isAudioOnly = true
+                        )
+                        withContext(Dispatchers.Main) {
+                            if (file != null) {
+                                updateAudioBarRecordBtn(true)
+                                val msg = "ضبط صوتی شبکه ${ch.serviceName} روی گوشی آغاز شد"
+                                AccessibilityHelper.announce(btnToggleRecordAudioInBar, msg)
+                                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(requireContext(), "خطا در شروع ضبط صوتی", Toast.LENGTH_SHORT).show()
+                            }
                         }
                     }
                 }
@@ -408,14 +410,29 @@ class ChannelsFragment : Fragment() {
     }
 
     private var hasAnnouncedChannelsIntro = false
+    private var hasAutoSelectedSatOnConnect = false
     private var lastObservedPlayingPid: String? = null
     private var suppressChannelAnnounceUntil = 0L
 
     private fun observeData() {
         viewLifecycleOwner.lifecycleScope.launch {
             repository.channels.collect { allCh ->
+                if (allCh.isEmpty()) {
+                    hasAnnouncedChannelsIntro = false
+                    hasAutoSelectedSatOnConnect = false
+                    filterChannels()
+                    return@collect
+                }
+                if (appConfig.autoSelectCurrentSatellite && !hasAutoSelectedSatOnConnect) {
+                    val playingCh = repository.currentChannel.value
+                    if (playingCh != null && playingCh.satIndex >= 0) {
+                        hasAutoSelectedSatOnConnect = true
+                        selectedSatelliteId = playingCh.satIndex
+                        btnSatelliteFilter.text = playingCh.satelliteName.ifBlank { "ماهواره #${playingCh.satIndex}" }
+                    }
+                }
                 filterChannels()
-                if (allCh.isNotEmpty() && !hasAnnouncedChannelsIntro) {
+                if (!hasAnnouncedChannelsIntro) {
                     hasAnnouncedChannelsIntro = true
                     val radioCount = allCh.count { it.isRadio }
                     val tvCount = allCh.size - radioCount
@@ -512,7 +529,7 @@ class ChannelsFragment : Fragment() {
 
     private fun filterChannels() {
         val allChannels = repository.channels.value
-        val keepGlobal = appConfig.keepGlobalChannelNum
+        val keepGlobal = appConfig.keepGlobalChannelNum || appConfig.autoSelectCurrentSatellite
 
         val filtered = allChannels.filter { ch ->
             val matchesType = if (isRadioMode) ch.isRadio else !ch.isRadio
@@ -544,6 +561,7 @@ class ChannelsFragment : Fragment() {
             }
             recyclerViewChannels.adapter = channelsAdapter
         } else {
+            channelsAdapter?.setKeepGlobalNumber(keepGlobal)
             channelsAdapter?.updateChannels(filtered)
             channelsAdapter?.setCurrentPlayingChannel(repository.currentChannel.value?.serviceId)
         }
@@ -743,7 +761,7 @@ class ChannelsFragment : Fragment() {
                     isAudioStreaming = true
                     updateAudioBarRecordBtn(com.gmscreen.accessible.player.StreamRecorderManager.isRecording)
                     txtAudioPlayingChannel.text = "در حال پخش صوتی: ${channel.serviceName}"
-                    val msg = "پخش صوتی شبکه ${channel.serviceName} با کیفیت عالی آغاز شد. دکمه توقف پخش در پایین صفحه فعال است."
+                    val msg = "پخش صوتی شبکه ${channel.serviceName} با کیفیت عالی آغاز شد. دکمه توقف پخش در بالای صفحه فعال است."
                     AccessibilityHelper.announce(layoutAudioPlayingBar, msg)
                 } else {
                     layoutAudioPlayingBar.visibility = View.GONE
@@ -1187,21 +1205,23 @@ class ChannelsFragment : Fragment() {
             return
         }
 
-        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val file = com.gmscreen.accessible.player.StreamRecorderManager.startRecording(
-                requireContext(),
-                repository.client,
-                ip,
-                channel,
-                isAudioOnly = channel.isRadio
-            )
-            withContext(Dispatchers.Main) {
-                if (file != null) {
-                    val msg = "ضبط زنده شبکه ${channel.serviceName} در گوشی آغاز شد: ${file.name}"
-                    Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show()
-                } else {
-                    val msg = "خطا در شروع ضبط زنده روی گوشی"
-                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+        com.gmscreen.accessible.util.StoragePermissionHelper.ensureStoragePermissionForRecording(requireActivity()) {
+            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                val file = com.gmscreen.accessible.player.StreamRecorderManager.startRecording(
+                    requireContext(),
+                    repository.client,
+                    ip,
+                    channel,
+                    isAudioOnly = channel.isRadio
+                )
+                withContext(Dispatchers.Main) {
+                    if (file != null) {
+                        val msg = "ضبط زنده شبکه ${channel.serviceName} در گوشی آغاز شد: ${file.name}"
+                        Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show()
+                    } else {
+                        val msg = "خطا در شروع ضبط زنده روی گوشی"
+                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         }

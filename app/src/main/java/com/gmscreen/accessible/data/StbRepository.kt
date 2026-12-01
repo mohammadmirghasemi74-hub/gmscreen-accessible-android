@@ -397,6 +397,16 @@ class StbRepository(private val context: Context) {
         return success
     }
 
+    suspend fun getControlSettings(): Map<String, Any>? {
+        if (!client.isConnected) return null
+        return client.getControlSettings()
+    }
+
+    suspend fun verifyStbPassword(password: String): Boolean? {
+        if (!client.isConnected) return null
+        return client.verifyStbPassword(password)
+    }
+
     suspend fun saveStbSettings(settings: Map<String, Any>): Boolean {
         if (!client.isConnected) return false
         return client.saveStbSettings(settings)

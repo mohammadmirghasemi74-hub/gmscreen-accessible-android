@@ -42,6 +42,8 @@ object StreamRecorderManager {
         private set
     var isRecording = false
         private set
+    var isRecordingAudioOnly = true
+        private set
     var currentChannel: Channel? = null
         private set
     var currentRecordingFile: File? = null
@@ -50,6 +52,14 @@ object StreamRecorderManager {
         private set
     var recordingStartTimeMs: Long = 0L
         private set
+    var lastRecordingDurationSeconds: Int = 0
+        private set
+
+    fun formatDurationPersian(totalSeconds: Int): String {
+        val mins = totalSeconds / 60
+        val secs = totalSeconds % 60
+        return if (mins > 0) "$mins دقیقه و $secs ثانیه" else "$secs ثانیه"
+    }
 
     val recordingElapsedSeconds: Int
         get() = if (isRecording && recordingStartTimeMs > 0L) {
@@ -285,6 +295,7 @@ object StreamRecorderManager {
             currentRecordingFile = file
             recordedBytes = 0L
             recordingStartTimeMs = System.currentTimeMillis()
+            isRecordingAudioOnly = isAudioOnly
             isRecording = true
 
             notifyRecordingStarted(file)
@@ -298,6 +309,7 @@ object StreamRecorderManager {
 
     suspend fun stopRecording(): File? = withContext(Dispatchers.IO) {
         if (!isRecording) return@withContext null
+        lastRecordingDurationSeconds = recordingElapsedSeconds
         isRecording = false
         recordingStartTimeMs = 0L
         val file = currentRecordingFile

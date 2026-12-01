@@ -1544,6 +1544,12 @@ class RecordFragment : Fragment() {
             return
         }
 
+        com.gmscreen.accessible.util.StoragePermissionHelper.ensureStoragePermissionForRecording(requireActivity()) {
+            launchPhoneRecording(ip, channel, isAudioOnly)
+        }
+    }
+
+    private fun launchPhoneRecording(ip: String, channel: com.gmscreen.accessible.data.model.Channel, isAudioOnly: Boolean) {
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val file = com.gmscreen.accessible.player.StreamRecorderManager.startRecording(
                 requireContext(),

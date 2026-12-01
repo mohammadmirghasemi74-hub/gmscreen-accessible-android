@@ -43,6 +43,8 @@ class AppConfig(context: Context) {
         private const val KEY_BACKGROUND_ANNOUNCE_EPG = "background_announce_epg"
         private const val KEY_GESTURE_STATUS_ENABLED = "gesture_status_enabled"
         private const val KEY_GESTURE_STATUS_TYPE = "gesture_status_type"
+        private const val KEY_AUTO_SELECT_CURRENT_SAT = "auto_select_current_satellite"
+        private const val KEY_HAS_ASKED_STORAGE_PERMISSION = "has_asked_storage_permission"
         private const val KEY_GESTURE_VIDEO_CLOSE = "gesture_video_close"
         private const val KEY_GESTURE_VIDEO_RECORD = "gesture_video_record"
         private const val KEY_SHOW_VIDEO_ONSCREEN_BUTTONS = "show_video_onscreen_buttons"
@@ -153,6 +155,14 @@ class AppConfig(context: Context) {
         get() = prefs.getString(KEY_PARENTAL_PIN, "0000") ?: "0000"
         set(value) = prefs.edit().putString(KEY_PARENTAL_PIN, value).apply()
 
+    var autoSelectCurrentSatellite: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_SELECT_CURRENT_SAT, false)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_SELECT_CURRENT_SAT, value).apply()
+
+    var hasAskedStoragePermission: Boolean
+        get() = prefs.getBoolean(KEY_HAS_ASKED_STORAGE_PERMISSION, false)
+        set(value) = prefs.edit().putBoolean(KEY_HAS_ASKED_STORAGE_PERMISSION, value).apply()
+
     var sleepTimerMinutes: Int
         get() = prefs.getInt(KEY_SLEEP_TIMER, 0)
         set(value) = prefs.edit().putInt(KEY_SLEEP_TIMER, value).apply()
@@ -221,7 +231,8 @@ class AppConfig(context: Context) {
         "ch_down",
         "vol_slider",
         "rec_stb_toggle",
-        "rec_phone_toggle",
+        "rec_phone_audio_toggle",
+        "rec_phone_video_toggle",
         "status",
         "play_stream"
     )
@@ -235,8 +246,9 @@ class AppConfig(context: Context) {
                 migrated.add("rec_stb_toggle")
                 changed = true
             }
-            if (migrated.remove("rec_phone_instant") || migrated.remove("rec_phone_stop")) {
-                migrated.add("rec_phone_toggle")
+            if (migrated.remove("rec_phone_instant") || migrated.remove("rec_phone_stop") || migrated.remove("rec_phone_toggle")) {
+                migrated.add("rec_phone_audio_toggle")
+                migrated.add("rec_phone_video_toggle")
                 changed = true
             }
             if (!prefs.getBoolean("quick_access_exit_migrated", false)) {

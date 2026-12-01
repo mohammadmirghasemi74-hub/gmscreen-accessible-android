@@ -26,13 +26,20 @@ class GMScreenApplication : Application() {
             private var resumedActivities = 0
             override fun onActivityResumed(activity: Activity) {
                 resumedActivities++
+                val wasForeground = isAppInForeground
                 isAppInForeground = true
+                if (!wasForeground) {
+                    com.gmscreen.accessible.service.GMScreenBackgroundService.updateServiceNotificationIfRunning()
+                }
             }
             override fun onActivityPaused(activity: Activity) {
                 resumedActivities--
                 if (resumedActivities <= 0) {
                     resumedActivities = 0
-                    isAppInForeground = false
+                    if (isAppInForeground) {
+                        isAppInForeground = false
+                        com.gmscreen.accessible.service.GMScreenBackgroundService.updateServiceNotificationIfRunning()
+                    }
                 }
             }
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}

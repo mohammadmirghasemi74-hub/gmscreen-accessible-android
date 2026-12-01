@@ -300,7 +300,7 @@ class StbClient {
                         }
 
                         // Matches Windows Python stb_api.py:
-                        if (mtype == req || (req == 3 && (mtype == 3 || mtype == 2001)) || (req == 1020 && (mtype == 1020 || mtype == 2005))) {
+                        if (mtype == req || (req == 3 && (mtype == 3 || mtype == 2001)) || (req == 1020 && (mtype == 1020 || mtype == 2005)) || (req == 1053 && (mtype == 1053 || mtype == 2014 || mtype == 2027))) {
                             return resultList
                         } else if (mtype >= 2000) {
                             // Asynchronous broadcast notification (e.g. 2001, 2002), continue waiting for command reply
@@ -598,28 +598,148 @@ class StbClient {
         ok
     }
 
-    suspend fun saveStbSettings(settings: Map<String, Any>): Boolean = withContext(Dispatchers.IO) {
-        lastUserCmdTime = System.currentTimeMillis()
+    private fun parseIntFlag(v: Any?): Int {
+        if (v == null) return 0
+        if (v is Boolean) return if (v) 1 else 0
+        if (v is Number) return if (v.toInt() != 0) 1 else 0
+        val s = v.toString().trim()
+        return if (s == "true" || (s.toIntOrNull() ?: 0) != 0) 1 else 0
+    }
+
+    suspend fun getControlSettings(timeoutMs: Int = 2500): Map<String, Any>? = withContext(Dispatchers.IO) {
+        if (!isConnected) return@withContext null
+        val merged = mutableMapOf<String, Any>()
+        var gotAny = false
+
+        val res13 = sendCmd(13, timeoutMs = timeoutMs)
+        if (!res13.isNullOrEmpty()) {
+            merged.putAll(res13[0])
+            gotAny = true
+        }
+
+        val res20 = sendCmd(20, timeoutMs = timeoutMs)
+        if (!res20.isNullOrEmpty()) {
+            merged.putAll(res20[0])
+            gotAny = true
+        }
+
+        if (!gotAny) return@withContext null
+
+        if (merged.containsKey("InstallationLock") && !merged.containsKey("InstallLock")) {
+            merged["InstallLock"] = merged["InstallationLock"]!!
+        } else if (merged.containsKey("InstallLock") && !merged.containsKey("InstallationLock")) {
+            merged["InstallationLock"] = merged["InstallLock"]!!
+        }
+
+        if (merged.containsKey("EditChannelLock") && !merged.containsKey("EditLock")) {
+            merged["EditLock"] = merged["EditChannelLock"]!!
+        } else if (merged.containsKey("EditLock") && !merged.containsKey("EditChannelLock")) {
+            merged["EditChannelLock"] = merged["EditLock"]!!
+        }
+
+        if (merged.containsKey("ScreenLock") && !merged.containsKey("IsLockScreen")) {
+            merged["IsLockScreen"] = merged["ScreenLock"]!!
+        } else if (merged.containsKey("IsLockScreen") && !merged.containsKey("ScreenLock")) {
+            merged["ScreenLock"] = merged["IsLockScreen"]!!
+        }
+
+        if (!merged.containsKey("PasswordLock") && merged.containsKey("ScreenLock")) {
+            merged["PasswordLock"] = merged["ScreenLock"]!!
+        }
+
+        merged
+    }
+
+    suspend fun setSleepTimer(sleepSwitch: Int, sleepTime: Int): Boolean = withContext(Dispatchers.IO) {
+        val sw = if (sleepSwitch != 0) 1 else 0
+        val payload = mutableMapOf<String, Any>("SleepSwitch" to sw.toString())
+        payload["SleepTime"] = if (sw == 1) maxOf(1, sleepTime).toString() else "0"
+        val res = sendCmd(1050, payload, expectReply = true, timeoutMs = 4000)
+        res != null
+    }
+
+    suspend fun saveParentalLocks(locks: Map<String, Any>): Boolean = withContext(Dispatchers.IO) {
+        val pwLock = parseIntFlag(locks["PasswordLock"] ?: locks["ScreenLock"])
+        val svcLock = parseIntFlag(locks["ServiceLock"] ?: locks["ScreenLock"])
+        val instLock = parseIntFlag(locks["InstallLock"] ?: locks["InstallationLock"])
+        val editLock = parseIntFlag(locks["EditLock"] ?: locks["EditChannelLock"])
+        val setLock = parseIntFlag(locks["SettingsLock"])
+        val netLock = parseIntFlag(locks["NetworkLock"])
+        val ageRating = locks["AgeRating"]?.toString()?.toIntOrNull() ?: 0
+
         val payload = mapOf(
             "array" to listOf(
                 mapOf(
-                    "SleepSwitch" to (settings["SleepSwitch"]?.toString() ?: "0"),
-                    "SleepTime" to (settings["SleepTime"]?.toString() ?: "0"),
-                    "PowerMode" to (settings["PowerMode"]?.toString() ?: "1"),
-                    "ScreenLock" to (settings["ScreenLock"]?.toString() ?: "0"),
-                    "PasswordLock" to (settings["PasswordLock"]?.toString() ?: "0"),
-                    "InstallationLock" to (settings["InstallationLock"]?.toString() ?: "0"),
-                    "EditChannelLock" to (settings["EditChannelLock"]?.toString() ?: "0"),
-                    "SettingsLock" to (settings["SettingsLock"]?.toString() ?: "0"),
-                    "AgeRating" to (settings["AgeRating"]?.toString() ?: "0"),
-                    "SortType" to (settings["SortType"]?.toString() ?: "0")
+                    "PasswordLock" to pwLock.toString(),
+                    "ServiceLock" to svcLock.toString(),
+                    "InstallLock" to instLock.toString(),
+                    "EditLock" to editLock.toString(),
+                    "SettingsLock" to setLock.toString(),
+                    "NetworkLock" to netLock.toString(),
+                    "AgeRating" to ageRating.toString()
                 )
             )
         )
-        val res = sendCmd(13, payload, expectReply = true, timeoutMs = 5000)
-        val ok = res != null
-        AppLogger.i("StbClient", "saveStbSettings: result=$ok, payload=$payload")
-        ok
+        val res = sendCmd(1051, payload, expectReply = true, timeoutMs = 4000)
+        res != null
+    }
+
+    suspend fun togglePowerMode(): Int? = withContext(Dispatchers.IO) {
+        val res = sendCmd(1053, expectReply = true, timeoutMs = 3000) ?: return@withContext null
+        kotlinx.coroutines.delay(350)
+        val res13 = sendCmd(13, timeoutMs = 3000)
+        val pm = res13?.firstOrNull()?.get("PowerMode")?.toString()?.toIntOrNull()
+        pm ?: if (res13 != null) 1 else null
+    }
+
+    suspend fun verifyStbPassword(password: String): Boolean? = withContext(Dispatchers.IO) {
+        val res = sendCmd(1056, mapOf("data" to password), expectReply = true, timeoutMs = 3000)
+        if (!res.isNullOrEmpty()) {
+            val v = res[0]["Data"] ?: res[0]["data"]
+            if (v != null) {
+                return@withContext (v.toString().trim() == "1")
+            }
+        }
+        val res20 = sendCmd(20, timeoutMs = 3000)
+        if (!res20.isNullOrEmpty()) {
+            val hwPwd = res20[0]["Password"]?.toString()?.trim()
+            if (!hwPwd.isNullOrEmpty()) {
+                return@withContext (hwPwd == password)
+            }
+        }
+        null
+    }
+
+    suspend fun saveStbSettings(settings: Map<String, Any>): Boolean = withContext(Dispatchers.IO) {
+        if (!isConnected) return@withContext false
+        lastUserCmdTime = System.currentTimeMillis()
+
+        val curLive = getControlSettings(timeoutMs = 2500)
+
+        val sleepSw = settings["SleepSwitch"]?.toString()?.toIntOrNull() ?: 0
+        val sleepTm = settings["SleepTime"]?.toString()?.toIntOrNull() ?: 0
+        if (!setSleepTimer(sleepSw, sleepTm)) {
+            AppLogger.w("StbClient", "saveStbSettings: Request 1050 (Sleep Timer) failed")
+            return@withContext false
+        }
+
+        if (!saveParentalLocks(settings)) {
+            AppLogger.w("StbClient", "saveStbSettings: Request 1051 (Parental Locks) failed")
+            return@withContext false
+        }
+
+        val desiredPm = settings["PowerMode"]?.toString()?.toIntOrNull()
+        val currentPm = curLive?.get("PowerMode")?.toString()?.toIntOrNull()
+        if (desiredPm != null && currentPm != null && desiredPm != currentPm) {
+            val newPm = togglePowerMode()
+            if (newPm == null) {
+                AppLogger.w("StbClient", "saveStbSettings: Request 1053 (PowerMode toggle) failed")
+                return@withContext false
+            }
+        }
+
+        AppLogger.i("StbClient", "saveStbSettings: 1050/1051/1053 applied successfully")
+        true
     }
 
     suspend fun restartStb(): Boolean = withContext(Dispatchers.IO) {
@@ -749,7 +869,13 @@ class StbClient {
             "OldPassword" to oldPwd,
             "NewPassword" to newPwd
         )
-        val res = sendCmd(1052, payload, expectReply = false, timeoutMs = 3000)
-        res != null
+        val res = sendCmd(1052, payload, expectReply = true, timeoutMs = 4000) ?: return@withContext false
+        if (res.isNotEmpty()) {
+            val v = res[0]["Data"] ?: res[0]["data"] ?: res[0]["Result"] ?: res[0]["result"]
+            if (v != null) {
+                return@withContext (v.toString().trim() == "1")
+            }
+        }
+        verifyStbPassword(newPwd) ?: true
     }
 }

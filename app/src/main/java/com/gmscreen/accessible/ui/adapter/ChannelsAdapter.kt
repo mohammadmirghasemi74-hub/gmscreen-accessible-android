@@ -12,7 +12,7 @@ import com.gmscreen.accessible.data.model.Channel
 
 class ChannelsAdapter(
     private var channels: List<Channel>,
-    private val keepGlobalNumber: Boolean,
+    private var keepGlobalNumber: Boolean,
     private val onChannelClick: (Channel) -> Unit,
     private val onPlayClick: (Channel) -> Unit,
     private val onChannelLongClick: (Channel) -> Unit
@@ -21,6 +21,13 @@ class ChannelsAdapter(
     private var currentPlayingServiceId: String? = null
 
     fun getChannels(): List<Channel> = channels
+
+    fun setKeepGlobalNumber(keep: Boolean) {
+        if (keepGlobalNumber != keep) {
+            keepGlobalNumber = keep
+            notifyDataSetChanged()
+        }
+    }
 
     fun updateChannels(newChannels: List<Channel>) {
         channels = newChannels

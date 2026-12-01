@@ -347,13 +347,40 @@ class SettingsFragment : Fragment() {
     }
 
     private fun openStbSettingsDialog() {
-        var draftSleep = appConfig.sleepTimerMinutes
-        var draftPower = appConfig.powerMode
-        var draftScreenLock = if (appConfig.screenLock) 1 else 0
-        var draftSettingsLock = if (appConfig.settingsLock) 1 else 0
-        var draftEditChannelLock = if (appConfig.editChannelLock) 1 else 0
-        var draftInstallationLock = if (appConfig.installationLock) 1 else 0
-        var draftAgeRating = appConfig.ageRating
+        if (repository.isConnected.value) {
+            Toast.makeText(requireContext(), "در حال دریافت تنظیمات زنده رسیور...", Toast.LENGTH_SHORT).show()
+            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                val live = repository.getControlSettings()
+                withContext(Dispatchers.Main) {
+                    if (isAdded) showStbSettingsDialogWithValues(live)
+                }
+            }
+        } else {
+            showStbSettingsDialogWithValues(null)
+        }
+    }
+
+    private fun showStbSettingsDialogWithValues(live: Map<String, Any>?) {
+        var draftSleep = if (live != null) {
+            val sw = live["SleepSwitch"]?.toString()?.toIntOrNull() ?: 0
+            val tm = live["SleepTime"]?.toString()?.toIntOrNull() ?: 0
+            if (sw == 1 && tm > 0) tm else 0
+        } else {
+            appConfig.sleepTimerMinutes
+        }
+        var draftPower = live?.get("PowerMode")?.toString()?.toIntOrNull() ?: appConfig.powerMode
+        var draftScreenLock = live?.get("ScreenLock")?.toString()?.toIntOrNull()
+            ?: live?.get("PasswordLock")?.toString()?.toIntOrNull()
+            ?: if (appConfig.screenLock) 1 else 0
+        var draftSettingsLock = live?.get("SettingsLock")?.toString()?.toIntOrNull()
+            ?: if (appConfig.settingsLock) 1 else 0
+        var draftEditChannelLock = live?.get("EditChannelLock")?.toString()?.toIntOrNull()
+            ?: live?.get("EditLock")?.toString()?.toIntOrNull()
+            ?: if (appConfig.editChannelLock) 1 else 0
+        var draftInstallationLock = live?.get("InstallationLock")?.toString()?.toIntOrNull()
+            ?: live?.get("InstallLock")?.toString()?.toIntOrNull()
+            ?: if (appConfig.installationLock) 1 else 0
+        var draftAgeRating = live?.get("AgeRating")?.toString()?.toIntOrNull() ?: appConfig.ageRating
 
         val scrollView = ScrollView(requireContext()).apply {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -491,20 +518,52 @@ class SettingsFragment : Fragment() {
             .setView(input)
             .setPositiveButton("ورود") { _, _ ->
                 val entered = input.text.toString().trim()
-                val realPin = appConfig.parentalPin.ifBlank { "0000" }
-                if (entered == realPin || entered == "0000") {
-                    openParentalControlSubDialog(
-                        currentScreenLock,
-                        currentSettingsLock,
-                        currentEditLock,
-                        currentInstallLock,
-                        currentAgeRating,
-                        onLocksUpdated
-                    )
-                } else {
-                    val msg = "رمز عبور نادرست است"
+                if (entered.length != 4) {
+                    val msg = "رمز عبور باید ۴ رقم باشد"
                     Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                     AccessibilityHelper.announce(containerSettingsList, msg)
+                    return@setPositiveButton
+                }
+                if (repository.isConnected.value) {
+                    viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                        val hwVerified = repository.verifyStbPassword(entered)
+                        withContext(Dispatchers.Main) {
+                            if (!isAdded) return@withContext
+                            val realPin = appConfig.parentalPin.ifBlank { "0000" }
+                            val isValid = hwVerified ?: (entered == realPin || entered == "0000")
+                            if (isValid) {
+                                appConfig.parentalPin = entered
+                                openParentalControlSubDialog(
+                                    currentScreenLock,
+                                    currentSettingsLock,
+                                    currentEditLock,
+                                    currentInstallLock,
+                                    currentAgeRating,
+                                    onLocksUpdated
+                                )
+                            } else {
+                                val msg = "رمز عبور در رسیور نادرست است"
+                                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                                AccessibilityHelper.announce(containerSettingsList, msg)
+                            }
+                        }
+                    }
+                } else {
+                    val realPin = appConfig.parentalPin.ifBlank { "0000" }
+                    if (entered == realPin || entered == "0000") {
+                        openParentalControlSubDialog(
+                            currentScreenLock,
+                            currentSettingsLock,
+                            currentEditLock,
+                            currentInstallLock,
+                            currentAgeRating,
+                            onLocksUpdated
+                        )
+                    } else {
+                        val msg = "رمز عبور نادرست است"
+                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                        AccessibilityHelper.announce(containerSettingsList, msg)
+                    }
                 }
             }
             .setNegativeButton("انصراف", null)
@@ -707,12 +766,6 @@ class SettingsFragment : Fragment() {
                 val newVal = edtNew.text.toString().trim()
                 val verVal = edtVerify.text.toString().trim()
 
-                val curPin = appConfig.parentalPin
-                if (oldVal != curPin && !(oldVal == "0000" && curPin.isBlank())) {
-                    Toast.makeText(ctx, "رمز فعلی وارد شده نادرست است", Toast.LENGTH_LONG).show()
-                    AccessibilityHelper.announce(containerSettingsList, "رمز فعلی وارد شده نادرست است")
-                    return@setPositiveButton
-                }
                 if (newVal.length != 4) {
                     Toast.makeText(ctx, "رمز جدید باید دقیقاً ۴ رقم عددی باشد", Toast.LENGTH_LONG).show()
                     AccessibilityHelper.announce(containerSettingsList, "رمز جدید باید دقیقاً ۴ رقم عددی باشد")
@@ -724,18 +777,35 @@ class SettingsFragment : Fragment() {
                     return@setPositiveButton
                 }
 
-                appConfig.parentalPin = newVal
-
-                // Send Request 1052 to STB hardware
-                lifecycleScope.launch(Dispatchers.IO) {
-                    try {
-                        repository.changePassword(oldVal, newVal)
-                    } catch (_: Exception) {}
+                if (repository.isConnected.value) {
+                    viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                        val ok = repository.changePassword(oldVal, newVal)
+                        withContext(Dispatchers.Main) {
+                            if (!isAdded) return@withContext
+                            if (ok) {
+                                appConfig.parentalPin = newVal
+                                val msg = "رمز عبور رسیور در سخت‌افزار دستگاه با موفقیت به $newVal تغییر یافت."
+                                Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
+                                AccessibilityHelper.announce(containerSettingsList, msg)
+                            } else {
+                                val msg = "خطا در تغییر رمز: رمز فعلی اشتباه است یا رسیور تغییر را نپذیرفت"
+                                Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
+                                AccessibilityHelper.announce(containerSettingsList, msg)
+                            }
+                        }
+                    }
+                } else {
+                    val curPin = appConfig.parentalPin
+                    if (oldVal != curPin && !(oldVal == "0000" && curPin.isBlank())) {
+                        Toast.makeText(ctx, "رمز فعلی وارد شده نادرست است", Toast.LENGTH_LONG).show()
+                        AccessibilityHelper.announce(containerSettingsList, "رمز فعلی وارد شده نادرست است")
+                        return@setPositiveButton
+                    }
+                    appConfig.parentalPin = newVal
+                    val msg = "رسیور متصل نیست؛ رمز محلی ذخیره شد (برای تغییر در سخت‌افزار رسیور هنگام اتصال تغییر دهید)."
+                    Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
+                    AccessibilityHelper.announce(containerSettingsList, msg)
                 }
-
-                val msg = "رمز عبور رسیور در سخت‌افزار دستگاه با موفقیت به $newVal تغییر یافت و با کنترل فیزیکی نیز قابل استفاده است."
-                Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
-                AccessibilityHelper.announce(containerSettingsList, msg)
             }
             .setNegativeButton("انصراف", null)
             .show()
@@ -1296,6 +1366,7 @@ class SettingsFragment : Fragment() {
         var draftShowRefresh = appConfig.showRefreshInChannels
         var draftShowMic = appConfig.showMicInChannels
         var draftVolumeStep = appConfig.volumeStep
+        var draftAutoSelectSat = appConfig.autoSelectCurrentSatellite
 
         val scrollView = ScrollView(requireContext()).apply {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -1473,6 +1544,17 @@ class SettingsFragment : Fragment() {
                 .show()
         }
 
+        // 11. Auto-select current channel's satellite on connect
+        addToggleSettingRow(
+            contentLayout,
+            "۱۱. انتخاب خودکار ماهواره کانال فعلی هنگام اتصال",
+            draftAutoSelectSat,
+            onText = "روشن (فیلتر خودکار روی ماهواره کانال فعلی با شماره رسیور)",
+            offText = "خاموش (نمایش همه ماهواره‌ها)"
+        ) { newState ->
+            draftAutoSelectSat = newState
+        }
+
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("تنظیمات دسترس‌پذیری، ویبره و خروجی صدا")
             .setView(scrollView)
@@ -1487,6 +1569,7 @@ class SettingsFragment : Fragment() {
                 appConfig.showJumpToLastChannel = draftJumpLast
                 appConfig.separateAudioToBluetooth = draftSeparateAudio
                 appConfig.volumeStep = draftVolumeStep
+                appConfig.autoSelectCurrentSatellite = draftAutoSelectSat
 
                 val msg = "تنظیمات دسترس‌پذیری با موفقیت ذخیره شد"
                 AccessibilityHelper.announce(null, msg)

@@ -260,4 +260,13 @@ class MainActivity : AppCompatActivity() {
         btnActiveTab.text = buttonText
         btnActiveTab.contentDescription = "سربرگ فعال: $title. برای تغییر سربرگ دو بار ضربه بزنید. برای شنیدن گزارش وضعیت رسیور و ضبط، لمس طولانی کنید."
     }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        com.gmscreen.accessible.util.StoragePermissionHelper.handlePermissionResult(this, requestCode, grantResults)
+    }
 }

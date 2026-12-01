@@ -26,17 +26,23 @@ import com.gmscreen.accessible.util.TtsHelper
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateListener {
 
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var lastObservedPid: String? = null
+    private var phoneRecTickerJob: Job? = null
+    private var stbRecTickerJob: Job? = null
+    private var stbRecStartTimeMs: Long = 0L
+    private var stbRecChannelName: String = ""
 
     companion object {
         const val CHANNEL_ID = "gmscreen_bg_channel"
@@ -44,11 +50,15 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
         const val NOTIFICATION_ID = 1001
         const val REC_NOTIFICATION_ID = 2001
         const val STB_REC_NOTIFICATION_ID = 2002
+        const val REC_DONE_NOTIFICATION_ID = 2003
+        const val STB_REC_DONE_NOTIFICATION_ID = 2004
 
         const val ACTION_START = "com.gmscreen.accessible.action.START_BG_SERVICE"
         const val ACTION_STOP = "com.gmscreen.accessible.action.STOP_BG_SERVICE"
         const val ACTION_AUDIO_TOGGLE = "com.gmscreen.accessible.action.AUDIO_TOGGLE"
         const val ACTION_AUDIO_STOP = "com.gmscreen.accessible.action.AUDIO_STOP"
+        const val ACTION_STOP_PHONE_REC = "com.gmscreen.accessible.action.STOP_PHONE_REC"
+        const val ACTION_STOP_STB_REC = "com.gmscreen.accessible.action.STOP_STB_REC"
 
         @Volatile
         var isServiceRunning = false
@@ -62,6 +72,12 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
         private var isAudioPlaying = false
 
         private var activeServiceInstance: GMScreenBackgroundService? = null
+
+        fun updateServiceNotificationIfRunning() {
+            if (isServiceRunning) {
+                activeServiceInstance?.updateServiceNotification()
+            }
+        }
 
         fun startService(context: Context) {
             val intent = Intent(context, GMScreenBackgroundService::class.java).apply {
@@ -135,6 +151,24 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
                 AudioStreamPlayer.stop()
                 updateServiceNotification()
             }
+            ACTION_STOP_PHONE_REC -> {
+                serviceScope.launch(Dispatchers.IO) {
+                    StreamRecorderManager.stopRecording()
+                }
+            }
+            ACTION_STOP_STB_REC -> {
+                serviceScope.launch(Dispatchers.IO) {
+                    val repo = GMScreenApplication.instance.repository
+                    repo.sendRcuKey(RcuKey.STOP)
+                    delay(800)
+                    repo.sendRcuKey(RcuKey.OK)
+                    delay(500)
+                    repo.sendRcuKey(RcuKey.EXIT)
+                    withContext(Dispatchers.Main) {
+                        handleStbRecordingState(false, stbRecChannelName)
+                    }
+                }
+            }
             ACTION_START -> {
                 updateServiceNotification()
             }
@@ -198,8 +232,8 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
 
-        // If background audio is active, show media actions
-        if (isAudioStreaming && audioPlayingChannel != null) {
+        // Show audio media controls ONLY when app is in background
+        if (isAudioStreaming && audioPlayingChannel != null && !GMScreenApplication.instance.isAppInForeground) {
             val ch = audioPlayingChannel!!
             builder.setContentTitle("در حال پخش صوتی: ${ch.serviceName}")
             builder.setContentText(if (isAudioPlaying) "در حال پخش زنده صوتی" else "پخش متوقف موقت (Pause)")
@@ -360,21 +394,47 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
 
     override fun onRecordingStarted(file: File) {
         val chName = StreamRecorderManager.currentChannel?.serviceName ?: "شبکه"
-        val msg = "ضبط شبکه $chName روی گوشی آغاز شد"
+        val typeLabel = if (StreamRecorderManager.isRecordingAudioOnly) "صوتی" else "تصویری"
+        val msg = "ضبط $typeLabel شبکه $chName روی گوشی آغاز شد"
         TtsHelper.speak(msg, interrupt = true)
-        showRecordingTopNotification(
-            REC_NOTIFICATION_ID,
-            "در حال ضبط روی گوشی",
-            "شبکه $chName (ذخیره در حافظه)"
-        )
+
+        phoneRecTickerJob?.cancel()
+        phoneRecTickerJob = serviceScope.launch {
+            while (StreamRecorderManager.isRecording) {
+                val elapsed = StreamRecorderManager.recordingElapsedSeconds
+                val timeStr = String.format(java.util.Locale.US, "%02d:%02d", elapsed / 60, elapsed % 60)
+                val durStr = StreamRecorderManager.formatDurationPersian(elapsed)
+                showRecordingTopNotification(
+                    notifId = REC_NOTIFICATION_ID,
+                    title = "در حال ضبط $typeLabel روی گوشی — $timeStr",
+                    content = "شبکه $chName (زمان سپری‌شده: $durStr)",
+                    stopAction = ACTION_STOP_PHONE_REC,
+                    stopReqCode = 21
+                )
+                delay(1000L)
+            }
+        }
     }
 
     override fun onRecordingStopped(file: File, totalBytes: Long) {
-        val chName = StreamRecorderManager.currentChannel?.serviceName ?: "شبکه"
-        val mb = String.format(java.util.Locale.US, "%.1f", totalBytes / (1024.0 * 1024.0))
-        val msg = "ضبط شبکه $chName روی گوشی پایان یافت و با حجم $mb مگابایت ذخیره شد"
-        TtsHelper.speak(msg, interrupt = true)
+        phoneRecTickerJob?.cancel()
+        phoneRecTickerJob = null
         cancelNotification(REC_NOTIFICATION_ID)
+
+        val chName = StreamRecorderManager.currentChannel?.serviceName ?: "شبکه"
+        val typeLabel = if (StreamRecorderManager.isRecordingAudioOnly) "صوتی" else "تصویری"
+        val durStr = StreamRecorderManager.formatDurationPersian(StreamRecorderManager.lastRecordingDurationSeconds)
+        val mb = String.format(java.util.Locale.US, "%.1f", totalBytes / (1024.0 * 1024.0))
+        val msg = "ضبط $typeLabel شبکه $chName روی گوشی پایان یافت و با مدت $durStr و حجم $mb مگابایت ذخیره شد"
+        TtsHelper.speak(msg, interrupt = true)
+
+        if (!GMScreenApplication.instance.isAppInForeground) {
+            showRecordingCompletedNotification(
+                notifId = REC_DONE_NOTIFICATION_ID,
+                title = "ضبط $typeLabel روی گوشی به پایان رسید",
+                content = "شبکه $chName — مدت: $durStr، حجم: $mb مگابایت"
+            )
+        }
     }
 
     override fun onStreamingStarted(httpUrl: String) {}
@@ -385,21 +445,96 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
     fun handleStbRecordingState(isRecording: Boolean, channelName: String) {
         GMScreenApplication.instance.repository.setStbRecording(isRecording, channelName)
         if (isRecording) {
+            stbRecStartTimeMs = System.currentTimeMillis()
+            stbRecChannelName = channelName
             val msg = "ضبط شبکه $channelName روی فلش رسیور آغاز شد"
             TtsHelper.speak(msg, interrupt = true)
-            showRecordingTopNotification(
-                STB_REC_NOTIFICATION_ID,
-                "در حال ضبط روی فلش رسیور",
-                "شبکه $channelName"
-            )
+
+            stbRecTickerJob?.cancel()
+            stbRecTickerJob = serviceScope.launch {
+                while (stbRecStartTimeMs > 0L) {
+                    val elapsed = ((System.currentTimeMillis() - stbRecStartTimeMs) / 1000L).toInt().coerceAtLeast(0)
+                    val timeStr = String.format(java.util.Locale.US, "%02d:%02d", elapsed / 60, elapsed % 60)
+                    val durStr = StreamRecorderManager.formatDurationPersian(elapsed)
+                    showRecordingTopNotification(
+                        notifId = STB_REC_NOTIFICATION_ID,
+                        title = "در حال ضبط روی فلش رسیور — $timeStr",
+                        content = "شبکه $channelName (زمان سپری‌شده: $durStr)",
+                        stopAction = ACTION_STOP_STB_REC,
+                        stopReqCode = 22
+                    )
+                    delay(1000L)
+                }
+            }
         } else {
+            stbRecTickerJob?.cancel()
+            stbRecTickerJob = null
+            cancelNotification(STB_REC_NOTIFICATION_ID)
+
+            val elapsed = if (stbRecStartTimeMs > 0L) {
+                ((System.currentTimeMillis() - stbRecStartTimeMs) / 1000L).toInt().coerceAtLeast(0)
+            } else 0
+            stbRecStartTimeMs = 0L
+            val effectiveName = channelName.ifBlank { stbRecChannelName }.ifBlank { "شبکه" }
+            val durStr = StreamRecorderManager.formatDurationPersian(elapsed)
+
             val msg = "ضبط روی فلش رسیور متوقف شد"
             TtsHelper.speak(msg, interrupt = true)
-            cancelNotification(STB_REC_NOTIFICATION_ID)
+
+            if (!GMScreenApplication.instance.isAppInForeground) {
+                val content = if (elapsed > 0) "شبکه $effectiveName — مدت: $durStr" else "شبکه $effectiveName"
+                showRecordingCompletedNotification(
+                    notifId = STB_REC_DONE_NOTIFICATION_ID,
+                    title = "ضبط روی فلش رسیور به پایان رسید",
+                    content = content
+                )
+            }
         }
     }
 
-    private fun showRecordingTopNotification(notifId: Int, title: String, content: String) {
+    private fun showRecordingTopNotification(
+        notifId: Int,
+        title: String,
+        content: String,
+        stopAction: String,
+        stopReqCode: Int
+    ) {
+        val openAppIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pOpenIntent = PendingIntent.getActivity(
+            this,
+            notifId,
+            openAppIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+        )
+
+        val stopIntent = Intent(this, GMScreenBackgroundService::class.java).apply {
+            action = stopAction
+        }
+        val pStopIntent = PendingIntent.getService(
+            this,
+            stopReqCode,
+            stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+        )
+
+        val notif = NotificationCompat.Builder(this, REC_CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(title)
+            .setContentText(content)
+            .setContentIntent(pOpenIntent)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .addAction(android.R.drawable.ic_media_pause, "توقف ضبط", pStopIntent)
+            .build()
+
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        manager?.notify(notifId, notif)
+    }
+
+    private fun showRecordingCompletedNotification(notifId: Int, title: String, content: String) {
         val openAppIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -415,7 +550,7 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
             .setContentTitle(title)
             .setContentText(content)
             .setContentIntent(pOpenIntent)
-            .setOngoing(true)
+            .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
 
@@ -433,6 +568,8 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
         isServiceRunning = false
         activeServiceInstance = null
 
+        phoneRecTickerJob?.cancel()
+        stbRecTickerJob?.cancel()
         StreamRecorderManager.removeListener(this)
         serviceScope.cancel()
         AppLogger.i("GMScreenBackgroundService", "Background foreground service destroyed")
