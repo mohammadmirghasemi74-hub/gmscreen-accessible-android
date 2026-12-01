@@ -667,7 +667,7 @@ object QuickAccessDialog {
     }
 
     private fun handleQuickPhoneRecordToggle(
-        activity: FragmentActivity,
+        activity: Activity,
         buttonView: MaterialButton,
         isAudioOnly: Boolean
     ) {
