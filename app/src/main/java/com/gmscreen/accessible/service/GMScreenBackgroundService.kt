@@ -284,12 +284,28 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                val hasMic = androidx.core.content.ContextCompat.checkSelfPermission(
+                    this,
+                    android.Manifest.permission.RECORD_AUDIO
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                if (hasMic) {
+                    types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                }
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
             }
-            startForeground(NOTIFICATION_ID, notification, types)
+            try {
+                startForeground(NOTIFICATION_ID, notification, types)
+            } catch (e: SecurityException) {
+                AppLogger.w("GMScreenBackgroundService", "Fallback FGS without microphone: ${e.message}")
+                val fallbackTypes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                } else {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+                }
+                startForeground(NOTIFICATION_ID, notification, fallbackTypes)
+            }
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
