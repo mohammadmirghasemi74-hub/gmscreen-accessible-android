@@ -770,7 +770,7 @@ class StbClient {
         var testSock: java.net.Socket? = null
         try {
             testSock = java.net.Socket()
-            testSock.connect(java.net.InetSocketAddress(ip, STB_PORT), timeoutMs)
+            testSock.connect(java.net.InetSocketAddress(ip, ProtocolConstants.DEFAULT_PORT), timeoutMs)
             true
         } catch (_: Exception) {
             false

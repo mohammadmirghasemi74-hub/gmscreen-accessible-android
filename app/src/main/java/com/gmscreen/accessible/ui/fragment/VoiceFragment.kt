@@ -401,7 +401,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                 if (ch == null || ip.isBlank()) {
                     val msg = "شبکه‌ای برای ضبط یافت نشد"
                     AccessibilityHelper.announce(txtExecutionResult, msg)
-                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(requireContext(), msg, android.widget.Toast.LENGTH_SHORT).show()
                     return
                 }
                 if (com.gmscreen.accessible.player.StreamRecorderManager.isRecording) {
