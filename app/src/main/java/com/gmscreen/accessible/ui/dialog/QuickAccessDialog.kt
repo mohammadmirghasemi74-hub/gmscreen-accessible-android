@@ -478,6 +478,35 @@ object QuickAccessDialog {
         btnCloseTop.setOnClickListener { dialog.dismiss() }
         btnCloseBottom.setOnClickListener { dialog.dismiss() }
 
+        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        val recListener = object : StreamRecorderManager.StreamStateListener {
+            override fun onStreamingStarted(httpUrl: String) {}
+            override fun onStreamingStopped() {}
+            override fun onRecordingProgress(bytesWritten: Long) {}
+            override fun onError(error: String) {}
+            override fun onRecordingStarted(file: java.io.File) {
+                mainHandler.post { if (dialog.isShowing) activeRefreshUi?.invoke() }
+            }
+            override fun onRecordingStopped(file: java.io.File, totalBytes: Long) {
+                mainHandler.post { if (dialog.isShowing) activeRefreshUi?.invoke() }
+            }
+        }
+        StreamRecorderManager.addListener(recListener)
+        val stbObserveJob = CoroutineScope(Dispatchers.Main).launch {
+            var lastStbState = repository.isStbRecording.value
+            repository.isStbRecording.collect { state ->
+                if (state != lastStbState) {
+                    lastStbState = state
+                    if (dialog.isShowing) activeRefreshUi?.invoke()
+                }
+            }
+        }
+        dialog.setOnDismissListener {
+            StreamRecorderManager.removeListener(recListener)
+            stbObserveJob.cancel()
+            activeRefreshUi = null
+        }
+
         dialog.show()
         AccessibilityHelper.announce(dialogView, "پنل دسترسی سریع")
     }

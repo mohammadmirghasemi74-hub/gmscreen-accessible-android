@@ -155,6 +155,26 @@ class RecordFragment : Fragment() {
 
     private val repository get() = GMScreenApplication.instance.repository
     private val appConfig get() = GMScreenApplication.instance.appConfig
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private val recorderStateListener = object : com.gmscreen.accessible.player.StreamRecorderManager.StreamStateListener {
+        override fun onStreamingStarted(httpUrl: String) {}
+        override fun onStreamingStopped() {}
+        override fun onRecordingProgress(bytesWritten: Long) {}
+        override fun onError(error: String) {}
+        override fun onRecordingStarted(file: File) {
+            mainHandler.post { if (isAdded) syncPhoneRecordingUi() }
+        }
+        override fun onRecordingStopped(file: File, totalBytes: Long) {
+            mainHandler.post {
+                if (isAdded) {
+                    syncPhoneRecordingUi()
+                    val sizeMb = String.format(Locale.US, "%.1f", totalBytes / (1024f * 1024f))
+                    txtInstantRecStatus.text = "ضبط متوقف شد. ذخیره در: ${file.name} ($sizeMb MB)"
+                }
+            }
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -192,6 +212,7 @@ class RecordFragment : Fragment() {
         loadPhoneTimers()
         startPhoneTimerWatcher()
         updateFormatLabels()
+        com.gmscreen.accessible.player.StreamRecorderManager.addListener(recorderStateListener)
 
         return view
     }
@@ -405,6 +426,14 @@ class RecordFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             repository.pvrFiles.collect { files ->
                 displayStbPvrFiles(files)
+            }
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            repository.isStbRecording.collect { stbRec ->
+                if (isAdded && isStbRecording != stbRec) {
+                    isStbRecording = stbRec
+                    updateStbRecordButtonUi()
+                }
             }
         }
     }
@@ -1658,6 +1687,7 @@ class RecordFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        com.gmscreen.accessible.player.StreamRecorderManager.removeListener(recorderStateListener)
         timerHandler.removeCallbacks(timerRunnable)
         stbTimerHandler.removeCallbacks(stbTimerRunnable)
     }

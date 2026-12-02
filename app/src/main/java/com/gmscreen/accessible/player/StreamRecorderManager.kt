@@ -351,6 +351,17 @@ object StreamRecorderManager {
         }
     }
 
+    fun flushAndCloseRecordingSync() {
+        if (!isRecording) return
+        isRecording = false
+        recordingStartTimeMs = 0L
+        try {
+            fileOutputStream?.flush()
+            fileOutputStream?.close()
+        } catch (_: Exception) {}
+        fileOutputStream = null
+    }
+
     fun stopStream(keepRecording: Boolean = false) {
         if (keepRecording && isRecording) {
             stopPlayback()

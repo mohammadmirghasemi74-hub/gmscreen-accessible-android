@@ -45,6 +45,14 @@ class AppConfig(context: Context) {
         private const val KEY_GESTURE_STATUS_TYPE = "gesture_status_type"
         private const val KEY_AUTO_SELECT_CURRENT_SAT = "auto_select_current_satellite"
         private const val KEY_HAS_ASKED_STORAGE_PERMISSION = "has_asked_storage_permission"
+        private const val KEY_NOTIF_MASTER = "notif_master_enabled"
+        private const val KEY_NOTIF_PHONE_AUDIO_START = "notif_phone_audio_start_enabled"
+        private const val KEY_NOTIF_PHONE_AUDIO_END = "notif_phone_audio_end_enabled"
+        private const val KEY_NOTIF_PHONE_VIDEO_START = "notif_phone_video_start_enabled"
+        private const val KEY_NOTIF_PHONE_VIDEO_END = "notif_phone_video_end_enabled"
+        private const val KEY_NOTIF_STB_START = "notif_stb_start_enabled"
+        private const val KEY_NOTIF_STB_END = "notif_stb_end_enabled"
+        private const val KEY_NOTIF_BG_AUDIO_CONTROLS = "notif_bg_audio_controls_enabled"
         private const val KEY_GESTURE_VIDEO_CLOSE = "gesture_video_close"
         private const val KEY_GESTURE_VIDEO_RECORD = "gesture_video_record"
         private const val KEY_SHOW_VIDEO_ONSCREEN_BUTTONS = "show_video_onscreen_buttons"
@@ -162,6 +170,38 @@ class AppConfig(context: Context) {
     var hasAskedStoragePermission: Boolean
         get() = prefs.getBoolean(KEY_HAS_ASKED_STORAGE_PERMISSION, false)
         set(value) = prefs.edit().putBoolean(KEY_HAS_ASKED_STORAGE_PERMISSION, value).apply()
+
+    var notificationsMasterEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIF_MASTER, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIF_MASTER, value).apply()
+
+    var notifPhoneAudioStartEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIF_PHONE_AUDIO_START, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIF_PHONE_AUDIO_START, value).apply()
+
+    var notifPhoneAudioEndEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIF_PHONE_AUDIO_END, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIF_PHONE_AUDIO_END, value).apply()
+
+    var notifPhoneVideoStartEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIF_PHONE_VIDEO_START, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIF_PHONE_VIDEO_START, value).apply()
+
+    var notifPhoneVideoEndEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIF_PHONE_VIDEO_END, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIF_PHONE_VIDEO_END, value).apply()
+
+    var notifStbStartEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIF_STB_START, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIF_STB_START, value).apply()
+
+    var notifStbEndEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIF_STB_END, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIF_STB_END, value).apply()
+
+    var notifBackgroundAudioControlsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIF_BG_AUDIO_CONTROLS, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIF_BG_AUDIO_CONTROLS, value).apply()
 
     var sleepTimerMinutes: Int
         get() = prefs.getInt(KEY_SLEEP_TIMER, 0)

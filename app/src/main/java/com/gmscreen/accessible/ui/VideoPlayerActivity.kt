@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @OptIn(UnstableApi::class)
-class VideoPlayerActivity : AppCompatActivity(), Player.Listener {
+class VideoPlayerActivity : AppCompatActivity(), Player.Listener, StreamRecorderManager.StreamStateListener {
 
     private lateinit var playerView: PlayerView
     private lateinit var btnClosePlayer: MaterialButton
@@ -93,6 +93,7 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener {
         AccessibilityHelper.announce(btnClosePlayer, welcomeMsg)
 
         setupRecordButton()
+        StreamRecorderManager.addListener(this)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -272,8 +273,29 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener {
         com.gmscreen.accessible.util.StoragePermissionHelper.handlePermissionResult(this, requestCode, grantResults)
     }
 
+    override fun onStreamingStarted(httpUrl: String) {}
+    override fun onStreamingStopped() {}
+    override fun onRecordingProgress(bytesWritten: Long) {}
+    override fun onError(error: String) {}
+    override fun onRecordingStarted(file: java.io.File) {
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) {
+                val isCurrentlyRec = StreamRecorderManager.isRecording && StreamRecorderManager.currentChannel?.serviceId == serviceId
+                updateRecordButtonUi(isCurrentlyRec)
+            }
+        }
+    }
+    override fun onRecordingStopped(file: java.io.File, totalBytes: Long) {
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) {
+                updateRecordButtonUi(false)
+            }
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        StreamRecorderManager.removeListener(this)
         exoPlayer?.removeListener(this)
         exoPlayer?.stop()
         exoPlayer?.release()

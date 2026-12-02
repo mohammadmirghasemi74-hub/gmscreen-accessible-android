@@ -70,9 +70,10 @@ class SettingsFragment : Fragment() {
             Pair("۶. تنظیمات کنترل صوتی (Voice Assistant)", ::openVoiceSettingsDialog),
             Pair("۷. تنظیمات پنل دسترسی سریع رسیور (Quick Access)", ::openQuickAccessSettingsDialog),
             Pair("۸. تنظیمات دسترس‌پذیری، ویبره و خروجی صدا (Accessibility)", ::openAccessibilitySettingsDialog),
-            Pair("۹. کتابچه راهنمای جامع کاربری نرم‌افزار", ::openHelpBrowser),
-            Pair("۱۰. راهنمای کامل فرامین صوتی", ::openVoiceHelpBrowser),
-            Pair("۱۱. درباره نرم‌افزار و مشخصات سازنده", ::openAboutBrowser)
+            Pair("۹. تنظیمات اعلان‌ها و هشدارها (Notifications)", ::openNotificationSettingsDialog),
+            Pair("۱۰. کتابچه راهنمای جامع کاربری نرم‌افزار", ::openHelpBrowser),
+            Pair("۱۱. راهنمای کامل فرامین صوتی", ::openVoiceHelpBrowser),
+            Pair("۱۲. درباره نرم‌افزار و مشخصات سازنده", ::openAboutBrowser)
         )
 
         for ((title, handler) in categories) {
@@ -1582,6 +1583,128 @@ class SettingsFragment : Fragment() {
 
 
 
+
+    private fun openNotificationSettingsDialog() {
+        var draftMaster = appConfig.notificationsMasterEnabled
+        var draftAudioStart = appConfig.notifPhoneAudioStartEnabled
+        var draftAudioEnd = appConfig.notifPhoneAudioEndEnabled
+        var draftVideoStart = appConfig.notifPhoneVideoStartEnabled
+        var draftVideoEnd = appConfig.notifPhoneVideoEndEnabled
+        var draftStbStart = appConfig.notifStbStartEnabled
+        var draftStbEnd = appConfig.notifStbEndEnabled
+        var draftBgAudioControls = appConfig.notifBackgroundAudioControlsEnabled
+
+        val scrollView = ScrollView(requireContext()).apply {
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        val contentLayout = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 20, 32, 20)
+        }
+        scrollView.addView(contentLayout)
+
+        addToggleSettingRow(
+            contentLayout,
+            "۱. فعال‌سازی کلی اعلان‌های برنامه (Master)",
+            draftMaster,
+            onText = "روشن (اعلان‌ها طبق تنظیمات زیر ارسال می‌شوند)",
+            offText = "خاموش (کلیه اعلان‌های ضبط و کنترل صوتی غیرفعال)"
+        ) { newState ->
+            draftMaster = newState
+        }
+
+        addToggleSettingRow(
+            contentLayout,
+            "۲. اعلان حین ضبط صوتی گوشی (با زمان و دکمه توقف)",
+            draftAudioStart,
+            onText = "روشن",
+            offText = "خاموش"
+        ) { newState ->
+            draftAudioStart = newState
+        }
+
+        addToggleSettingRow(
+            contentLayout,
+            "۳. اعلان پایان ضبط صوتی گوشی",
+            draftAudioEnd,
+            onText = "روشن",
+            offText = "خاموش"
+        ) { newState ->
+            draftAudioEnd = newState
+        }
+
+        addToggleSettingRow(
+            contentLayout,
+            "۴. اعلان حین ضبط تصویری گوشی (با زمان و دکمه توقف)",
+            draftVideoStart,
+            onText = "روشن",
+            offText = "خاموش"
+        ) { newState ->
+            draftVideoStart = newState
+        }
+
+        addToggleSettingRow(
+            contentLayout,
+            "۵. اعلان پایان ضبط تصویری گوشی",
+            draftVideoEnd,
+            onText = "روشن",
+            offText = "خاموش"
+        ) { newState ->
+            draftVideoEnd = newState
+        }
+
+        addToggleSettingRow(
+            contentLayout,
+            "۶. اعلان حین ضبط روی فلش رسیور (با زمان و دکمه توقف)",
+            draftStbStart,
+            onText = "روشن",
+            offText = "خاموش"
+        ) { newState ->
+            draftStbStart = newState
+        }
+
+        addToggleSettingRow(
+            contentLayout,
+            "۷. اعلان پایان ضبط روی فلش رسیور",
+            draftStbEnd,
+            onText = "روشن",
+            offText = "خاموش"
+        ) { newState ->
+            draftStbEnd = newState
+        }
+
+        addToggleSettingRow(
+            contentLayout,
+            "۸. نمایش دکمه‌های پخش صوتی در اعلان پس‌زمینه",
+            draftBgAudioControls,
+            onText = "روشن (نمایش توقف موقت و بستن هنگام پخش در پس‌زمینه)",
+            offText = "خاموش (عدم نمایش کنترل‌های پخش صوتی در اعلان)"
+        ) { newState ->
+            draftBgAudioControls = newState
+        }
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("تنظیمات اعلان‌ها و هشدارها")
+            .setView(scrollView)
+            .setPositiveButton("ذخیره تنظیمات") { _, _ ->
+                appConfig.notificationsMasterEnabled = draftMaster
+                appConfig.notifPhoneAudioStartEnabled = draftAudioStart
+                appConfig.notifPhoneAudioEndEnabled = draftAudioEnd
+                appConfig.notifPhoneVideoStartEnabled = draftVideoStart
+                appConfig.notifPhoneVideoEndEnabled = draftVideoEnd
+                appConfig.notifStbStartEnabled = draftStbStart
+                appConfig.notifStbEndEnabled = draftStbEnd
+                appConfig.notifBackgroundAudioControlsEnabled = draftBgAudioControls
+
+                com.gmscreen.accessible.service.GMScreenBackgroundService.updateServiceNotificationIfRunning()
+
+                val msg = "تنظیمات اعلان‌ها با موفقیت ذخیره شد"
+                AccessibilityHelper.announce(containerSettingsList, msg)
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("انصراف", null)
+            .show()
+    }
 
     private fun openHelpBrowser() {
         InternalBrowserActivity.open(requireContext(), "help.htm", "کتابچه راهنمای جامع کاربری")

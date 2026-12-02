@@ -130,8 +130,22 @@ class ChannelsFragment : Fragment() {
         return view
     }
 
+    private val audioBarRecorderListener = object : com.gmscreen.accessible.player.StreamRecorderManager.StreamStateListener {
+        override fun onStreamingStarted(httpUrl: String) {}
+        override fun onStreamingStopped() {}
+        override fun onRecordingProgress(bytesWritten: Long) {}
+        override fun onError(error: String) {}
+        override fun onRecordingStarted(file: java.io.File) {
+            activity?.runOnUiThread { if (isAdded) updateAudioBarRecordBtn(true) }
+        }
+        override fun onRecordingStopped(file: java.io.File, totalBytes: Long) {
+            activity?.runOnUiThread { if (isAdded) updateAudioBarRecordBtn(false) }
+        }
+    }
+
     private fun setupAudioPlayerBar() {
         updateAudioBarRecordBtn(com.gmscreen.accessible.player.StreamRecorderManager.isRecording)
+        com.gmscreen.accessible.player.StreamRecorderManager.addListener(audioBarRecorderListener)
         com.gmscreen.accessible.player.AudioStreamPlayer.addListener(audioPlayerListener)
         val activeAudioCh = com.gmscreen.accessible.player.AudioStreamPlayer.currentChannel
         if (activeAudioCh != null) {
@@ -1424,5 +1438,6 @@ class ChannelsFragment : Fragment() {
         channelVoiceController = null
         announceJob?.cancel()
         com.gmscreen.accessible.player.AudioStreamPlayer.removeListener(audioPlayerListener)
+        com.gmscreen.accessible.player.StreamRecorderManager.removeListener(audioBarRecorderListener)
     }
 }

@@ -109,10 +109,13 @@ class MainActivity : AppCompatActivity() {
                 moveTaskToBack(true)
             }
             .setNegativeButton("خروج کامل از برنامه") { _, _ ->
+                com.gmscreen.accessible.service.GMScreenBackgroundService.markExiting()
                 com.gmscreen.accessible.player.AudioStreamPlayer.stop()
+                com.gmscreen.accessible.player.StreamRecorderManager.flushAndCloseRecordingSync()
+                com.gmscreen.accessible.player.StreamRecorderManager.stopStream(false)
                 com.gmscreen.accessible.util.TtsHelper.stop()
-                com.gmscreen.accessible.service.GMScreenBackgroundService.stopService(this)
                 GMScreenApplication.instance.repository.disconnect()
+                com.gmscreen.accessible.service.GMScreenBackgroundService.cancelAllNotificationsAndStop(this)
                 finishAffinity()
                 android.os.Process.killProcess(android.os.Process.myPid())
             }
