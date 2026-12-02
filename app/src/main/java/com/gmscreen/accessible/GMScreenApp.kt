@@ -18,6 +18,8 @@ class GMScreenApplication : Application() {
     var isAppInForeground: Boolean = false
         private set
 
+    var isBackgroundModePinned: Boolean = false
+
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -29,7 +31,14 @@ class GMScreenApplication : Application() {
                 val wasForeground = isAppInForeground
                 isAppInForeground = true
                 if (!wasForeground) {
-                    com.gmscreen.accessible.service.GMScreenBackgroundService.updateServiceNotificationIfRunning()
+                    isBackgroundModePinned = false
+                    val isRec = com.gmscreen.accessible.player.StreamRecorderManager.isRecording ||
+                        repository.isStbRecording.value
+                    if (!isRec && com.gmscreen.accessible.service.GMScreenBackgroundService.isServiceRunning) {
+                        com.gmscreen.accessible.service.GMScreenBackgroundService.stopBackgroundOnly(this@GMScreenApplication)
+                    } else {
+                        com.gmscreen.accessible.service.GMScreenBackgroundService.updateServiceNotificationIfRunning()
+                    }
                 }
             }
             override fun onActivityPaused(activity: Activity) {
@@ -38,7 +47,17 @@ class GMScreenApplication : Application() {
                     resumedActivities = 0
                     if (isAppInForeground) {
                         isAppInForeground = false
-                        com.gmscreen.accessible.service.GMScreenBackgroundService.updateServiceNotificationIfRunning()
+                        val needBgService = isBackgroundModePinned ||
+                            com.gmscreen.accessible.player.AudioStreamPlayer.isStreaming ||
+                            com.gmscreen.accessible.player.StreamRecorderManager.isRecording ||
+                            repository.isStbRecording.value
+                        if (needBgService) {
+                            if (!com.gmscreen.accessible.service.GMScreenBackgroundService.isServiceRunning) {
+                                com.gmscreen.accessible.service.GMScreenBackgroundService.startService(this@GMScreenApplication)
+                            } else {
+                                com.gmscreen.accessible.service.GMScreenBackgroundService.updateServiceNotificationIfRunning()
+                            }
+                        }
                     }
                 }
             }

@@ -43,7 +43,6 @@ object AudioStreamPlayer {
     fun play(context: Context, httpUrl: String, channel: Channel) {
         currentChannel = channel
         isStreaming = true
-        GMScreenBackgroundService.startService(context.applicationContext)
 
         if (exoPlayer == null) {
             val audioAttributes = AudioAttributes.Builder()

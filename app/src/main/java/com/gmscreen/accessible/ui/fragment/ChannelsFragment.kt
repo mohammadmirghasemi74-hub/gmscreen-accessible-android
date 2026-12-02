@@ -832,6 +832,7 @@ class ChannelsFragment : Fragment() {
         super.onResume()
         updateBottomActionsUI()
         updateJumpButtonsUI()
+        updateAudioBarRecordBtn(com.gmscreen.accessible.player.StreamRecorderManager.isRecording)
     }
 
     private fun updateBottomActionsUI() {
@@ -858,6 +859,13 @@ class ChannelsFragment : Fragment() {
         val isLocked = channel.isScrambled
         val lockTitle = if (isLocked) "بازگشایی موقت کانال کارتی (با پین رسیور)" else "قفل کانال (Parental Lock)"
 
+        val isPhoneRecActive = com.gmscreen.accessible.player.StreamRecorderManager.isRecording
+        val recOptionTitle = if (isPhoneRecActive) {
+            "۸. ⏹ توقف و ذخیره ضبط زنده گوشی"
+        } else {
+            "۸. شروع ضبط زنده روی گوشی (MP4/MP3)"
+        }
+
         val options = arrayOf(
             "۱. پخش تصویری زنده در گوشی",
             "۲. پخش صوتی زنده در گوشی (Audio Only)",
@@ -866,7 +874,7 @@ class ChannelsFragment : Fragment() {
             "۵. مشخصات و اطلاعات فنی کانال",
             "۶. جدول پخش برنامه‌های این شبکه (لیست EPG)",
             "۷. اعلام صوتی برنامه در حال پخش فعلی (EPG)",
-            "۸. شروع ضبط زنده روی گوشی (MP4/MP3)",
+            recOptionTitle,
             "۹. افزودن به زمان‌بندی ضبط روی فلش رسیور",
             "۱۰. افزودن به زمان‌بندی ضبط روی حافظه گوشی",
             "۱۱. پخش در برنامه خارجی (مانند VLC یا MX Player)",
@@ -885,7 +893,25 @@ class ChannelsFragment : Fragment() {
                     4 -> showChannelInfoDialog(channel)
                     5 -> showChannelEpgDialog(channel)
                     6 -> announceCurrentEpg(channel)
-                    7 -> startPhoneRecordingFromChannel(channel)
+                    7 -> {
+                        if (com.gmscreen.accessible.player.StreamRecorderManager.isRecording) {
+                            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                                val file = com.gmscreen.accessible.player.StreamRecorderManager.stopRecording()
+                                val durStr = com.gmscreen.accessible.player.StreamRecorderManager.formatDurationPersian(
+                                    com.gmscreen.accessible.player.StreamRecorderManager.lastRecordingDurationSeconds
+                                )
+                                val mb = String.format(java.util.Locale.US, "%.2f", (file?.length() ?: 0L) / (1024.0 * 1024.0))
+                                withContext(Dispatchers.Main) {
+                                    updateAudioBarRecordBtn(false)
+                                    val msg = "ضبط گوشی متوقف و با مدت $durStr و حجم $mb مگابایت ذخیره شد"
+                                    AccessibilityHelper.announce(recyclerViewChannels, msg)
+                                    Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        } else {
+                            startPhoneRecordingFromChannel(channel)
+                        }
+                    }
                     8 -> {
                         viewLifecycleOwner.lifecycleScope.launch {
                             repository.switchChannel(channel)

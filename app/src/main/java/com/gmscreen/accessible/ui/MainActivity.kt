@@ -101,6 +101,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle("خروج از برنامه یا اجرا در پس‌زمینه")
             .setMessage("آیا می‌خواهید برنامه برای اجرای زمان‌بندی‌های ضبط و اعلام صوتی تغییر کانال‌ها در پس‌زمینه فعال بماند، یا به طور کامل بسته شود؟")
             .setPositiveButton("اجرا در پس‌زمینه (فعال ماندن)") { _, _ ->
+                GMScreenApplication.instance.isBackgroundModePinned = true
                 com.gmscreen.accessible.service.GMScreenBackgroundService.startService(this)
                 val msg = "برنامه در پس‌زمینه فعال باقی ماند"
                 AccessibilityHelper.announce(btnActiveTab, msg)

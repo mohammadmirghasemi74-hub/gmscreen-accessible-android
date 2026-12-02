@@ -298,6 +298,7 @@ object StreamRecorderManager {
             isRecordingAudioOnly = isAudioOnly
             isRecording = true
 
+            com.gmscreen.accessible.service.GMScreenBackgroundService.startService(context.applicationContext)
             notifyRecordingStarted(file)
             return@withContext file
         } catch (e: Exception) {

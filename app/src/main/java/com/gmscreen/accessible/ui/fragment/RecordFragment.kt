@@ -200,22 +200,40 @@ class RecordFragment : Fragment() {
         super.onResume()
         updateFormatLabels()
         syncPhoneRecordingUi()
+        isStbRecording = repository.isStbRecording.value
+        updateStbRecordButtonUi()
+    }
+
+    private fun applyPhoneRecordingToggleUi(isAudio: Boolean) {
+        if (isAudio) {
+            btnStartPhoneAudioRec.text = "■ توقف ضبط صوتی"
+            btnStartPhoneAudioRec.contentDescription = "در حال ضبط صوتی در حافظه گوشی. برای توقف ضربه بزنید"
+            btnStartPhoneAudioRec.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent_red)
+            )
+            btnStartPhoneVideoRec.isEnabled = false
+        } else {
+            btnStartPhoneVideoRec.text = "■ توقف ضبط تصویری"
+            btnStartPhoneVideoRec.contentDescription = "در حال ضبط تصویری در حافظه گوشی. برای توقف ضربه بزنید"
+            btnStartPhoneVideoRec.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent_red)
+            )
+            btnStartPhoneAudioRec.isEnabled = false
+        }
+        btnStopPhoneRec.visibility = View.GONE
+        btnStopPhoneScheduledRec.visibility = View.GONE
     }
 
     private fun syncPhoneRecordingUi() {
         if (!isAdded) return
         val isRec = com.gmscreen.accessible.player.StreamRecorderManager.isRecording
-        if (isRec && !isRecordingOnPhone) {
+        if (isRec) {
             isRecordingOnPhone = true
+            lastRecordingWasAudio = com.gmscreen.accessible.player.StreamRecorderManager.isRecordingAudioOnly
             val chName = com.gmscreen.accessible.player.StreamRecorderManager.currentChannel?.serviceName ?: "شبکه"
             txtInstantRecStatus.text = "در حال ضبط روی گوشی ($chName)..."
-            if (isScheduledPhoneRecordingActive) {
-                btnStopPhoneScheduledRec.visibility = View.VISIBLE
-                btnStopPhoneRec.visibility = View.GONE
-            } else {
-                btnStopPhoneRec.visibility = View.VISIBLE
-                btnStopPhoneScheduledRec.visibility = View.GONE
-            }
+            applyPhoneRecordingToggleUi(lastRecordingWasAudio)
+            timerHandler.removeCallbacks(timerRunnable)
             timerHandler.post(timerRunnable)
         } else if (!isRec && isRecordingOnPhone) {
             isRecordingOnPhone = false
@@ -231,12 +249,22 @@ class RecordFragment : Fragment() {
 
     private fun updateFormatLabels() {
         if (!isAdded) return
+        if (isRecordingOnPhone) {
+            applyPhoneRecordingToggleUi(lastRecordingWasAudio)
+            return
+        }
         val vidFmt = appConfig.videoRecFormat.uppercase()
         val audFmt = appConfig.audioRecFormat.uppercase()
         btnStartPhoneVideoRec.text = "تصویری گوشی ($vidFmt)"
         btnStartPhoneVideoRec.contentDescription = "شروع ضبط تصویری با فرمت $vidFmt بر روی حافظه گوشی"
+        btnStartPhoneVideoRec.backgroundTintList = android.content.res.ColorStateList.valueOf(
+            androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent_red)
+        )
         btnStartPhoneAudioRec.text = "صوتی گوشی ($audFmt)"
         btnStartPhoneAudioRec.contentDescription = "شروع ضبط صوتی با فرمت $audFmt بر روی حافظه گوشی"
+        btnStartPhoneAudioRec.backgroundTintList = android.content.res.ColorStateList.valueOf(
+            androidx.core.content.ContextCompat.getColor(requireContext(), R.color.primary)
+        )
     }
 
     private fun setupListeners() {
@@ -349,12 +377,14 @@ class RecordFragment : Fragment() {
             val mins = (stbRecSeconds % 3600) / 60
             val secs = stbRecSeconds % 60
             val timeStr = if (hours > 0) "%02d:%02d:%02d".format(hours, mins, secs) else "%02d:%02d".format(mins, secs)
-            btnStbToggleRecord.text = "توقف ضبط رسیور"
-            btnStbToggleRecord.contentDescription = "دکمه توقف ضبط رسیور"
-            btnStbToggleRecord.setBackgroundColor(resources.getColor(R.color.accent_red, null))
+            btnStbToggleRecord.text = "■ توقف ضبط روی فلش"
+            btnStbToggleRecord.contentDescription = "در حال ضبط روی فلش رسیور. برای توقف ضبط ضربه بزنید"
+            btnStbToggleRecord.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                resources.getColor(R.color.accent_red, null)
+            )
             txtStbRecordStatus.text = "در حال ضبط روی فلش رسیور… $timeStr"
             txtStbRecordStatus.setTextColor(resources.getColor(R.color.accent_red, null))
-            btnStopStbScheduledRec.visibility = View.VISIBLE
+            btnStopStbScheduledRec.visibility = View.GONE
             stbTimerHandler.removeCallbacks(stbTimerRunnable)
             stbTimerHandler.post(stbTimerRunnable)
         } else {
@@ -362,7 +392,9 @@ class RecordFragment : Fragment() {
             stbRecSeconds = 0
             btnStbToggleRecord.text = "شروع ضبط روی فلش رسیور"
             btnStbToggleRecord.contentDescription = "شروع ضبط کانال جاری بر روی حافظه فلش متصل به رسیور"
-            btnStbToggleRecord.setBackgroundColor(resources.getColor(R.color.accent_green, null))
+            btnStbToggleRecord.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                resources.getColor(R.color.accent_green, null)
+            )
             txtStbRecordStatus.text = "وضعیت ضبط رسیور: غیرفعال"
             txtStbRecordStatus.setTextColor(resources.getColor(R.color.text_secondary, null))
             btnStopStbScheduledRec.visibility = View.GONE
@@ -1017,7 +1049,9 @@ class RecordFragment : Fragment() {
 
                                     withContext(Dispatchers.Main) {
                                         val startMsg = "ضبط زمان‌بندی‌شده شبکه ${t.channelName} بر روی حافظه فلش رسیور آغاز شد."
-                                        TtsHelper.speak(startMsg)
+                                        if (!com.gmscreen.accessible.GMScreenApplication.instance.isAppInForeground) {
+                                            TtsHelper.speak(startMsg)
+                                        }
                                         com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(true, t.channelName)
                                         if (isAdded) {
                                             isStbRecording = true
@@ -1049,7 +1083,9 @@ class RecordFragment : Fragment() {
 
                                     withContext(Dispatchers.Main) {
                                         val endMsg = "ضبط زمان‌بندی‌شده شبکه ${t.channelName} بر روی حافظه فلش به پایان رسید."
-                                        TtsHelper.speak(endMsg)
+                                        if (!com.gmscreen.accessible.GMScreenApplication.instance.isAppInForeground) {
+                                            TtsHelper.speak(endMsg)
+                                        }
                                         com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(false, "")
                                         if (isAdded) {
                                             isStbRecording = false
@@ -1066,7 +1102,9 @@ class RecordFragment : Fragment() {
                                         repository.sendRcuKey(RcuKey.POWER)
                                         withContext(Dispatchers.Main) {
                                             val pMsg = "رسیور پس از اتمام ضبط به حالت آماده‌به‌کار خاموش شد."
-                                            TtsHelper.speak(pMsg)
+                                            if (!com.gmscreen.accessible.GMScreenApplication.instance.isAppInForeground) {
+                                                TtsHelper.speak(pMsg)
+                                            }
                                             if (isAdded) {
                                                 AccessibilityHelper.announce(txtStbRecordStatus, pMsg)
                                             }
@@ -1471,7 +1509,9 @@ class RecordFragment : Fragment() {
                         isScheduledPhoneRecordingActive = true
                         startPhoneRecording(t.isAudioOnly)
                         val startMsg = "زمان‌بندی ضبط ${t.channelName} در گوشی آغاز شد"
-                        TtsHelper.speak(startMsg)
+                        if (!com.gmscreen.accessible.GMScreenApplication.instance.isAppInForeground) {
+                            TtsHelper.speak(startMsg)
+                        }
                         if (isAdded) {
                             AccessibilityHelper.announce(txtInstantRecStatus, startMsg)
                         }
@@ -1480,7 +1520,9 @@ class RecordFragment : Fragment() {
                         Handler(Looper.getMainLooper()).postDelayed({
                             stopPhoneRecording()
                             val endMsg = "ضبط زمان‌بندی‌شده ${t.channelName} در گوشی به پایان رسید"
-                            TtsHelper.speak(endMsg)
+                            if (!com.gmscreen.accessible.GMScreenApplication.instance.isAppInForeground) {
+                                TtsHelper.speak(endMsg)
+                            }
 
                             // Auto power off STB if requested
                             if (t.autoPowerOff && repository.isConnected.value) {
@@ -1565,26 +1607,13 @@ class RecordFragment : Fragment() {
                     lastRecordingWasAudio = isAudioOnly
                     recSeconds = 0
 
+                    applyPhoneRecordingToggleUi(isAudioOnly)
                     if (isAudioOnly) {
-                        btnStartPhoneAudioRec.text = "■ توقف ضبط صوتی"
-                        btnStartPhoneAudioRec.contentDescription = "در حال ضبط صوتی در حافظه گوشی. برای توقف ضربه بزنید"
-                        btnStartPhoneVideoRec.isEnabled = false
                         btnStartPhoneAudioRec.requestFocus()
                         btnStartPhoneAudioRec.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED)
                     } else {
-                        btnStartPhoneVideoRec.text = "■ توقف ضبط تصویری"
-                        btnStartPhoneVideoRec.contentDescription = "در حال ضبط تصویری در حافظه گوشی. برای توقف ضربه بزنید"
-                        btnStartPhoneAudioRec.isEnabled = false
                         btnStartPhoneVideoRec.requestFocus()
                         btnStartPhoneVideoRec.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED)
-                    }
-
-                    if (isScheduledPhoneRecordingActive) {
-                        btnStopPhoneScheduledRec.visibility = View.VISIBLE
-                        btnStopPhoneRec.visibility = View.GONE
-                    } else {
-                        btnStopPhoneRec.visibility = View.VISIBLE
-                        btnStopPhoneScheduledRec.visibility = View.GONE
                     }
                     timerHandler.post(timerRunnable)
 
