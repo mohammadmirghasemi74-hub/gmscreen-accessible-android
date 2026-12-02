@@ -532,9 +532,9 @@ object QuickAccessDialog {
                 .setMessage(prompt)
                 .setPositiveButton("بله، روشن کن") { _, _ ->
                     CoroutineScope(Dispatchers.IO).launch {
-                        repository.sendRcuKey(RcuKey.POWER_TOGGLE)
+                        val isNowOn = repository.togglePowerWithState()
                         withContext(Dispatchers.Main) {
-                            val onMsg = "رسیور روشن شد"
+                            val onMsg = if (isNowOn) "رسیور روشن شد" else "دستور پاور ارسال شد"
                             AccessibilityHelper.announce(buttonView, onMsg)
                             Toast.makeText(activity, onMsg, Toast.LENGTH_SHORT).show()
                         }
@@ -564,6 +564,12 @@ object QuickAccessDialog {
             "restart_stb" -> {
                 if (!repository.isConnected.value) {
                     val msg = "رسیور متصل نیست. لطفاً ابتدا به رسیور متصل شوید."
+                    AccessibilityHelper.announce(buttonView, msg)
+                    Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+                    return
+                }
+                if (!repository.isStbPowerOn.value) {
+                    val msg = "رسیور در حالت آماده‌به‌کار (خاموش) است. لطفاً ابتدا کلید پاور را بزنید."
                     AccessibilityHelper.announce(buttonView, msg)
                     Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
                     return
@@ -662,13 +668,11 @@ object QuickAccessDialog {
             return
         }
         CoroutineScope(Dispatchers.IO).launch {
-            repository.sendRcuKey(RcuKey.MUTE)
-            delay(250)
-            val isMuted = repository.getMuteState()
+            val isMuted = repository.toggleMuteWithState()
             val msg = when (isMuted) {
-                true -> "صدا قطع شد"
+                true -> "صدا قطع شد (بی‌صدا)"
                 false -> "صدا وصل شد"
-                null -> "بی‌صدا"
+                null -> "تغییر وضعیت صدا انجام شد"
             }
             withContext(Dispatchers.Main) {
                 AccessibilityHelper.announce(view, msg)
@@ -685,9 +689,8 @@ object QuickAccessDialog {
             return
         }
         CoroutineScope(Dispatchers.IO).launch {
-            val wasOn = repository.isStbPowerOn()
-            repository.sendRcuKey(RcuKey.POWER_TOGGLE)
-            val msg = if (wasOn) "رسیور خاموش شد" else "رسیور روشن شد"
+            val isNowOn = repository.togglePowerWithState()
+            val msg = if (isNowOn) "رسیور روشن شد" else "رسیور خاموش شد (استندبای)"
             withContext(Dispatchers.Main) {
                 AccessibilityHelper.announce(view, msg)
                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()

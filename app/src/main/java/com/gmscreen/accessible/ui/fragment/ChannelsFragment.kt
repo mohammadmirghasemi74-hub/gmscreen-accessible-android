@@ -1366,15 +1366,150 @@ class ChannelsFragment : Fragment() {
     }
 
     private fun handleChannelVoiceAction(action: String, heardText: String) {
+        when (action) {
+            "power" -> {
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    val isNowOn = repository.togglePowerWithState()
+                    withContext(Dispatchers.Main) {
+                        val msg = if (isNowOn) "رسیور روشن شد" else "رسیور خاموش شد (حالت استندبای)"
+                        AccessibilityHelper.announce(btnBottomMic, msg)
+                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                    }
+                }
+                return
+            }
+            "mute" -> {
+                if (!repository.isStbPowerOn.value) {
+                    val msg = "رسیور در حالت آماده‌به‌کار (خاموش) است. ابتدا کلید پاور را بزنید."
+                    AccessibilityHelper.announce(btnBottomMic, msg)
+                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                    return
+                }
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    val isMuted = repository.toggleMuteWithState()
+                    withContext(Dispatchers.Main) {
+                        val msg = when (isMuted) {
+                            true -> "صدا قطع شد (بی‌صدا)"
+                            false -> "صدا وصل شد"
+                            null -> "تغییر وضعیت صدا انجام شد"
+                        }
+                        AccessibilityHelper.announce(btnBottomMic, msg)
+                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                    }
+                }
+                return
+            }
+            "restart", "restart_stb" -> {
+                if (!repository.isStbPowerOn.value) {
+                    val msg = "رسیور در حالت آماده‌به‌کار (خاموش) است. ابتدا کلید پاور را بزنید."
+                    AccessibilityHelper.announce(btnBottomMic, msg)
+                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                    return
+                }
+                val fullMsg = "در حال راه‌اندازی مجدد (ری‌استارت) رسیور..."
+                AccessibilityHelper.announce(btnBottomMic, fullMsg)
+                Toast.makeText(requireContext(), fullMsg, Toast.LENGTH_SHORT).show()
+                if (appConfig.hapticFeedbackEnabled) AccessibilityHelper.vibrateClick(requireContext())
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    repository.restartStb()
+                }
+                return
+            }
+            "audio_stream" -> {
+                val ch = repository.currentChannel.value
+                if (ch != null) playAudioOnPhone(ch) else Toast.makeText(requireContext(), "شبکه‌ای انتخاب نشده است", Toast.LENGTH_SHORT).show()
+                return
+            }
+            "stream" -> {
+                val ch = repository.currentChannel.value
+                if (ch != null) playVideoOnPhone(ch) else Toast.makeText(requireContext(), "شبکه‌ای انتخاب نشده است", Toast.LENGTH_SHORT).show()
+                return
+            }
+            "stop_stream" -> {
+                stopAudioPlayback()
+                val msg = "پخش زنده متوقف شد"
+                AccessibilityHelper.announce(btnBottomMic, msg)
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                return
+            }
+            "rec_phone", "rec_phone_audio", "rec_phone_video" -> {
+                val ch = repository.currentChannel.value
+                val ip = repository.connectedIp.value
+                if (ch == null || ip.isBlank()) {
+                    Toast.makeText(requireContext(), "شبکه‌ای برای ضبط یافت نشد", Toast.LENGTH_SHORT).show()
+                    return
+                }
+                if (com.gmscreen.accessible.player.StreamRecorderManager.isRecording) {
+                    viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                        val f = com.gmscreen.accessible.player.StreamRecorderManager.stopRecording()
+                        withContext(Dispatchers.Main) {
+                            updateAudioBarRecordBtn(false)
+                            val msg = "ضبط گوشی متوقف و ذخیره شد: ${f?.name ?: ""}"
+                            AccessibilityHelper.announce(btnBottomMic, msg)
+                            Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                } else {
+                    val isAudioOnly = (action == "rec_phone_audio") || (action == "rec_phone" && ch.isRadio) || ch.isRadio
+                    com.gmscreen.accessible.util.StoragePermissionHelper.ensureStoragePermissionForRecording(requireActivity()) {
+                        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                            val f = com.gmscreen.accessible.player.StreamRecorderManager.startRecording(
+                                requireContext(), repository.client, ip, ch, isAudioOnly = isAudioOnly
+                            )
+                            withContext(Dispatchers.Main) {
+                                if (f != null) {
+                                    updateAudioBarRecordBtn(true)
+                                    val msg = "ضبط ${if (isAudioOnly) "صوتی" else "تصویری"} شبکه ${ch.serviceName} آغاز شد"
+                                    AccessibilityHelper.announce(btnBottomMic, msg)
+                                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    }
+                }
+                return
+            }
+            "stop_phone_rec" -> {
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    val f = com.gmscreen.accessible.player.StreamRecorderManager.stopRecording()
+                    withContext(Dispatchers.Main) {
+                        updateAudioBarRecordBtn(false)
+                        val msg = "ضبط گوشی متوقف و ذخیره شد: ${f?.name ?: ""}"
+                        AccessibilityHelper.announce(btnBottomMic, msg)
+                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                    }
+                }
+                return
+            }
+            "stop_stb_rec" -> {
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    repository.sendRcuKey(RcuKey.STOP)
+                    kotlinx.coroutines.delay(800)
+                    repository.sendRcuKey(RcuKey.OK)
+                    kotlinx.coroutines.delay(500)
+                    repository.sendRcuKey(RcuKey.EXIT)
+                    com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(false, "")
+                    withContext(Dispatchers.Main) {
+                        val msg = "دستور توقف ضبط فلش رسیور ارسال شد"
+                        AccessibilityHelper.announce(btnBottomMic, msg)
+                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                    }
+                }
+                return
+            }
+            "jump_first_channel" -> { btnJumpToFirstChannel.performClick(); return }
+            "jump_last_channel" -> { btnJumpToLastChannel.performClick(); return }
+            "filter_satellites" -> { showSatelliteSelectionDialog(); return }
+            "open_rec" -> { com.gmscreen.accessible.util.RecordingsDialogHelper.showRecordingsDialog(requireContext(), btnBottomMic); return }
+        }
+
         val (keyCode, desc) = when (action) {
-            "power" -> Pair(RcuKey.POWER_TOGGLE, "پاور رسیور ارسال شد")
             "ch_next" -> Pair(RcuKey.CH_NEXT, "کانال بعدی زده شد")
             "ch_prev" -> Pair(RcuKey.CH_PREV, "کانال قبلی زده شد")
             "recall" -> Pair(RcuKey.RECALL, "بازگشت به کانال قبلی زده شد")
             "tv_mode", "radio_mode" -> Pair(RcuKey.TV_RADIO, "تغییر حالت بین تلویزیون و رادیو ارسال شد")
             "vol_up" -> Pair(RcuKey.VOL_UP, "صدا افزایش یافت")
             "vol_down" -> Pair(RcuKey.VOL_DOWN, "صدا کاهش یافت")
-            "mute" -> Pair(RcuKey.MUTE, "حالت بی‌صدا تغییر کرد")
             "audio_track" -> Pair(RcuKey.AUDIO, "تغییر باند صدا ارسال شد")
             "subtitle" -> Pair(RcuKey.SUBTITLE, "زیرنویس تغییر کرد")
             "menu" -> Pair(RcuKey.MENU, "منوی رسیور باز شد")
@@ -1386,7 +1521,10 @@ class ChannelsFragment : Fragment() {
             "green_btn" -> Pair(RcuKey.GREEN, "دکمه سبز ارسال شد")
             "yellow_btn" -> Pair(RcuKey.YELLOW, "دکمه زرد ارسال شد")
             "blue_btn" -> Pair(RcuKey.BLUE, "دکمه آبی ارسال شد")
-            "rec_stb" -> Pair(RcuKey.RECORD, "دستور ضبط روی فلش رسیور ارسال شد")
+            "rec_stb" -> {
+                com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(true, repository.currentChannel.value?.serviceName ?: "شبکه")
+                Pair(RcuKey.RECORD, "دستور ضبط روی فلش رسیور ارسال شد")
+            }
             "refresh_channels" -> {
                 viewLifecycleOwner.lifecycleScope.launch {
                     repository.refreshData()
@@ -1398,18 +1536,6 @@ class ChannelsFragment : Fragment() {
             }
             "status" -> {
                 com.gmscreen.accessible.util.StatusHelper.announceStatus(requireContext(), repository, btnBottomMic)
-                return
-            }
-            "restart", "restart_stb" -> {
-                val fullMsg = "دستور شنیده شد: در حال راه‌اندازی مجدد (ری‌استارت) رسیور..."
-                AccessibilityHelper.announce(btnBottomMic, fullMsg)
-                Toast.makeText(requireContext(), fullMsg, Toast.LENGTH_SHORT).show()
-                if (appConfig.hapticFeedbackEnabled) {
-                    AccessibilityHelper.vibrateClick(requireContext())
-                }
-                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                    repository.restartStb()
-                }
                 return
             }
             else -> Pair(null, "")

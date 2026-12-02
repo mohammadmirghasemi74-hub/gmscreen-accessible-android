@@ -225,7 +225,12 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
     }
 
     private fun handleRcuAction(action: String) {
-        val localActions = setOf("status", "reset_counter", "open_manual", "open_voice_help", "minimize_app", "close_app")
+        val localActions = setOf(
+            "status", "reset_counter", "open_manual", "open_voice_help",
+            "minimize_app", "close_app", "stop_phone_rec", "open_rec", "stop_stream",
+            "tab_connection", "tab_channels", "tab_remote", "tab_record", "tab_voice", "tab_settings", "tab_backup",
+            "open_settings", "open_stb_files", "search_channels"
+        )
         if (!localActions.contains(action) && !repository.isConnected.value) {
             val notConnMsg = "رسیور متصل نیست. لطفاً ابتدا به رسیور متصل شوید."
             txtExecutionResult.visibility = View.VISIBLE
@@ -262,6 +267,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                 return
             }
             "minimize_app" -> {
+                com.gmscreen.accessible.GMScreenApplication.instance.isBackgroundModePinned = true
                 com.gmscreen.accessible.service.GMScreenBackgroundService.startService(requireContext())
                 val msg = "برنامه در پس‌زمینه فعال باقی ماند"
                 AccessibilityHelper.announce(txtExecutionResult, msg)
@@ -269,9 +275,15 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                 return
             }
             "close_app" -> {
-                com.gmscreen.accessible.service.GMScreenBackgroundService.stopService(requireContext())
+                com.gmscreen.accessible.service.GMScreenBackgroundService.markExiting()
+                com.gmscreen.accessible.player.AudioStreamPlayer.stop()
+                com.gmscreen.accessible.player.StreamRecorderManager.flushAndCloseRecordingSync()
+                com.gmscreen.accessible.player.StreamRecorderManager.stopStream(false)
+                com.gmscreen.accessible.util.TtsHelper.stop()
                 repository.disconnect()
+                com.gmscreen.accessible.service.GMScreenBackgroundService.cancelAllNotificationsAndStop(requireContext())
                 requireActivity().finishAffinity()
+                android.os.Process.killProcess(android.os.Process.myPid())
                 return
             }
             "refresh_channels" -> {
@@ -371,7 +383,144 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                 AccessibilityHelper.announce(txtExecutionResult, msg)
                 return
             }
+            "open_rec" -> {
+                com.gmscreen.accessible.util.RecordingsDialogHelper.showRecordingsDialog(requireContext(), txtExecutionResult)
+                return
+            }
+            "search_channels" -> {
+                (activity as? com.gmscreen.accessible.ui.MainActivity)?.switchToTab(1)
+                return
+            }
+            "add_timer" -> {
+                (activity as? com.gmscreen.accessible.ui.MainActivity)?.switchToTab(3)
+                return
+            }
+            "rec_phone", "rec_phone_audio", "rec_phone_video" -> {
+                val ch = repository.currentChannel.value
+                val ip = repository.connectedIp.value
+                if (ch == null || ip.isBlank()) {
+                    val msg = "شبکه‌ای برای ضبط یافت نشد"
+                    AccessibilityHelper.announce(txtExecutionResult, msg)
+                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                    return
+                }
+                if (com.gmscreen.accessible.player.StreamRecorderManager.isRecording) {
+                    viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                        val f = com.gmscreen.accessible.player.StreamRecorderManager.stopRecording()
+                        withContext(Dispatchers.Main) {
+                            val msg = "ضبط گوشی متوقف و ذخیره شد: ${f?.name ?: ""}"
+                            txtExecutionResult.visibility = View.VISIBLE
+                            txtExecutionResult.text = msg
+                            AccessibilityHelper.announce(txtExecutionResult, msg)
+                        }
+                    }
+                } else {
+                    val isAudioOnly = (action == "rec_phone_audio") || (action == "rec_phone" && ch.isRadio) || ch.isRadio
+                    com.gmscreen.accessible.util.StoragePermissionHelper.ensureStoragePermissionForRecording(requireActivity()) {
+                        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                            val f = com.gmscreen.accessible.player.StreamRecorderManager.startRecording(
+                                requireContext(), repository.client, ip, ch, isAudioOnly = isAudioOnly
+                            )
+                            withContext(Dispatchers.Main) {
+                                val msg = if (f != null) {
+                                    "ضبط ${if (isAudioOnly) "صوتی" else "تصویری"} شبکه ${ch.serviceName} روی گوشی آغاز شد"
+                                } else "خطا در شروع ضبط گوشی"
+                                txtExecutionResult.visibility = View.VISIBLE
+                                txtExecutionResult.text = msg
+                                AccessibilityHelper.announce(txtExecutionResult, msg)
+                            }
+                        }
+                    }
+                }
+                return
+            }
+            "audio_stream" -> {
+                val ch = repository.currentChannel.value
+                val ip = repository.connectedIp.value
+                if (ch == null || ip.isBlank()) {
+                    AccessibilityHelper.announce(txtExecutionResult, "شبکه‌ای برای پخش صوتی یافت نشد")
+                    return
+                }
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    val url = com.gmscreen.accessible.player.StreamRecorderManager.startStream(requireContext(), repository.client, ip, ch)
+                    withContext(Dispatchers.Main) {
+                        if (url != null) {
+                            com.gmscreen.accessible.player.AudioStreamPlayer.play(requireContext(), url, ch)
+                            val msg = "پخش صوتی شبکه ${ch.serviceName} آغاز شد"
+                            txtExecutionResult.visibility = View.VISIBLE
+                            txtExecutionResult.text = msg
+                            AccessibilityHelper.announce(txtExecutionResult, msg)
+                        } else {
+                            AccessibilityHelper.announce(txtExecutionResult, "خطا در شروع پخش صوتی")
+                        }
+                    }
+                }
+                return
+            }
+            "stream" -> {
+                val ch = repository.currentChannel.value
+                if (ch != null && repository.connectedIp.value.isNotBlank()) {
+                    val intent = android.content.Intent(requireContext(), com.gmscreen.accessible.ui.VideoPlayerActivity::class.java).apply {
+                        putExtra("EXTRA_CHANNEL_NAME", ch.serviceName)
+                        putExtra("EXTRA_SERVICE_ID", ch.serviceId)
+                    }
+                    startActivity(intent)
+                } else {
+                    AccessibilityHelper.announce(txtExecutionResult, "شبکه‌ای برای پخش یافت نشد")
+                }
+                return
+            }
+            "stop_stream" -> {
+                com.gmscreen.accessible.player.AudioStreamPlayer.stop()
+                val msg = "پخش زنده متوقف شد"
+                txtExecutionResult.visibility = View.VISIBLE
+                txtExecutionResult.text = msg
+                AccessibilityHelper.announce(txtExecutionResult, msg)
+                return
+            }
+            "power" -> {
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    val isNowOn = repository.togglePowerWithState()
+                    withContext(Dispatchers.Main) {
+                        val msg = if (isNowOn) "رسیور روشن شد" else "رسیور خاموش شد (حالت استندبای)"
+                        txtExecutionResult.visibility = View.VISIBLE
+                        txtExecutionResult.text = msg
+                        AccessibilityHelper.announce(txtExecutionResult, msg)
+                    }
+                }
+                return
+            }
+            "mute" -> {
+                if (!repository.isStbPowerOn.value) {
+                    val msg = "رسیور در حالت آماده‌به‌کار (خاموش) است. ابتدا رسیور را روشن کنید."
+                    txtExecutionResult.visibility = View.VISIBLE
+                    txtExecutionResult.text = msg
+                    AccessibilityHelper.announce(txtExecutionResult, msg)
+                    return
+                }
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    val isMuted = repository.toggleMuteWithState()
+                    withContext(Dispatchers.Main) {
+                        val msg = when (isMuted) {
+                            true -> "صدا قطع شد (بی‌صدا)"
+                            false -> "صدا وصل شد"
+                            null -> "تغییر وضعیت صدا انجام شد"
+                        }
+                        txtExecutionResult.visibility = View.VISIBLE
+                        txtExecutionResult.text = msg
+                        AccessibilityHelper.announce(txtExecutionResult, msg)
+                    }
+                }
+                return
+            }
             "restart", "restart_stb" -> {
+                if (!repository.isStbPowerOn.value) {
+                    val msg = "رسیور در حالت آماده‌به‌کار (خاموش) است. ابتدا کلید پاور را بزنید تا روشن شود."
+                    txtExecutionResult.visibility = View.VISIBLE
+                    txtExecutionResult.text = msg
+                    AccessibilityHelper.announce(txtExecutionResult, msg)
+                    return
+                }
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                     val ok = repository.restartStb()
                     withContext(Dispatchers.Main) {

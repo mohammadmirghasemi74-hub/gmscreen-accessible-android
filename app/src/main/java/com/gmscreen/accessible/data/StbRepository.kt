@@ -80,6 +80,9 @@ class StbRepository(private val context: Context) {
     private val _isStbPowerOn = MutableStateFlow(false)
     val isStbPowerOn: StateFlow<Boolean> = _isStbPowerOn.asStateFlow()
 
+    @Volatile
+    private var lastKnownMuteState: Boolean? = null
+
     fun setStbRecording(recording: Boolean, channelName: String = "") {
         _isStbRecording.value = recording
         _stbRecordingChannelName.value = if (recording) channelName else ""
@@ -170,23 +173,32 @@ class StbRepository(private val context: Context) {
                     }
                 }
 
-                // Detect connection loss quickly when moving out of range (6 consecutive failures ~7s)
+                // Detect real connection loss vs STB entering Standby
                 if (!client.isConnected || consecutiveErrors >= 6) {
+                    if (client.isConnected && client.checkTcpReachable()) {
+                        // TCP port 20000 still responds -> STB entered standby, not Wi-Fi disconnect!
+                        _isStbPowerOn.value = false
+                        consecutiveErrors = 0
+                        delay(1200)
+                        continue
+                    }
                     break
                 }
             }
 
             if (!isUserInitiatedDisconnect && _isConnected.value) {
                 AppLogger.w("StbRepository", "Connection lost unexpectedly. Triggering smart reconnect...")
-                triggerSmartReconnect()
+                triggerSmartReconnect(silent = false)
             }
         }
     }
 
-    fun triggerSmartReconnect() {
+    fun triggerSmartReconnect(silent: Boolean = false) {
         if (_isReconnecting.value || isUserInitiatedDisconnect) return
         _isReconnecting.value = true
-        _reconnectEvent.tryEmit(ReconnectEvent.Attempting)
+        if (!silent) {
+            _reconnectEvent.tryEmit(ReconnectEvent.Attempting)
+        }
 
         reconnectJob?.cancel()
         reconnectJob = repoScope.launch {
@@ -245,14 +257,19 @@ class StbRepository(private val context: Context) {
                 _connectedIp.value = activeIp
                 appConfig.lastConnectedIp = activeIp
                 _deviceModel.value = client.formattedModel
+                _isStbPowerOn.value = client.isStbPowerOn()
                 AppLogger.i("StbRepository", "Smart reconnect SUCCEEDED to $activeIp")
-                _reconnectEvent.tryEmit(ReconnectEvent.Reconnected(activeIp))
+                if (!silent) {
+                    _reconnectEvent.tryEmit(ReconnectEvent.Reconnected(activeIp))
+                }
                 refreshData()
             } else {
                 _isConnected.value = false
                 _currentState.value = null
                 AppLogger.w("StbRepository", "Smart reconnect FAILED after timeout.")
-                _reconnectEvent.tryEmit(ReconnectEvent.Failed)
+                if (!silent) {
+                    _reconnectEvent.tryEmit(ReconnectEvent.Failed)
+                }
             }
         }
     }
@@ -427,14 +444,66 @@ class StbRepository(private val context: Context) {
         if (ok) {
             isUserInitiatedDisconnect = false
             client.disconnect()
-            triggerSmartReconnect()
+            // Wait briefly so the STB actually begins rebooting, then silently reconnect without false disconnect alarm
+            repoScope.launch {
+                delay(4000)
+                triggerSmartReconnect(silent = true)
+            }
         }
         return ok
     }
 
     suspend fun getMuteState(): Boolean? {
         if (!client.isConnected) return null
-        return client.getMuteState()
+        val muted = client.getMuteState()
+        if (muted != null) lastKnownMuteState = muted
+        return muted
+    }
+
+    /**
+     * Toggles Mute and queries live hardware Request 19 so the announcement
+     * always reflects true ON/OFF alternating state without stale firmware issues.
+     */
+    suspend fun toggleMuteWithState(): Boolean? {
+        if (!client.isConnected) return null
+        val prevMuted = client.getMuteState() ?: lastKnownMuteState
+        client.sendRcuKey(RcuKey.MUTE)
+        delay(320)
+        var afterMuted = client.getMuteState()
+        if (afterMuted != null && prevMuted != null && afterMuted == prevMuted) {
+            delay(250)
+            afterMuted = client.getMuteState()
+        }
+        val resolved = if (afterMuted != null && (prevMuted == null || afterMuted != prevMuted)) {
+            afterMuted
+        } else {
+            !(prevMuted ?: false)
+        }
+        lastKnownMuteState = resolved
+        return resolved
+    }
+
+    /**
+     * Queries hardware state, toggles Power (Request 1041), waits for state transition,
+     * and returns the true resulting power state (true = ON, false = Standby).
+     */
+    suspend fun togglePowerWithState(): Boolean {
+        if (!client.isConnected) return false
+        val prevTracked = _isStbPowerOn.value
+        val hwBefore = client.isStbPowerOn()
+        client.sendRcuKey(RcuKey.POWER_TOGGLE)
+        delay(750)
+        val hwAfter = client.isStbPowerOn()
+        val newState = if (hwAfter != hwBefore) {
+            hwAfter
+        } else {
+            !prevTracked
+        }
+        _isStbPowerOn.value = newState
+        if (newState) {
+            lastKnownMuteState = null
+        }
+        return newState
     }
 
     suspend fun isStbPowerOn(): Boolean {

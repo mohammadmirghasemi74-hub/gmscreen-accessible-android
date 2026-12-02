@@ -259,12 +259,41 @@ object ChannelMatcher {
         if (norm.contains("اینفو") || norm.contains("اطلاعات شبکه") || norm.contains("مشخصات برنامه") || norm.contains("اطلاعات کانال")) {
             return "info"
         }
-        // Recording
-        if (norm.contains("شروع ضبط") || norm.contains("ضبط کن") || norm.contains("رکورد") || norm.contains("ضبط روی فلش")) {
-            return "record_toggle"
+        // Recording & Streaming
+        if (norm.contains("توقف ضبط گوشی") || norm.contains("قطع ضبط گوشی") || norm.contains("پایان ضبط گوشی")) {
+            return "stop_phone_rec"
         }
-        if (norm.contains("توقف ضبط") || norm.contains("قطع ضبط") || norm.contains("پایان ضبط")) {
-            return "record_stop"
+        if (norm.contains("توقف ضبط رسیور") || norm.contains("قطع ضبط رسیور") || norm.contains("توقف ضبط فلش") ||
+            norm.contains("توقف ضبط") || norm.contains("قطع ضبط") || norm.contains("پایان ضبط")
+        ) {
+            return "stop_stb_rec"
+        }
+        if (norm.contains("ضبط صوتی گوشی") || norm.contains("شروع ضبط صوتی") || norm.contains("ضبط صوتی کانال")) {
+            return "rec_phone_audio"
+        }
+        if (norm.contains("ضبط تصویری گوشی") || norm.contains("شروع ضبط تصویری") || norm.contains("ضبط تصویری کانال")) {
+            return "rec_phone_video"
+        }
+        if (norm.contains("ضبط گوشی") || norm.contains("شروع ضبط گوشی")) {
+            return "rec_phone"
+        }
+        if (norm.contains("شروع ضبط") || norm.contains("ضبط کن") || norm.contains("رکورد") || norm.contains("ضبط روی فلش") || norm.contains("ضبط رسیور")) {
+            return "rec_stb"
+        }
+        if (norm.contains("توقف پخش") || norm.contains("قطع پخش") || norm.contains("بستن پخش")) {
+            return "stop_stream"
+        }
+        if (norm.contains("پخش صوتی") || norm.contains("پخش صدای کانال") || norm.contains("شنیدن صدای شبکه")) {
+            return "audio_stream"
+        }
+        if (norm.contains("پخش زنده") || norm.contains("پخش تصویر") || norm.contains("استریم")) {
+            return "stream"
+        }
+        if (norm.contains("فایل های ضبط شده") || norm.contains("آرشیو ضبط")) {
+            return "open_rec"
+        }
+        if (norm.contains("جستجوی کانال") || norm.contains("یافتن کانال")) {
+            return "search_channels"
         }
         return null
     }

@@ -35,10 +35,16 @@ class RemoteFragment : Fragment() {
     }
 
     private fun setupButtons(rootView: View) {
-        // 1. Restart STB Button with Confirmation
+        // 1. Restart STB Button with Standby Check & Confirmation
         rootView.findViewById<MaterialButton?>(R.id.btnRestart)?.setOnClickListener { btn ->
             if (!repository.isConnected.value) {
                 val msg = "رسیور متصل نیست. لطفاً ابتدا به رسیور متصل شوید."
+                AccessibilityHelper.announce(btn, msg)
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (!repository.isStbPowerOn.value) {
+                val msg = "رسیور در حالت آماده‌به‌کار (خاموش) است. ابتدا کلید پاور را بزنید تا روشن شود."
                 AccessibilityHelper.announce(btn, msg)
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -77,12 +83,12 @@ class RemoteFragment : Fragment() {
                 }
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                     try {
-                        val wasOn = repository.isStbPowerOn()
-                        repository.sendRcuKey(RcuKey.POWER_TOGGLE)
-                        val msg = if (wasOn) "رسیور خاموش شد (حالت استندبای)" else "رسیور روشن شد"
-                        AppLogger.i("Remote", "Power toggle executed: wasOn=$wasOn, message=$msg")
+                        val isNowOn = repository.togglePowerWithState()
+                        val msg = if (isNowOn) "رسیور روشن شد" else "رسیور خاموش شد (حالت استندبای)"
+                        AppLogger.i("Remote", "Power toggle executed: isNowOn=$isNowOn, message=$msg")
                         withContext(Dispatchers.Main) {
                             AccessibilityHelper.announce(btn, msg)
+                            Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                         }
                     } catch (e: Exception) {
                         AppLogger.e("Remote", "Error toggling power: ${e.message}", e)
@@ -116,17 +122,16 @@ class RemoteFragment : Fragment() {
                 }
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                     try {
-                        repository.sendRcuKey(RcuKey.MUTE)
-                        delay(250)
-                        val isMuted = repository.getMuteState()
+                        val isMuted = repository.toggleMuteWithState()
                         val msg = when (isMuted) {
-                            true -> "صدا قطع شد"
+                            true -> "صدا قطع شد (بی‌صدا)"
                             false -> "صدا وصل شد"
-                            null -> "بی‌صدا"
+                            null -> "تغییر وضعیت صدا انجام شد"
                         }
                         AppLogger.i("Remote", "Mute toggle: isMuted=$isMuted, message=$msg")
                         withContext(Dispatchers.Main) {
                             AccessibilityHelper.announce(btn, msg)
+                            Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                         }
                     } catch (e: Exception) {
                         AppLogger.e("Remote", "Error toggling mute: ${e.message}", e)

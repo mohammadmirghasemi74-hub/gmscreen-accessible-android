@@ -750,12 +750,33 @@ class StbClient {
     }
 
     suspend fun getMuteState(): Boolean? = withContext(Dispatchers.IO) {
-        val res = sendCmd(19, timeoutMs = 3000)
+        val res = sendCmd(19, timeoutMs = 2500)
         if (!res.isNullOrEmpty()) {
-            val data = res[0]["Data"]?.toString()?.toIntOrNull()
-            if (data != null) return@withContext (data == 1)
+            val raw = res[0]["Data"] ?: res[0]["data"]
+            if (raw != null) {
+                val s = raw.toString().trim().lowercase()
+                if (s == "true") return@withContext true
+                if (s == "false") return@withContext false
+                val n = s.toIntOrNull()
+                if (n != null) return@withContext (n != 0)
+            }
         }
         null
+    }
+
+    suspend fun checkTcpReachable(timeoutMs: Int = 800): Boolean = withContext(Dispatchers.IO) {
+        val ip = currentIp
+        if (ip.isBlank()) return@withContext false
+        var testSock: java.net.Socket? = null
+        try {
+            testSock = java.net.Socket()
+            testSock.connect(java.net.InetSocketAddress(ip, STB_PORT), timeoutMs)
+            true
+        } catch (_: Exception) {
+            false
+        } finally {
+            try { testSock?.close() } catch (_: Exception) {}
+        }
     }
 
     suspend fun isStbPowerOn(): Boolean = withContext(Dispatchers.IO) {
@@ -769,8 +790,10 @@ class StbClient {
                 val standby = d["Standby"]?.toString()?.toIntOrNull()
                 if (standby != null && standby == 1) return@withContext false
                 if (mode != null && mode != 1) return@withContext false
-                val curProg = d["CurProgNumber"]?.toString()
+                val curProg = d["CurProgNumber"]?.toString()?.trim()
                 if (curProg == "0") return@withContext false
+                val playing = getPlayingChannel()
+                if (playing.isNullOrBlank() || playing.trim() == "0") return@withContext false
                 return@withContext true
             }
         } catch (_: Exception) {}
@@ -782,9 +805,8 @@ class StbClient {
         lastUserCmdTime = System.currentTimeMillis()
         if (keyCode == 1041 || keyCode == RcuKey.POWER_TOGGLE) {
             val res = sendCmd(1041, expectReply = true, timeoutMs = 2000)
-            val ok = res != null
-            AppLogger.i("StbClient", "sendRcuKey POWER_TOGGLE (1041): result=$ok")
-            return@withContext ok
+            AppLogger.i("StbClient", "sendRcuKey POWER_TOGGLE (1041): reply=${res != null}")
+            return@withContext isConnected
         }
         val payload = mapOf(
             "array" to listOf(
