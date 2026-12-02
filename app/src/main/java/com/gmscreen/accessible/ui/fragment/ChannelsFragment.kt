@@ -210,7 +210,7 @@ class ChannelsFragment : Fragment() {
         if (!::btnToggleRecordAudioInBar.isInitialized) return
         if (isRecording) {
             btnToggleRecordAudioInBar.text = "■ توقف ضبط"
-            btnToggleRecordAudioInBar.contentDescription = "در حال ضبط صوتی در گوشی. برای توقف و ذخیره ضربه بزنید"
+            btnToggleRecordAudioInBar.contentDescription = "توقف ضبط صوتی گوشی"
             btnToggleRecordAudioInBar.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.primary))
         } else {
             val audFmt = appConfig.audioRecFormat.uppercase()

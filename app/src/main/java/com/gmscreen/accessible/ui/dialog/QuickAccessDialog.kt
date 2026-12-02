@@ -61,7 +61,7 @@ object QuickAccessDialog {
         ActionItem(
             id = "rec_stb_toggle",
             defaultTitle = "🔴 ضبط فوری فلش",
-            defaultDescription = "آغاز فوری ضبط شبکه در حال پخش روی فلش رسیور",
+            defaultDescription = "شروع ضبط فوری شبکه در حال پخش روی فلش رسیور",
             defaultBgTint = Color.parseColor("#B91C1C"),
             isDefault = true,
             dynamicTitle = {
@@ -69,8 +69,8 @@ object QuickAccessDialog {
                 else "🔴 ضبط فوری فلش"
             },
             dynamicDescription = {
-                if (repository.isStbRecording.value) "توقف ضبط در حال انجام بر روی فلش مموری رسیور"
-                else "آغاز فوری ضبط شبکه در حال پخش روی فلش مموری رسیور"
+                if (repository.isStbRecording.value) "توقف ضبط روی فلش مموری رسیور"
+                else "شروع ضبط فوری شبکه در حال پخش روی فلش مموری رسیور"
             },
             dynamicBgTint = {
                 if (repository.isStbRecording.value) Color.parseColor("#991B1B")
@@ -80,7 +80,7 @@ object QuickAccessDialog {
         ActionItem(
             id = "rec_phone_audio_toggle",
             defaultTitle = "🎙 ضبط صوتی کانال",
-            defaultDescription = "آغاز ضبط صوتی شبکه زنده روی حافظه گوشی",
+            defaultDescription = "شروع ضبط صوتی شبکه زنده روی حافظه گوشی",
             defaultBgTint = Color.parseColor("#7C3AED"),
             isDefault = true,
             dynamicTitle = {
@@ -88,8 +88,8 @@ object QuickAccessDialog {
                 else "🎙 ضبط صوتی کانال"
             },
             dynamicDescription = {
-                if (StreamRecorderManager.isRecording && StreamRecorderManager.isRecordingAudioOnly) "پایان ضبط صوتی و ذخیره‌سازی فایل روی گوشی"
-                else "آغاز ضبط صوتی زنده شبکه فعلی روی حافظه گوشی"
+                if (StreamRecorderManager.isRecording && StreamRecorderManager.isRecordingAudioOnly) "توقف ضبط صوتی گوشی"
+                else "شروع ضبط صوتی زنده شبکه فعلی روی حافظه گوشی"
             },
             dynamicBgTint = {
                 if (StreamRecorderManager.isRecording && StreamRecorderManager.isRecordingAudioOnly) Color.parseColor("#4B5563")
@@ -99,7 +99,7 @@ object QuickAccessDialog {
         ActionItem(
             id = "rec_phone_video_toggle",
             defaultTitle = "🎥 ضبط تصویری کانال",
-            defaultDescription = "آغاز ضبط تصویری شبکه زنده روی حافظه گوشی",
+            defaultDescription = "شروع ضبط تصویری شبکه زنده روی حافظه گوشی",
             defaultBgTint = Color.parseColor("#6D28D9"),
             isDefault = true,
             dynamicTitle = {
@@ -107,8 +107,8 @@ object QuickAccessDialog {
                 else "🎥 ضبط تصویری کانال"
             },
             dynamicDescription = {
-                if (StreamRecorderManager.isRecording && !StreamRecorderManager.isRecordingAudioOnly) "پایان ضبط تصویری و ذخیره‌سازی فایل روی گوشی"
-                else "آغاز ضبط تصویری زنده شبکه فعلی روی حافظه گوشی"
+                if (StreamRecorderManager.isRecording && !StreamRecorderManager.isRecordingAudioOnly) "توقف ضبط تصویری گوشی"
+                else "شروع ضبط تصویری زنده شبکه فعلی روی حافظه گوشی"
             },
             dynamicBgTint = {
                 if (StreamRecorderManager.isRecording && !StreamRecorderManager.isRecordingAudioOnly) Color.parseColor("#4B5563")
@@ -600,31 +600,37 @@ object QuickAccessDialog {
                     return
                 }
                 if (repository.isStbRecording.value) {
-                    // Stop STB recording in-place
                     buttonView.text = "🔴 ضبط فوری فلش"
-                    buttonView.contentDescription = "🔴 ضبط فوری فلش. آغاز فوری ضبط شبکه در حال پخش روی فلش مموری رسیور"
+                    buttonView.contentDescription = "شروع ضبط فوری شبکه روی فلش رسیور"
                     buttonView.setBackgroundColor(Color.parseColor("#B91C1C"))
                     AccessibilityHelper.announce(buttonView, "ضبط روی فلش متوقف شد")
                     Toast.makeText(activity, "ضبط روی فلش متوقف شد", Toast.LENGTH_SHORT).show()
 
                     CoroutineScope(Dispatchers.IO).launch {
                         repository.sendRcuKey(RcuKey.STOP)
-                        delay(400)
+                        delay(800)
                         repository.sendRcuKey(RcuKey.OK)
-                        repository.setStbRecording(false, "")
+                        delay(500)
+                        repository.sendRcuKey(RcuKey.EXIT)
+                        withContext(Dispatchers.Main) {
+                            com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(false, "")
+                            activeRefreshUi?.invoke()
+                        }
                     }
                 } else {
-                    // Start STB recording in-place
                     val curCh = repository.currentChannel.value?.serviceName ?: "شبکه جاری"
                     buttonView.text = "⏹ توقف ضبط فلش"
-                    buttonView.contentDescription = "⏹ توقف ضبط فلش. توقف ضبط در حال انجام بر روی فلش مموری رسیور"
+                    buttonView.contentDescription = "توقف ضبط روی فلش مموری رسیور"
                     buttonView.setBackgroundColor(Color.parseColor("#991B1B"))
-                    AccessibilityHelper.announce(buttonView, "ضبط شروع شد روی فلش")
-                    Toast.makeText(activity, "ضبط شروع شد روی فلش", Toast.LENGTH_SHORT).show()
+                    AccessibilityHelper.announce(buttonView, "ضبط روی فلش رسیور آغاز شد")
+                    Toast.makeText(activity, "ضبط روی فلش رسیور آغاز شد", Toast.LENGTH_SHORT).show()
 
                     CoroutineScope(Dispatchers.IO).launch {
                         repository.sendRcuKey(RcuKey.RECORD)
-                        repository.setStbRecording(true, curCh)
+                        withContext(Dispatchers.Main) {
+                            com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(true, curCh)
+                            activeRefreshUi?.invoke()
+                        }
                     }
                 }
             }

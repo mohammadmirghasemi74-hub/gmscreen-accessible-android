@@ -228,14 +228,14 @@ class RecordFragment : Fragment() {
     private fun applyPhoneRecordingToggleUi(isAudio: Boolean) {
         if (isAudio) {
             btnStartPhoneAudioRec.text = "■ توقف ضبط صوتی"
-            btnStartPhoneAudioRec.contentDescription = "در حال ضبط صوتی در حافظه گوشی. برای توقف ضربه بزنید"
+            btnStartPhoneAudioRec.contentDescription = "توقف ضبط صوتی گوشی"
             btnStartPhoneAudioRec.backgroundTintList = android.content.res.ColorStateList.valueOf(
                 androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent_red)
             )
             btnStartPhoneVideoRec.isEnabled = false
         } else {
             btnStartPhoneVideoRec.text = "■ توقف ضبط تصویری"
-            btnStartPhoneVideoRec.contentDescription = "در حال ضبط تصویری در حافظه گوشی. برای توقف ضربه بزنید"
+            btnStartPhoneVideoRec.contentDescription = "توقف ضبط تصویری گوشی"
             btnStartPhoneVideoRec.backgroundTintList = android.content.res.ColorStateList.valueOf(
                 androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent_red)
             )
@@ -399,7 +399,7 @@ class RecordFragment : Fragment() {
             val secs = stbRecSeconds % 60
             val timeStr = if (hours > 0) "%02d:%02d:%02d".format(hours, mins, secs) else "%02d:%02d".format(mins, secs)
             btnStbToggleRecord.text = "■ توقف ضبط روی فلش"
-            btnStbToggleRecord.contentDescription = "در حال ضبط روی فلش رسیور. برای توقف ضبط ضربه بزنید"
+            btnStbToggleRecord.contentDescription = "توقف ضبط روی فلش رسیور"
             btnStbToggleRecord.backgroundTintList = android.content.res.ColorStateList.valueOf(
                 resources.getColor(R.color.accent_red, null)
             )

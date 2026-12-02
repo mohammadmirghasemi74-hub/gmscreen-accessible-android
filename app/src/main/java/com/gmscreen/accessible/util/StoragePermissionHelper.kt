@@ -12,93 +12,113 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.gmscreen.accessible.GMScreenApplication
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.lang.ref.WeakReference
 
 /**
- * Runtime storage permission helper for phone audio/video recording.
- * Ensures the user is prompted for storage access on first recording attempt
- * on Android 6-10 (WRITE_EXTERNAL_STORAGE) and Android 11+ (MANAGE_EXTERNAL_STORAGE).
+ * Runtime storage & media permission helper across Android 8 (API 26) through Android 17+ (API 37+).
+ * - Android 8-10 (API 26-29): WRITE_EXTERNAL_STORAGE + READ_EXTERNAL_STORAGE
+ * - Android 11-12 (API 30-32): READ_EXTERNAL_STORAGE + MANAGE_EXTERNAL_STORAGE
+ * - Android 13-17+ (API 33-37+): READ_MEDIA_AUDIO + READ_MEDIA_VIDEO + MANAGE_EXTERNAL_STORAGE
+ * Prompts cleanly once per missing permission stage without breaking or skipping All Files access.
  */
 object StoragePermissionHelper {
 
     const val REQ_CODE_STORAGE = 9042
     private var pendingCallback: WeakReference<(() -> Unit)>? = null
 
-    fun hasStoragePermission(context: Context): Boolean {
+    fun hasMediaRuntimePermission(context: Context): Boolean {
         return when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
-                val hasMediaAudio = ContextCompat.checkSelfPermission(
+                val hasAudio = ContextCompat.checkSelfPermission(
                     context,
                     Manifest.permission.READ_MEDIA_AUDIO
                 ) == PackageManager.PERMISSION_GRANTED
-                val hasMediaVideo = ContextCompat.checkSelfPermission(
+                val hasVideo = ContextCompat.checkSelfPermission(
                     context,
                     Manifest.permission.READ_MEDIA_VIDEO
                 ) == PackageManager.PERMISSION_GRANTED
-                Environment.isExternalStorageManager() && hasMediaAudio && hasMediaVideo
+                hasAudio && hasVideo
             }
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
-                Environment.isExternalStorageManager()
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.READ_EXTERNAL_STORAGE
+                ) == PackageManager.PERMISSION_GRANTED
             }
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.M -> {
                 ContextCompat.checkSelfPermission(
                     context,
                     Manifest.permission.WRITE_EXTERNAL_STORAGE
-                ) == PackageManager.PERMISSION_GRANTED
+                ) == PackageManager.PERMISSION_GRANTED &&
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.READ_EXTERNAL_STORAGE
+                    ) == PackageManager.PERMISSION_GRANTED
             }
             else -> true
         }
     }
 
-    /**
-     * Checks storage permission; if granted, invokes [onGranted] immediately.
-     * Otherwise prompts the user with an accessible explanation and opens the system permission flow.
-     */
+    fun hasAllFilesAccess(): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
+    }
+
+    fun hasStoragePermission(context: Context): Boolean {
+        return hasMediaRuntimePermission(context) && hasAllFilesAccess()
+    }
+
     fun ensureStoragePermissionForRecording(context: Context, onGranted: () -> Unit) {
         if (hasStoragePermission(context)) {
             onGranted()
             return
         }
 
-        val appConfig = com.gmscreen.accessible.GMScreenApplication.instance.appConfig
-        if (appConfig.hasAskedStoragePermission) {
-            onGranted()
+        val appConfig = GMScreenApplication.instance.appConfig
+
+        // Step 1: Request runtime media/storage permission (Android 6-17+)
+        if (!hasMediaRuntimePermission(context) && !appConfig.hasAskedStoragePermission && context is Activity) {
+            appConfig.hasAskedStoragePermission = true
+            pendingCallback = WeakReference(onGranted)
+
+            val perms = when {
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> arrayOf(
+                    Manifest.permission.READ_MEDIA_AUDIO,
+                    Manifest.permission.READ_MEDIA_VIDEO
+                )
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> arrayOf(
+                    Manifest.permission.READ_EXTERNAL_STORAGE
+                )
+                else -> arrayOf(
+                    Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                    Manifest.permission.READ_EXTERNAL_STORAGE
+                )
+            }
+
+            MaterialAlertDialogBuilder(context)
+                .setTitle("مجوز دسترسی به فایل‌ها و رسانه")
+                .setMessage("برای ضبط، ذخیره و نمایش فایل‌های صوتی و تصویری روی حافظه گوشی، لطفاً دسترسی به فایل‌ها و رسانه را تایید کنید.")
+                .setPositiveButton("تایید و اعطای دسترسی") { _, _ ->
+                    ActivityCompat.requestPermissions(context, perms, REQ_CODE_STORAGE)
+                }
+                .setNegativeButton("انصراف") { _, _ ->
+                    pendingCallback = null
+                }
+                .show()
             return
         }
-        appConfig.hasAskedStoragePermission = true
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && context is Activity) {
-            val needMedia = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.READ_MEDIA_AUDIO
-            ) != PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.READ_MEDIA_VIDEO
-            ) != PackageManager.PERMISSION_GRANTED
-            if (needMedia) {
-                pendingCallback = WeakReference(onGranted)
-                ActivityCompat.requestPermissions(
-                    context,
-                    arrayOf(
-                        Manifest.permission.READ_MEDIA_AUDIO,
-                        Manifest.permission.READ_MEDIA_VIDEO
-                    ),
-                    REQ_CODE_STORAGE
-                )
-                return
-            }
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        // Step 2: Request MANAGE_EXTERNAL_STORAGE on Android 11-17+ for /sdcard/GMScreen access
+        if (!hasAllFilesAccess() && !appConfig.hasAskedAllFilesPermission) {
+            appConfig.hasAskedAllFilesPermission = true
             MaterialAlertDialogBuilder(context)
-                .setTitle("دسترسی به حافظه گوشی")
+                .setTitle("دسترسی مدیریت فایل‌های گوشی (پوشه GMScreen)")
                 .setMessage(
-                    "برای ذخیره فایل‌های ضبط‌شده صوتی و تصویری در حافظه گوشی (پوشه GMScreen)، " +
-                        "دسترسی مدیریت فایل‌ها لازم است.\n\n" +
-                        "لطفاً در صفحه بعد گزینه «اجازه دسترسی برای مدیریت همه فایل‌ها» را فعال کنید و سپس به برنامه برگردید."
+                    "برای ذخیره و دسترسی مستقیم به فایل‌ها در پوشه عمومی GMScreen در حافظه گوشی، " +
+                        "لطفاً در صفحه بعد گزینه «اجازه دسترسی برای مدیریت همه فایل‌ها» را روشن کنید و سپس برگردید."
                 )
-                .setPositiveButton("اعطای دسترسی") { _, _ ->
+                .setPositiveButton("باز کردن تنظیمات دسترسی") { _, _ ->
                     try {
                         val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
                             data = Uri.parse("package:${context.packageName}")
@@ -116,46 +136,45 @@ object StoragePermissionHelper {
                         }
                     }
                 }
-                .setNeutralButton("ذخیره در پوشه داخلی برنامه") { _, _ ->
+                .setNeutralButton("ادامه در پوشه داخلی برنامه") { _, _ ->
                     onGranted()
                 }
                 .setNegativeButton("انصراف", null)
                 .show()
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && context is Activity) {
-            MaterialAlertDialogBuilder(context)
-                .setTitle("دسترسی به حافظه گوشی")
-                .setMessage("برای ضبط و ذخیره فایل‌ها روی حافظه گوشی، لطفاً دسترسی به حافظه دستگاه را تایید کنید.")
-                .setPositiveButton("تایید و اعطای دسترسی") { _, _ ->
-                    pendingCallback = WeakReference(onGranted)
-                    ActivityCompat.requestPermissions(
-                        context,
-                        arrayOf(
-                            Manifest.permission.WRITE_EXTERNAL_STORAGE,
-                            Manifest.permission.READ_EXTERNAL_STORAGE
-                        ),
-                        REQ_CODE_STORAGE
-                    )
-                }
-                .setNegativeButton("انصراف", null)
-                .show()
-        } else {
-            onGranted()
+            return
         }
+
+        // Already prompted once previously: proceed cleanly (uses /sdcard/GMScreen if granted, else internal app dir)
+        onGranted()
     }
 
     fun handlePermissionResult(context: Context, requestCode: Int, grantResults: IntArray) {
         if (requestCode != REQ_CODE_STORAGE) return
-        val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
         val cb = pendingCallback?.get()
         pendingCallback = null
-        if (granted) {
-            cb?.invoke()
+
+        val allGranted = grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+        if (allGranted) {
+            if (cb != null) {
+                if (!hasAllFilesAccess() && !GMScreenApplication.instance.appConfig.hasAskedAllFilesPermission) {
+                    ensureStoragePermissionForRecording(context, cb)
+                } else {
+                    cb.invoke()
+                }
+            }
         } else {
             Toast.makeText(
                 context,
-                "بدون دسترسی حافظه، امکان ذخیره در پوشه GMScreen وجود ندارد",
+                "بدون مجوز رسانه، دسترسی به پوشه عمومی GMScreen محدود است؛ از پوشه داخلی برنامه استفاده می‌شود",
                 Toast.LENGTH_LONG
             ).show()
+            cb?.let {
+                if (!hasAllFilesAccess() && !GMScreenApplication.instance.appConfig.hasAskedAllFilesPermission) {
+                    ensureStoragePermissionForRecording(context, it)
+                } else {
+                    it.invoke()
+                }
+            }
         }
     }
 }

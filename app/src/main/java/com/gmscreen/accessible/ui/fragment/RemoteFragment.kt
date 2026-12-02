@@ -179,13 +179,79 @@ class RemoteFragment : Fragment() {
             R.id.btnGreen to Pair(RcuKey.GREEN, "سبز"),
             R.id.btnYellow to Pair(RcuKey.YELLOW, "زرد"),
             R.id.btnBlue to Pair(RcuKey.BLUE, "آبی"),
-            R.id.btnRec to Pair(RcuKey.RECORD, "ضبط رسیور"),
             R.id.btnStop to Pair(RcuKey.STOP, "توقف"),
             R.id.btnPlay to Pair(RcuKey.PLAY, "پخش"),
             R.id.btnPause to Pair(RcuKey.PAUSE, "مکث"),
             R.id.btnRew to Pair(RcuKey.REWIND, "عقب"),
             R.id.btnFf to Pair(RcuKey.FAST_FORWARD, "جلو")
         )
+
+        val btnRec = rootView.findViewById<MaterialButton?>(R.id.btnRec)
+        fun updateRemoteRecUi(isRec: Boolean) {
+            btnRec?.let { b ->
+                if (isRec) {
+                    b.text = "■ توقف ضبط"
+                    b.contentDescription = "توقف ضبط روی فلش رسیور"
+                    b.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                        androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent_red)
+                    )
+                } else {
+                    b.text = getString(R.string.rcu_rec)
+                    b.contentDescription = "شروع ضبط روی فلش رسیور"
+                    b.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                        androidx.core.content.ContextCompat.getColor(requireContext(), R.color.card_bg_elevated)
+                    )
+                }
+            }
+        }
+        updateRemoteRecUi(repository.isStbRecording.value)
+        viewLifecycleOwner.lifecycleScope.launch {
+            repository.isStbRecording.collect { isRec ->
+                if (isAdded) updateRemoteRecUi(isRec)
+            }
+        }
+        btnRec?.setOnClickListener { btn ->
+            if (!repository.isConnected.value) {
+                val msg = "رسیور متصل نیست. لطفاً ابتدا به رسیور متصل شوید."
+                AccessibilityHelper.announce(btn, msg)
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (!repository.isStbPowerOn.value) {
+                val msg = "رسیور خاموش (آماده‌به‌کار) است. ابتدا کلید پاور را بزنید."
+                AccessibilityHelper.announce(btn, msg)
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (appConfig.hapticFeedbackEnabled) AccessibilityHelper.vibrateClick(requireContext())
+            val currentlyRec = repository.isStbRecording.value
+            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                if (!currentlyRec) {
+                    val chName = repository.currentChannel.value?.serviceName ?: "شبکه"
+                    repository.sendRcuKey(RcuKey.RECORD)
+                    withContext(Dispatchers.Main) {
+                        com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(true, chName)
+                        updateRemoteRecUi(true)
+                        val msg = "ضبط روی فلش رسیور آغاز شد"
+                        AccessibilityHelper.announce(btn, msg)
+                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    repository.sendRcuKey(RcuKey.STOP)
+                    delay(800)
+                    repository.sendRcuKey(RcuKey.OK)
+                    delay(500)
+                    repository.sendRcuKey(RcuKey.EXIT)
+                    withContext(Dispatchers.Main) {
+                        com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(false, "")
+                        updateRemoteRecUi(false)
+                        val msg = "ضبط روی فلش رسیور متوقف شد"
+                        AccessibilityHelper.announce(btn, msg)
+                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
 
         for ((viewId, info) in keyMap) {
             val (keyCode, desc) = info

@@ -168,7 +168,7 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener, StreamRecorder
     private fun updateRecordButtonUi(isRecording: Boolean) {
         if (isRecording) {
             btnToggleRecordInPlayer.text = "■ توقف ضبط"
-            btnToggleRecordInPlayer.contentDescription = "در حال ضبط مستقیم روی گوشی. کلیک برای توقف و ذخیره"
+            btnToggleRecordInPlayer.contentDescription = "توقف ضبط تصویری گوشی"
             btnToggleRecordInPlayer.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#CCB71C1C"))
             btnToggleRecordInPlayer.alpha = 0.9f
         } else {

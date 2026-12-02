@@ -25,8 +25,15 @@ object RecordingsDialogHelper {
     fun showRecordingsDialog(
         context: Context,
         announceView: View? = null,
-        onDismiss: (() -> Unit)? = null
+        onDismiss: (() -> Unit)? = null,
+        skipPermissionCheck: Boolean = false
     ) {
+        if (!skipPermissionCheck) {
+            StoragePermissionHelper.ensureStoragePermissionForRecording(context) {
+                showRecordingsDialog(context, announceView, onDismiss, skipPermissionCheck = true)
+            }
+            return
+        }
         val baseDir = StorageManager.getRecordingsDir(context)
         val allFiles = StorageManager.listRecordedFiles(context)
         if (allFiles.isEmpty()) {
@@ -95,7 +102,7 @@ object RecordingsDialogHelper {
 
         if (files.isEmpty()) {
             Toast.makeText(context, "این پوشه خالی است", Toast.LENGTH_SHORT).show()
-            showRecordingsDialog(context, announceView, onDismiss)
+            showRecordingsDialog(context, announceView, onDismiss, skipPermissionCheck = true)
             return
         }
 
@@ -123,11 +130,11 @@ object RecordingsDialogHelper {
             }
             .setPositiveButton("حذف این پوشه") { _, _ ->
                 confirmDeleteFolder(context, folder, files.size, announceView) {
-                    showRecordingsDialog(context, announceView, onDismiss)
+                    showRecordingsDialog(context, announceView, onDismiss, skipPermissionCheck = true)
                 }
             }
             .setNegativeButton("بازگشت") { _, _ ->
-                showRecordingsDialog(context, announceView, onDismiss)
+                showRecordingsDialog(context, announceView, onDismiss, skipPermissionCheck = true)
             }
             .show()
     }

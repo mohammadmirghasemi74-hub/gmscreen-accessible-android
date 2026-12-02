@@ -45,6 +45,7 @@ class AppConfig(context: Context) {
         private const val KEY_GESTURE_STATUS_TYPE = "gesture_status_type"
         private const val KEY_AUTO_SELECT_CURRENT_SAT = "auto_select_current_satellite"
         private const val KEY_HAS_ASKED_STORAGE_PERMISSION = "has_asked_storage_permission"
+        private const val KEY_HAS_ASKED_ALL_FILES_PERMISSION = "has_asked_all_files_permission"
         private const val KEY_NOTIF_MASTER = "notif_master_enabled"
         private const val KEY_NOTIF_PHONE_AUDIO_START = "notif_phone_audio_start_enabled"
         private const val KEY_NOTIF_PHONE_AUDIO_END = "notif_phone_audio_end_enabled"
@@ -170,6 +171,10 @@ class AppConfig(context: Context) {
     var hasAskedStoragePermission: Boolean
         get() = prefs.getBoolean(KEY_HAS_ASKED_STORAGE_PERMISSION, false)
         set(value) = prefs.edit().putBoolean(KEY_HAS_ASKED_STORAGE_PERMISSION, value).apply()
+
+    var hasAskedAllFilesPermission: Boolean
+        get() = prefs.getBoolean(KEY_HAS_ASKED_ALL_FILES_PERMISSION, false)
+        set(value) = prefs.edit().putBoolean(KEY_HAS_ASKED_ALL_FILES_PERMISSION, value).apply()
 
     var notificationsMasterEnabled: Boolean
         get() = prefs.getBoolean(KEY_NOTIF_MASTER, true)
