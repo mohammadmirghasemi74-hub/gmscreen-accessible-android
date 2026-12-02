@@ -524,7 +524,7 @@ object QuickAccessDialog {
             return
         }
 
-        if (isConnected && !repository.isStbPowerOn.value && action.id != "power" && action.id != "status" && !isPhoneRecAction) {
+        if (isConnected && !repository.isStbPowerOn.value && action.id != "power" && action.id != "restart_stb" && action.id != "status" && !isPhoneRecAction) {
             val prompt = "رسیور در حالت آماده‌به‌کار (خاموش) است. آیا می‌خواهید ابتدا رسیور روشن شود؟"
             AccessibilityHelper.announce(buttonView, prompt)
             MaterialAlertDialogBuilder(activity)

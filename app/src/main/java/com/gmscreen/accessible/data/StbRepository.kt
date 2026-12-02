@@ -483,32 +483,30 @@ class StbRepository(private val context: Context) {
         return resolved
     }
 
-    /**
-     * Queries hardware state, toggles Power (Request 1041), waits for state transition,
-     * and returns the true resulting power state (true = ON, false = Standby).
-     */
     suspend fun togglePowerWithState(): Boolean {
         if (!client.isConnected) return false
-        val prevTracked = _isStbPowerOn.value
-        val hwBefore = client.isStbPowerOn()
-        client.sendRcuKey(RcuKey.POWER_TOGGLE)
-        delay(750)
-        val hwAfter = client.isStbPowerOn()
-        val newState = if (hwAfter != hwBefore) {
-            hwAfter
-        } else {
-            !prevTracked
+        val wasOn = _isStbPowerOn.value
+        if (wasOn) {
+            try {
+                com.gmscreen.accessible.player.AudioStreamPlayer.stop()
+            } catch (_: Exception) {}
         }
+        client.sendRcuKey(RcuKey.POWER_TOGGLE)
+        val newState = !wasOn
         _isStbPowerOn.value = newState
         if (newState) {
             lastKnownMuteState = null
         }
+        AppLogger.i("StbRepository", "togglePowerWithState: wasOn=$wasOn -> newState=$newState")
         return newState
     }
 
     suspend fun isStbPowerOn(): Boolean {
         if (!client.isConnected) {
             _isStbPowerOn.value = false
+            return false
+        }
+        if (!_isStbPowerOn.value) {
             return false
         }
         val on = client.isStbPowerOn()
