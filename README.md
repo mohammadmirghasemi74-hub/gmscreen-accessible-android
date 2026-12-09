@@ -17,6 +17,8 @@
 <a name="-english"></a>
 ## English
 
+> **Language Notice:** Currently, the application's user interface, TalkBack/TTS announcements, and Voice Control commands are **in Persian (Farsi) only**. Full English and Arabic localization is planned for future releases, and translation contributions are welcome!
+
 **GM Screen Accessible for Android** is a ground-up accessible redesign of the G-MScreen protocol client for Android, built specifically for **blind and visually impaired users** with full support for **TalkBack**, **Jieshuo (Commentary Screen Reader)**, and Samsung Screen Reader.
 
 ### Key Highlights
@@ -73,6 +75,8 @@ Go to the **[Releases](https://github.com/mohammadmirghasemi74-hub/gmscreen-acce
 
 <a name="-العربية"></a>
 ## العربية
+
+> **تنبيه هام حول اللغة:** حالياً، واجهة التطبيق، الإعلانات الصوتية لقارئ الشاشة، والأوامر الصوتية متوفرة **باللغة الفارسية فقط**. نعمل على إضافة اللغتين العربية والإنجليزية في التحديثات القادمة.
 
 **GM Screen Accessible للأندرويد (جي ام سكرين للمكفوفين)** هو إعادة تصميم شاملة ومتوافقة بالكامل مع معايير إمكانية الوصول لتطبيق التحكم بأجهزة استقبال الستالايت (**تطبيق رسيفر للمكفوفين — بروتوكول G-MScreen / SAT>IP**)، صُمم خصيصاً **للمكفوفين وضعاف البصر** مع دعم كامل لقارئات الشاشة **TalkBack** و**Jieshuo**.
 
