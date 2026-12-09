@@ -1,8 +1,16 @@
-# GM Screen Accessible for Android
+<div align="center">
+  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" alt="GM Screen Accessible for Android Logo" width="96" height="96" />
+  <h1>GM Screen Accessible for Android</h1>
+  <p><strong>Accessible Android Client for G-MScreen / ALi SAT&gt;IP Satellite Receivers (MediaStar, StarSat, Geant, Viark, etc.)</strong></p>
+  <p>
+    <a href="https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-android/releases"><img src="https://img.shields.io/github/v/release/mohammadmirghasemi74-hub/gmscreen-accessible-android?label=Latest%20Release&amp;style=for-the-badge" alt="Latest Release" /></a>
+    <a href="https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-android/releases"><img src="https://img.shields.io/github/downloads/mohammadmirghasemi74-hub/gmscreen-accessible-android/total?label=Downloads&amp;style=for-the-badge" alt="Total Downloads" /></a>
+    <a href="https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-android/stargazers"><img src="https://img.shields.io/github/stars/mohammadmirghasemi74-hub/gmscreen-accessible-android?style=for-the-badge" alt="GitHub Stars" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/mohammadmirghasemi74-hub/gmscreen-accessible-android?style=for-the-badge" alt="License" /></a>
+  </p>
+</div>
 
-**Accessible Android Client for G-MScreen / ALi SAT>IP Satellite Receivers (MediaStar, StarSat, Geant, Viark, etc.)**
-
-[English](#-english) | [فارسی (`README.fa.md`)](README.fa.md) | [العربية (`README.ar.md`)](README.ar.md) | [Official Web Page](https://mohammadmirghasemi74-hub.github.io/gmscreen-accessible-android/) | [Download APK Releases](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-android/releases) | [Windows Version](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-windows)
+[English](#-english) | [فارسی (`README.fa.md`)](README.fa.md) | [العربية (`README.ar.md`)](README.ar.md) | [Official Web Page](https://mohammadmirghasemi74-hub.github.io/gmscreen-accessible-android/) | [Download APK Releases](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-android/releases) | [Discussions](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-android/discussions) | [Privacy Policy](PRIVACY.md) | [Changelog](CHANGELOG.md) | [Windows Version](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-windows)
 
 ---
 

@@ -1,0 +1,38 @@
+name: Bug Report / گزارش خطا
+description: Report a bug, crash, or receiver compatibility issue | گزارش خطا یا مشکل سازگاری با رسیور
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: app_version
+    attributes:
+      label: App Version / نسخه برنامه
+      placeholder: "e.g., v2.3.60"
+    validations:
+      required: true
+  - type: input
+    id: device_info
+    attributes:
+      label: Phone & Android Version / مدل گوشی و نسخه اندروید
+      placeholder: "e.g., Samsung A54 - Android 14 / 17"
+    validations:
+      required: true
+  - type: input
+    id: receiver_model
+    attributes:
+      label: Satellite Receiver Model / مدل رسیور
+      placeholder: "e.g., MediaStar MS-4030 PRO, StarSat, Geant..."
+    validations:
+      required: true
+  - type: input
+    id: screen_reader
+    attributes:
+      label: Screen Reader / صفحه‌خوان
+      placeholder: "e.g., TalkBack, Jieshuo, Samsung Screen Reader, None"
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened? / شرح مشکل و مراحل تکرار
+      description: Explain clearly what happened and what you expected to happen.
+    validations:
+      required: true

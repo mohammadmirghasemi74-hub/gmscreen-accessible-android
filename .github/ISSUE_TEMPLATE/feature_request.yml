@@ -1,0 +1,17 @@
+name: Feature Request / پیشنهاد قابلیت
+description: Suggest a new feature, language translation, or accessibility improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Describe your idea / توضیح پیشنهاد
+      description: Explain the feature, accessibility improvement, or translation you would like to see.
+    validations:
+      required: true
+  - type: input
+    id: receiver
+    attributes:
+      label: Receiver Model (if applicable) / مدل رسیور
+      placeholder: "Optional"

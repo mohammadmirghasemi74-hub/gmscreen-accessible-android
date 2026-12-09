@@ -5,8 +5,10 @@ on:
     branches: [ "main", "master" ]
     paths-ignore:
       - 'docs/**'
-      - 'README*.md'
+      - '*.md'
       - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/pull_request_template.md'
   workflow_dispatch:
 
 jobs:
