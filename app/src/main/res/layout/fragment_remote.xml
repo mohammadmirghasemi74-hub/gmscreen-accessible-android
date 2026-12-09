@@ -1,0 +1,718 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/dark_bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <!-- Remote Hero Banner Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            app:cardBackgroundColor="@color/card_bg"
+            app:cardCornerRadius="16dp"
+            app:strokeColor="@color/card_border"
+            app:strokeWidth="1dp">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="110dp"
+                android:scaleType="centerCrop"
+                android:src="@drawable/banner_remote_header"
+                android:importantForAccessibility="no" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 1. Top Row: Restart, Power & Mute -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="8dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRestart"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:text="ری‌استارت"
+                android:contentDescription="راه‌اندازی مجدد رسیور"
+                android:textColor="@color/white"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_restart_btn"
+                app:iconGravity="textStart"
+                app:iconTint="@color/white"
+                app:backgroundTint="#7B1FA2"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPower"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="4dp"
+                android:text="پاور"
+                android:contentDescription="پاور"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_power_btn"
+                app:iconGravity="textStart"
+                app:iconTint="@color/white"
+                app:backgroundTint="@color/accent_red"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnMute"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:text="بی‌صدا"
+                android:contentDescription="بی‌صدا"
+                android:textColor="@color/black"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_volume_mute_btn"
+                app:iconGravity="textStart"
+                app:iconTint="@color/black"
+                app:backgroundTint="@color/accent_yellow"
+                app:cornerRadius="14dp" />
+        </LinearLayout>
+
+        <!-- 2. TV/Radio, SAT, FAV Row -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="12dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTvRadio"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:text="TV / Radio"
+                android:contentDescription="@string/rcu_tv_radio"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSat"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="4dp"
+                android:text="SAT"
+                android:contentDescription="@string/rcu_sat"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFav"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:text="FAV"
+                android:contentDescription="@string/rcu_fav"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+        </LinearLayout>
+
+        <!-- 3. Numeric Keypad (Exact Real Remote Layout: 1 2 3 / 4 5 6 / 7 8 9 / Recall 0 Info) -->
+        <GridLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layoutDirection="ltr"
+            android:columnCount="3"
+            android:rowCount="4"
+            android:layout_marginBottom="14dp">
+
+            <!-- 1, 2, 3 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDigit1"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_columnWeight="1"
+                android:layout_margin="3dp"
+                android:text="1"
+                android:contentDescription="1"
+                android:textColor="@color/text_primary"
+                android:textSize="20sp"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDigit2"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_columnWeight="1"
+                android:layout_margin="3dp"
+                android:text="2"
+                android:contentDescription="2"
+                android:textColor="@color/text_primary"
+                android:textSize="20sp"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDigit3"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_columnWeight="1"
+                android:layout_margin="3dp"
+                android:text="3"
+                android:contentDescription="3"
+                android:textColor="@color/text_primary"
+                android:textSize="20sp"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+
+            <!-- 4, 5, 6 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDigit4"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_columnWeight="1"
+                android:layout_margin="3dp"
+                android:text="4"
+                android:contentDescription="4"
+                android:textColor="@color/text_primary"
+                android:textSize="20sp"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDigit5"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_columnWeight="1"
+                android:layout_margin="3dp"
+                android:text="5"
+                android:contentDescription="5"
+                android:textColor="@color/text_primary"
+                android:textSize="20sp"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDigit6"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_columnWeight="1"
+                android:layout_margin="3dp"
+                android:text="6"
+                android:contentDescription="6"
+                android:textColor="@color/text_primary"
+                android:textSize="20sp"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+
+            <!-- 7, 8, 9 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDigit7"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_columnWeight="1"
+                android:layout_margin="3dp"
+                android:text="7"
+                android:contentDescription="7"
+                android:textColor="@color/text_primary"
+                android:textSize="20sp"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDigit8"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_columnWeight="1"
+                android:layout_margin="3dp"
+                android:text="8"
+                android:contentDescription="8"
+                android:textColor="@color/text_primary"
+                android:textSize="20sp"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDigit9"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_columnWeight="1"
+                android:layout_margin="3dp"
+                android:text="9"
+                android:contentDescription="9"
+                android:textColor="@color/text_primary"
+                android:textSize="20sp"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+
+            <!-- Recall (Left of 0), 0, Sleep/Exit (Right of 0) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRecall"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_columnWeight="1"
+                android:layout_margin="3dp"
+                android:text="Recall"
+                android:contentDescription="@string/rcu_recall"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDigit0"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_columnWeight="1"
+                android:layout_margin="3dp"
+                android:text="0"
+                android:contentDescription="0"
+                android:textColor="@color/text_primary"
+                android:textSize="20sp"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSleep"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_columnWeight="1"
+                android:layout_margin="3dp"
+                android:text="Sleep"
+                android:contentDescription="تایمر خواب رسیور"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+        </GridLayout>
+
+        <!-- 4. Menu, EPG, Info, Exit Cluster -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="10dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnMenu"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="3dp"
+                android:text="منو (Menu)"
+                android:contentDescription="@string/rcu_menu"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEpg"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="2dp"
+                android:text="EPG"
+                android:contentDescription="@string/rcu_epg"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnInfo"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="2dp"
+                android:text="Info"
+                android:contentDescription="@string/rcu_info"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnExit"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1"
+                android:layout_marginStart="3dp"
+                android:text="خروج (Exit)"
+                android:contentDescription="@string/rcu_exit"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="14dp" />
+        </LinearLayout>
+
+        <!-- 5. Navigation Ring (Up, Down, Left, Right, OK) -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            app:cardBackgroundColor="@color/card_bg"
+            app:cardCornerRadius="16dp"
+            app:strokeColor="@color/card_border"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="12dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnUp"
+                    android:layout_width="120dp"
+                    android:layout_height="54dp"
+                    android:text="▲ بالا"
+                    android:contentDescription="@string/rcu_up"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    app:backgroundTint="@color/secondary"
+                    app:cornerRadius="14dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center"
+                    android:layoutDirection="ltr"
+                    android:layout_marginVertical="6dp">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnLeft"
+                        android:layout_width="100dp"
+                        android:layout_height="54dp"
+                        android:text="◄ چپ"
+                        android:contentDescription="@string/rcu_left"
+                        android:textColor="@color/white"
+                        android:textSize="16sp"
+                        app:backgroundTint="@color/secondary"
+                        app:cornerRadius="14dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnOk"
+                        android:layout_width="90dp"
+                        android:layout_height="64dp"
+                        android:layout_marginHorizontal="12dp"
+                        android:text="OK"
+                        android:contentDescription="@string/rcu_ok"
+                        android:textColor="@color/white"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        app:backgroundTint="@color/primary"
+                        app:cornerRadius="16dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRight"
+                        android:layout_width="100dp"
+                        android:layout_height="54dp"
+                        android:text="راست ►"
+                        android:contentDescription="@string/rcu_right"
+                        android:textColor="@color/white"
+                        android:textSize="16sp"
+                        app:backgroundTint="@color/secondary"
+                        app:cornerRadius="14dp" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDown"
+                    android:layout_width="120dp"
+                    android:layout_height="54dp"
+                    android:text="▼ پایین"
+                    android:contentDescription="@string/rcu_down"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    app:backgroundTint="@color/secondary"
+                    app:cornerRadius="14dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 6. Direct Volume & Channel Rockers (Vertical Columns like a Real Remote) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layoutDirection="ltr"
+            android:layout_marginBottom="12dp">
+
+            <!-- Left Column: Volume (Up over Down) -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:layout_marginEnd="6dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnVolUp"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:text="صدا +"
+                    android:contentDescription="@string/rcu_vol_up"
+                    android:textColor="@color/white"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="4dp"
+                    app:backgroundTint="@color/card_bg"
+                    app:strokeColor="@color/card_border"
+                    app:strokeWidth="1dp"
+                    app:cornerRadius="14dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnVolDown"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:text="صدا -"
+                    android:contentDescription="@string/rcu_vol_down"
+                    android:textColor="@color/white"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/card_bg"
+                    app:strokeColor="@color/card_border"
+                    app:strokeWidth="1dp"
+                    app:cornerRadius="14dp" />
+            </LinearLayout>
+
+            <!-- Right Column: Channel (Next over Prev) -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:layout_marginStart="6dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnChNext"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:text="کانال +"
+                    android:contentDescription="@string/rcu_ch_next"
+                    android:textColor="@color/white"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="4dp"
+                    app:backgroundTint="@color/card_bg"
+                    app:strokeColor="@color/card_border"
+                    app:strokeWidth="1dp"
+                    app:cornerRadius="14dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnChPrev"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:text="کانال -"
+                    android:contentDescription="@string/rcu_ch_prev"
+                    android:textColor="@color/white"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/card_bg"
+                    app:strokeColor="@color/card_border"
+                    app:strokeWidth="1dp"
+                    app:cornerRadius="14dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 7. Four Color Keys (Red, Green, Yellow, Blue) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="12dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRed"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="3dp"
+                android:text="قرمز"
+                android:contentDescription="@string/rcu_red"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/accent_red"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGreen"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="3dp"
+                android:text="سبز"
+                android:contentDescription="@string/rcu_green"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/accent_green"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnYellow"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="3dp"
+                android:text="زرد"
+                android:contentDescription="@string/rcu_yellow"
+                android:textColor="@color/black"
+                app:backgroundTint="@color/accent_yellow"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBlue"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginStart="3dp"
+                android:text="آبی"
+                android:contentDescription="@string/rcu_blue"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/secondary"
+                app:cornerRadius="14dp" />
+        </LinearLayout>
+
+        <!-- 8. Media & Recording Cluster -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRec"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="2dp"
+                android:text="● ضبط"
+                android:contentDescription="@string/rcu_rec"
+                android:textColor="@color/accent_red"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/accent_red"
+                app:strokeWidth="1dp"
+                app:cornerRadius="6dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnStop"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="2dp"
+                android:text="■ توقف"
+                android:contentDescription="@string/rcu_stop"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="6dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPlay"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="2dp"
+                android:text="▶ پخش"
+                android:contentDescription="@string/rcu_play"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="6dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPause"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="2dp"
+                android:text="❚❚ مکث"
+                android:contentDescription="@string/rcu_pause"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="6dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRew"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="2dp"
+                android:text="◄◄"
+                android:contentDescription="@string/rcu_rew"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="6dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFf"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginStart="2dp"
+                android:text="►►"
+                android:contentDescription="@string/rcu_ff"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/card_bg"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="6dp" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>
