@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mohammadmirghasemi74-hub.github.io/gmscreen-accessible-android/sitemap.xml

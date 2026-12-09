@@ -2,7 +2,7 @@
 
 **Accessible Android Client for G-MScreen / ALi SAT>IP Satellite Receivers (MediaStar, StarSat, Geant, Viark, etc.)**
 
-[English](#-english) | [فارسی](#-فارسی) | [العربية](#-العربية) | [Download APK Releases](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-android/releases) | [Windows Version](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-windows)
+[English](#-english) | [فارسی (`README.fa.md`)](README.fa.md) | [العربية (`README.ar.md`)](README.ar.md) | [Official Web Page](https://mohammadmirghasemi74-hub.github.io/gmscreen-accessible-android/) | [Download APK Releases](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-android/releases) | [Windows Version](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-windows)
 
 ---
 
@@ -41,10 +41,10 @@ Go to the **[Releases](https://github.com/mohammadmirghasemi74-hub/gmscreen-acce
 <a name="-فارسی"></a>
 ## فارسی
 
-**GM Screen Accessible (نسخهٔ دسترس‌پذیر اندروید)** یک بازطراحی کامل، مستقل و استاندارد از کلاینت رسیورهای ماهواره‌ای (**پروتکل G-MScreen / SAT>IP**) است که به‌طور اختصاصی برای **کاربران نابینا و کم‌بینا** و جهت رفع نواقص و مشکلات دسترس‌پذیری نسخهٔ رسمی ساخته شده است.
+**GM Screen Accessible (نسخهٔ دسترس‌پذیر اندروید / جی ام اسکرین ویژه نابینایان)** یک بازطراحی کامل، مستقل و استاندارد از کلاینت رسیورهای ماهواره‌ای (**پروتکل G-MScreen / SAT>IP**) است که به‌طور اختصاصی برای **کاربران نابینا و کم‌بینا** (کنترل رسیور با گوشی و صفحه‌خوان **تاک‌بک / TalkBack** و **جی‌شیاو**) ساخته شده است.
 
 ### ویژگی‌های کلیدی
-* **سازگاری کامل با صفحه‌خوان‌ها:** طراحی ویژه برای **TalkBack**، **جی‌شیاو (Jieshuo)** و صفحه‌خوان سامسونگ، همراه با ریموت کنترل بدون پرش فوکوس (Fixed-Focus).
+* **سازگاری کامل با صفحه‌خوان‌ها:** طراحی ویژه برای **TalkBack (تاک بک)**، **جی‌شیاو (Jieshuo)** و صفحه‌خوان سامسونگ، همراه با ریموت کنترل بدون پرش فوکوس (Fixed-Focus).
 * **پخش زندهٔ تصویر تمام‌صفحه و پخش صوتی در پس‌زمینه:** بدون نیاز به FFmpeg سنگین؛ انتقال جریان مستقیم رسیور به **Media3 ExoPlayer** با ادامهٔ پخش صدا در پس‌زمینه و نمایش دکمه‌های کنترل پخش فقط هنگام رفتن به پس‌زمینه.
 * **ضبط سه‌گانه با دکمه‌های وضعیت‌دار و اعلان زنده:** ضبط صوتی روی گوشی، ضبط تصویری روی گوشی و ضبط روی فلش رسیور با دکمه‌های همگام‌سازی‌شدهٔ شروع/توقف، تایمر زنده و دکمهٔ توقف اجباری در نوار اعلان‌ها، به‌همراه تنظیمات کامل مدیریت اعلان‌ها و مجوزهای واقعی اندروید ۸ تا ۱۷.
 * **دستیار صوتی هوشمند:** تعویض کانال با نام یا شماره، کنترل ولوم، پاور، بی‌صدا، ری‌استارت، ضبط و بکاپ.
@@ -66,7 +66,7 @@ Go to the **[Releases](https://github.com/mohammadmirghasemi74-hub/gmscreen-acce
 <a name="-العربية"></a>
 ## العربية
 
-**GM Screen Accessible للأندرويد** هو إعادة تصميم شاملة ومتوافقة بالكامل مع معايير إمكانية الوصول لتطبيق التحكم بأجهزة استقبال الستالايت (**بروتوكول G-MScreen / SAT>IP**)، صُمم خصيصاً **للمكفوفين وضعاف البصر** مع دعم كامل لقارئات الشاشة **TalkBack** و**Jieshuo**.
+**GM Screen Accessible للأندرويد (جي ام سكرين للمكفوفين)** هو إعادة تصميم شاملة ومتوافقة بالكامل مع معايير إمكانية الوصول لتطبيق التحكم بأجهزة استقبال الستالايت (**تطبيق رسيفر للمكفوفين — بروتوكول G-MScreen / SAT>IP**)، صُمم خصيصاً **للمكفوفين وضعاف البصر** مع دعم كامل لقارئات الشاشة **TalkBack** و**Jieshuo**.
 
 ### الميزات الرئيسية
 * **واجهة متوافقة 100% مع قارئات الشاشة:** تسميات صوتية واضحة، أزرار كبيرة عالية التباين، وجهاز تحكم عن بُعد بثبات التركيز (Fixed-Focus) لمنع قفز المؤشر.
