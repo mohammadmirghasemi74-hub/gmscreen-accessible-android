@@ -48,7 +48,7 @@
             android:textSize="11sp"
             app:strokeColor="@color/accent_blue"
             app:strokeWidth="1dp"
-            app:backgroundTint="#162234"
+            app:backgroundTint="@color/card_bg_elevated"
             app:cornerRadius="8dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -79,7 +79,7 @@
         android:id="@+id/recyclerFiles"
         android:layout_width="match_parent"
         android:layout_height="260dp"
-        android:background="#121824"
+        android:background="@color/dark_bg"
         android:scrollbars="vertical"
         android:padding="4dp"
         android:layout_marginBottom="12dp" />
@@ -91,9 +91,11 @@
         android:layout_height="48dp"
         android:text="@string/xml_close"
         android:contentDescription="@string/xml_acc_close_files_dlg"
-        android:textColor="@color/white"
+        android:textColor="@color/card_btn_text"
         android:textSize="14sp"
-        app:backgroundTint="#243044"
+        app:backgroundTint="@color/card_bg_elevated"
+        app:strokeColor="@color/card_border"
+        app:strokeWidth="1dp"
         app:cornerRadius="10dp" />
 
 </LinearLayout>

@@ -389,6 +389,7 @@ class BackupFragment : Fragment() {
     // --- Unified Accessible File Manager Dialog (Playlists or Saved Data Files) ---
     private fun showCustomFileManagerDialog(isPlaylist: Boolean) {
         val dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_file_manager, null)
+        com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(dialogView)
 
         val txtTitle = dialogView.findViewById<TextView>(R.id.txtDialogTitle)
         val txtCount = dialogView.findViewById<TextView>(R.id.txtFilesCount)
@@ -625,6 +626,7 @@ class BackupFragment : Fragment() {
     // --- M3U Playlist Creator Dialog ---
     private fun openPlaylistCreatorDialog(allChannels: List<Channel>, hostIp: String) {
         val dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_playlist_creator, null)
+        com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(dialogView)
 
         val txtCount = dialogView.findViewById<TextView>(R.id.txtSelectedCount)
         val btnPlaylistMode = dialogView.findViewById<MaterialButton>(R.id.btnPlaylistMode)
@@ -849,6 +851,7 @@ class BackupFragment : Fragment() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val v = LayoutInflater.from(parent.context).inflate(R.layout.item_saved_file, parent, false)
+            com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(v)
             return ViewHolder(v)
         }
 
@@ -900,6 +903,7 @@ class BackupFragment : Fragment() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val v = LayoutInflater.from(parent.context).inflate(R.layout.item_playlist_channel, parent, false)
+            com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(v)
             return ViewHolder(v)
         }
 

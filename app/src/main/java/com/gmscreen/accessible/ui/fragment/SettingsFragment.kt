@@ -1420,25 +1420,29 @@ class SettingsFragment : Fragment() {
         var draftVolumeStepInQuick = appConfig.volumeStep
         val getStepTitle: (Int) -> String = { step ->
             when (step) {
-                1 -> I18n.t("۱ درصد (تک‌تک و دقیق)")
                 10 -> I18n.t("۱۰ درصد")
-                else -> I18n.t("۵ درصد (پیش‌فرض)")
+                5 -> I18n.tr("۵ درصد", "5%", "5%")
+                else -> I18n.tr("۱ درصد (تک‌تک و دقیق - پیش‌فرض)", "1% (Step-by-step - Default)", "1% (خطوة بخطوة - افتراضي)")
             }
         }
         addSettingRow(contentLayout, I18n.t("۳. مقدار حرکت نوار لغزنده صدا (گام ولوم)"), getStepTitle(draftVolumeStepInQuick)) { txtVal, row ->
-            val opts = arrayOf(I18n.t("۱ درصد (تک‌تک و دقیق)"), I18n.t("۵ درصد (پیش‌فرض)"), I18n.t("۱۰ درصد"))
+            val opts = arrayOf(
+                I18n.tr("۱ درصد (تک‌تک و دقیق - پیش‌فرض)", "1% (Step-by-step - Default)", "1% (خطوة بخطوة - افتراضي)"),
+                I18n.tr("۵ درصد", "5%", "5%"),
+                I18n.t("۱۰ درصد")
+            )
             val currentIdx = when (draftVolumeStepInQuick) {
-                1 -> 0
                 10 -> 2
-                else -> 1
+                5 -> 1
+                else -> 0
             }
             MaterialAlertDialogBuilder(requireContext())
                 .setTitle(I18n.t("انتخاب مقدار حرکت نوار لغزنده صدا"))
                 .setSingleChoiceItems(opts, currentIdx) { dlg, which ->
                     draftVolumeStepInQuick = when (which) {
-                        0 -> 1
+                        1 -> 5
                         2 -> 10
-                        else -> 5
+                        else -> 1
                     }
                     val label = getStepTitle(draftVolumeStepInQuick)
                     txtVal.text = label
@@ -1468,6 +1472,7 @@ class SettingsFragment : Fragment() {
             QuickAccessDialog.show(requireActivity())
         }
 
+        com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(scrollView)
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(I18n.t("تنظیمات پنل دسترسی سریع رسیور"))
             .setView(scrollView)
@@ -1489,7 +1494,6 @@ class SettingsFragment : Fragment() {
     private fun openAccessibilitySettingsDialog() {
         var draftHaptic = appConfig.hapticFeedbackEnabled
         var draftKeepGlobal = appConfig.keepGlobalChannelNum
-        var draftLandscape = appConfig.videoLandscapeOrientation
         var draftJumpFirst = appConfig.showJumpToFirstChannel
         var draftJumpLast = appConfig.showJumpToLastChannel
         var draftSeparateAudio = appConfig.separateAudioToBluetooth
@@ -1536,21 +1540,10 @@ class SettingsFragment : Fragment() {
             draftKeepGlobal = newState
         }
 
-        // 3. Video orientation (Direct 1-tap Toggle)
+        // 3. Show recordings button in channels tab (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            I18n.t("۳. جهت صفحه در پخش زنده ویدیویی"),
-            draftLandscape,
-            onText = I18n.t("افقی (Landscape - مناسب افراد بینا)"),
-            offText = I18n.t("عمودی (Portrait - پیش‌فرض نابینایان)")
-        ) { newState ->
-            draftLandscape = newState
-        }
-
-        // 4. Show recordings button in channels tab (Direct 1-tap Toggle)
-        addToggleSettingRow(
-            contentLayout,
-            I18n.t("۴. نمایش دکمه مشاهده فایل‌های ضبطی در کانال‌ها"),
+            I18n.tr("۳. نمایش دکمه مشاهده فایل‌های ضبطی در کانال‌ها", "3. Show Recordings Button in Channels Tab", "3. إظهار زر التسجيلات في تبويب القنوات"),
             draftShowRecordings,
             onText = I18n.t("روشن (نمایش در نوار پایین)"),
             offText = I18n.t("خاموش (مخفی)")
@@ -1558,10 +1551,10 @@ class SettingsFragment : Fragment() {
             draftShowRecordings = newState
         }
 
-        // 5. Show refresh button in channels tab (Direct 1-tap Toggle)
+        // 4. Show refresh button in channels tab (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            I18n.t("۵. نمایش دکمه به‌روزرسانی کانال‌ها در سربرگ کانال‌ها"),
+            I18n.tr("۴. نمایش دکمه به‌روزرسانی کانال‌ها در سربرگ کانال‌ها", "4. Show Refresh Button in Channels Tab", "4. إظهار زر تحديث القنوات في تبويب القنوات"),
             draftShowRefresh,
             onText = I18n.t("روشن (نمایش در نوار پایین)"),
             offText = I18n.t("خاموش (مخفی)")
@@ -1569,10 +1562,10 @@ class SettingsFragment : Fragment() {
             draftShowRefresh = newState
         }
 
-        // 6. Show voice assistant button in channels tab (Direct 1-tap Toggle)
+        // 5. Show voice assistant button in channels tab (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            I18n.t("۶. نمایش دکمه دستیار صوتی (شنیدن مستقیم) در پایین سربرگ کانال‌ها"),
+            I18n.tr("۵. نمایش دکمه دستیار صوتی (شنیدن مستقیم) در پایین سربرگ کانال‌ها", "5. Show Voice Mic Button in Channels Tab", "5. إظهار زر الأوامر الصوتية في تبويب القنوات"),
             draftShowMic,
             onText = I18n.t("روشن (نمایش دکمه شنیدن)"),
             offText = I18n.t("خاموش (مخفی)")
@@ -1580,10 +1573,10 @@ class SettingsFragment : Fragment() {
             draftShowMic = newState
         }
 
-        // 7. Jump to first channel button (Direct 1-tap Toggle)
+        // 6. Jump to first channel button (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            I18n.t("۷. نمایش دکمه رفتن به اولین کانال (کانال ۱)"),
+            I18n.tr("۶. نمایش دکمه رفتن به اولین کانال (کانال ۱)", "6. Show Jump to First Channel Button", "6. إظهار زر الانتقال لأول قناة"),
             draftJumpFirst,
             onText = I18n.t("روشن (نمایش در بالای لیست)"),
             offText = I18n.t("خاموش (مخفی)")
@@ -1591,10 +1584,10 @@ class SettingsFragment : Fragment() {
             draftJumpFirst = newState
         }
 
-        // 8. Jump to last channel button (Direct 1-tap Toggle)
+        // 7. Jump to last channel button (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            I18n.t("۸. نمایش دکمه رفتن به آخرین کانال"),
+            I18n.tr("۷. نمایش دکمه رفتن به آخرین کانال", "7. Show Jump to Last Channel Button", "7. إظهار زر الانتقال لآخر قناة"),
             draftJumpLast,
             onText = I18n.t("روشن (نمایش در بالای لیست)"),
             offText = I18n.t("خاموش (مخفی)")
@@ -1602,11 +1595,15 @@ class SettingsFragment : Fragment() {
             draftJumpLast = newState
         }
 
-        // 9. Separate audio output to Bluetooth
+        // 8. Separate audio output to Bluetooth
         val getAudioRouteTitle: (Boolean) -> String = { enabled ->
             if (enabled) I18n.t("هدایت به هندزفری بلوتوث (جداسازی از اسپیکر گوشی و تاک‌بک)") else I18n.t("پیش‌فرض سیستم (پخش معمول گوشی)")
         }
-        addSettingRow(contentLayout, I18n.t("۹. تفکیک خروجی صدای شبکه و تاک‌بک"), getAudioRouteTitle(draftSeparateAudio)) { txtVal, row ->
+        addSettingRow(
+            contentLayout,
+            I18n.tr("۸. تفکیک خروجی صدای شبکه و تاک‌بک", "8. Separate Channel Audio & Screen Reader Output", "8. فصل صوت القناة عن مخرج قارئ الشاشة"),
+            getAudioRouteTitle(draftSeparateAudio)
+        ) { txtVal, row ->
             val opts = arrayOf(
                 I18n.t("پیش‌فرض سیستم (پخش عادی بدون تفکیک)"),
                 I18n.t("هدایت مستقیم صدای برنامه به هندزفری بلوتوث"),
@@ -1648,28 +1645,36 @@ class SettingsFragment : Fragment() {
                 .show()
         }
 
-        // 10. Volume slider step
+        // 9. Volume slider step
         val getVolumeStepTitle: (Int) -> String = { step ->
             when (step) {
-                1 -> I18n.t("۱ درصد (تک‌تک و دقیق)")
                 10 -> I18n.t("۱۰ درصد")
-                else -> I18n.t("۵ درصد (پیش‌فرض)")
+                5 -> I18n.tr("۵ درصد", "5%", "5%")
+                else -> I18n.tr("۱ درصد (تک‌تک و دقیق - پیش‌فرض)", "1% (Step-by-step - Default)", "1% (خطوة بخطوة - افتراضي)")
             }
         }
-        addSettingRow(contentLayout, I18n.t("۱۰. گام تغییر ولوم لغزنده رسیور (اسلایدر دسترسی سریع)"), getVolumeStepTitle(draftVolumeStep)) { txtVal, row ->
-            val opts = arrayOf(I18n.t("۱ درصد (تک‌تک و دقیق)"), I18n.t("۵ درصد (پیش‌فرض)"), I18n.t("۱۰ درصد"))
+        addSettingRow(
+            contentLayout,
+            I18n.tr("۹. گام تغییر ولوم لغزنده رسیور (اسلایدر دسترسی سریع)", "9. Receiver Volume Step Size (Quick Slider)", "9. خطوة تغيير صوت الرسيفر (شريط الوصول السريع)"),
+            getVolumeStepTitle(draftVolumeStep)
+        ) { txtVal, row ->
+            val opts = arrayOf(
+                I18n.tr("۱ درصد (تک‌تک و دقیق - پیش‌فرض)", "1% (Step-by-step - Default)", "1% (خطوة بخطوة - افتراضي)"),
+                I18n.tr("۵ درصد", "5%", "5%"),
+                I18n.t("۱۰ درصد")
+            )
             val currentIdx = when (draftVolumeStep) {
-                1 -> 0
                 10 -> 2
-                else -> 1
+                5 -> 1
+                else -> 0
             }
             MaterialAlertDialogBuilder(requireContext())
                 .setTitle(I18n.t("گام تغییر ولوم صدای رسیور"))
                 .setSingleChoiceItems(opts, currentIdx) { dlg, which ->
                     draftVolumeStep = when (which) {
-                        0 -> 1
+                        1 -> 5
                         2 -> 10
-                        else -> 5
+                        else -> 1
                     }
                     val label = getVolumeStepTitle(draftVolumeStep)
                     txtVal.text = label
@@ -1681,10 +1686,10 @@ class SettingsFragment : Fragment() {
                 .show()
         }
 
-        // 11. Auto-select current channel's satellite on connect
+        // 10. Auto-select current channel's satellite on connect
         addToggleSettingRow(
             contentLayout,
-            I18n.t("۱۱. انتخاب خودکار ماهواره کانال فعلی هنگام اتصال"),
+            I18n.tr("۱۰. انتخاب خودکار ماهواره کانال فعلی هنگام اتصال", "10. Auto-Filter Active Satellite on Connect", "10. تحديد قمر القناة الحالية تلقائياً عند الاتصال"),
             draftAutoSelectSat,
             onText = I18n.t("روشن (فیلتر خودکار روی ماهواره کانال فعلی با شماره رسیور)"),
             offText = I18n.t("خاموش (نمایش همه ماهواره‌ها)")
@@ -1692,62 +1697,51 @@ class SettingsFragment : Fragment() {
             draftAutoSelectSat = newState
         }
 
-        // 12-17. Studio Dock Individual Button Visibility Toggles (for screen-reader users)
-        addToggleSettingRow(
+        // 11. Grouped Submenu for Channels Screen Quick Dock Buttons (6 toggles cleanly organized)
+        val getDockSummary: () -> String = {
+            val activeCount = listOf(
+                draftDockPlayVideo, draftDockPlayAudio, draftDockRecVideo,
+                draftDockRecAudio, draftDockEpg, draftDockInfo
+            ).count { it }
+            I18n.tr(
+                "$activeCount از ۶ کلید فعال (برای انتخاب و سفارشی‌سازی لمس کنید)",
+                "$activeCount of 6 buttons visible (Tap to configure)",
+                "$activeCount من أصل 6 أزرار ظاهرة (انقر للتخصيص)"
+            )
+        }
+        addSettingRow(
             contentLayout,
-            I18n.t("۱۲. نمایش دکمه پخش ویدیو در نوار بالای فهرست کانال‌ها"),
-            draftDockPlayVideo,
-            onText = I18n.t("نمایش داده شود"),
-            offText = I18n.t("مخفی باشد")
-        ) { draftDockPlayVideo = it }
+            I18n.tr(
+                "۱۱. مدیریت نمایش کلیدهای نوار ابزار صفحه کانال‌ها",
+                "11. Manage Channels Action Bar Buttons",
+                "11. إدارة إظهار أزرار شريط القنوات"
+            ),
+            getDockSummary()
+        ) { txtVal, row ->
+            openChannelDockVisibilityDialog(
+                draftDockPlayVideo, draftDockPlayAudio, draftDockRecVideo,
+                draftDockRecAudio, draftDockEpg, draftDockInfo
+            ) { v, a, rv, ra, epg, info ->
+                draftDockPlayVideo = v
+                draftDockPlayAudio = a
+                draftDockRecVideo = rv
+                draftDockRecAudio = ra
+                draftDockEpg = epg
+                draftDockInfo = info
+                val sum = getDockSummary()
+                txtVal.text = sum
+                row.contentDescription = sum
+                AccessibilityHelper.announce(row, sum)
+            }
+        }
 
-        addToggleSettingRow(
-            contentLayout,
-            I18n.t("۱۳. نمایش دکمه پخش صوتی در نوار فهرست کانال‌ها"),
-            draftDockPlayAudio,
-            onText = I18n.t("نمایش داده شود"),
-            offText = I18n.t("مخفی باشد")
-        ) { draftDockPlayAudio = it }
-
-        addToggleSettingRow(
-            contentLayout,
-            I18n.t("۱۴. نمایش دکمه ضبط ویدیویی در نوار فهرست کانال‌ها"),
-            draftDockRecVideo,
-            onText = I18n.t("نمایش داده شود"),
-            offText = I18n.t("مخفی باشد")
-        ) { draftDockRecVideo = it }
-
-        addToggleSettingRow(
-            contentLayout,
-            I18n.t("۱۵. نمایش دکمه ضبط صوتی در نوار فهرست کانال‌ها"),
-            draftDockRecAudio,
-            onText = I18n.t("نمایش داده شود"),
-            offText = I18n.t("مخفی باشد")
-        ) { draftDockRecAudio = it }
-
-        addToggleSettingRow(
-            contentLayout,
-            I18n.t("۱۶. نمایش دکمه جدول پخش (EPG) در نوار فهرست کانال‌ها"),
-            draftDockEpg,
-            onText = I18n.t("نمایش داده شود"),
-            offText = I18n.t("مخفی باشد")
-        ) { draftDockEpg = it }
-
-        addToggleSettingRow(
-            contentLayout,
-            I18n.t("۱۷. نمایش دکمه مشخصات شبکه در نوار فهرست کانال‌ها"),
-            draftDockInfo,
-            onText = I18n.t("نمایش داده شود"),
-            offText = I18n.t("مخفی باشد")
-        ) { draftDockInfo = it }
-
+        com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(scrollView)
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(I18n.t("تنظیمات دسترس‌پذیری، ویبره و خروجی صدا"))
             .setView(scrollView)
             .setPositiveButton(I18n.t("ذخیره تنظیمات")) { _, _ ->
                 appConfig.hapticFeedbackEnabled = draftHaptic
                 appConfig.keepGlobalChannelNum = draftKeepGlobal
-                appConfig.videoLandscapeOrientation = draftLandscape
                 appConfig.showRecordingsInChannels = draftShowRecordings
                 appConfig.showRefreshInChannels = draftShowRefresh
                 appConfig.showMicInChannels = draftShowMic
@@ -1771,11 +1765,58 @@ class SettingsFragment : Fragment() {
             .show()
     }
 
+    private fun openChannelDockVisibilityDialog(
+        initPlayVideo: Boolean,
+        initPlayAudio: Boolean,
+        initRecVideo: Boolean,
+        initRecAudio: Boolean,
+        initEpg: Boolean,
+        initInfo: Boolean,
+        onApply: (Boolean, Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit
+    ) {
+        var pv = initPlayVideo
+        var pa = initPlayAudio
+        var rv = initRecVideo
+        var ra = initRecAudio
+        var epg = initEpg
+        var info = initInfo
+
+        val scrollView = ScrollView(requireContext()).apply {
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        val contentLayout = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 20, 32, 20)
+        }
+        scrollView.addView(contentLayout)
+
+        val onLbl = I18n.t("نمایش داده شود")
+        val offLbl = I18n.t("مخفی باشد")
+
+        addToggleSettingRow(contentLayout, I18n.tr("۱. دکمه پخش ویدیو در نوار کانال‌ها", "1. Play Video button", "1. زر تشغيل الفيديو"), pv, onLbl, offLbl) { pv = it }
+        addToggleSettingRow(contentLayout, I18n.tr("۲. دکمه پخش صوتی در نوار کانال‌ها", "2. Play Audio button", "2. زر التشغيل الصوتي"), pa, onLbl, offLbl) { pa = it }
+        addToggleSettingRow(contentLayout, I18n.tr("۳. دکمه ضبط ویدیویی در نوار کانال‌ها", "3. Video Record button", "3. زر تسجيل الفيديو"), rv, onLbl, offLbl) { rv = it }
+        addToggleSettingRow(contentLayout, I18n.tr("۴. دکمه ضبط صوتی در نوار کانال‌ها", "4. Audio Record button", "4. زر التسجيل الصوتي"), ra, onLbl, offLbl) { ra = it }
+        addToggleSettingRow(contentLayout, I18n.tr("۵. دکمه جدول پخش (EPG) در نوار کانال‌ها", "5. Program Guide (EPG) button", "5. زر دليل البرامج (EPG)"), epg, onLbl, offLbl) { epg = it }
+        addToggleSettingRow(contentLayout, I18n.tr("۶. دکمه مشخصات شبکه در نوار کانال‌ها", "6. Channel Info button", "6. زر معلومات القناة"), info, onLbl, offLbl) { info = it }
+
+        com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(scrollView)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(I18n.tr("دکمه‌های نوار سریع صفحه کانال‌ها", "Channels Quick Bar Buttons", "أزرار شريط القنوات السريع"))
+            .setView(scrollView)
+            .setPositiveButton(I18n.tr("تأیید و اعمال", "Apply", "تطبيق")) { _, _ ->
+                onApply(pv, pa, rv, ra, epg, info)
+            }
+            .setNegativeButton(I18n.t("انصراف"), null)
+            .show()
+    }
+
     private fun openGeneralSettingsDialog() {
         val oldLang = appConfig.appLanguage
         val oldTheme = appConfig.appTheme
         var draftLang = oldLang
         var draftTheme = oldTheme
+        var draftLandscape = appConfig.videoLandscapeOrientation
 
         val langTitle: (String) -> String = { code ->
             when (code) {
@@ -1841,12 +1882,43 @@ class SettingsFragment : Fragment() {
                 .show()
         }
 
+        // 3. Live Video Screen Orientation (for sighted viewing, 100% fullscreen in landscape)
+        addToggleSettingRow(
+            contentLayout,
+            I18n.tr(
+                "۳. جهت صفحه در پخش زنده ویدیویی (مناسب افراد بینا)",
+                "3. Live Video Player Orientation (For Sighted Viewing)",
+                "3. اتجاه شاشة البث المباشر للفيديو (للمبصرين)"
+            ),
+            draftLandscape,
+            onText = I18n.tr(
+                "افقی تمام‌صفحه ۱۰۰٪ (Landscape - تصویر لبه به لبه بدون حاشیه برای تماشا)",
+                "100% Fullscreen Landscape (Immersive edge-to-edge video for sighted viewing)",
+                "أفقي بملء الشاشة 100% (شاشة كاملة بدون حواف للمشاهدة)"
+            ),
+            offText = I18n.tr(
+                "عمودی (Portrait - مناسب جابه‌جایی سریع و کار با صفحه‌خوان)",
+                "Portrait (Vertical layout, convenient for quick navigation & screen readers)",
+                "عمودي (مناسب للتنقل السريع واستخدام قارئ الشاشة)"
+            )
+        ) { newState ->
+            draftLandscape = newState
+        }
+
+        com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(scrollView)
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle(I18n.t("تنظیمات عمومی برنامه (زبان و تم ظاهری)"))
+            .setTitle(
+                I18n.tr(
+                    "تنظیمات عمومی برنامه (زبان، تم و تصویر)",
+                    "General Settings (Language, Theme & Video)",
+                    "الإعدادات العامة (اللغة، المظهر والفيديو)"
+                )
+            )
             .setView(scrollView)
             .setPositiveButton(I18n.t("ذخیره تنظیمات")) { _, _ ->
                 val langChanged = draftLang != oldLang
                 val themeChanged = draftTheme != oldTheme
+                appConfig.videoLandscapeOrientation = draftLandscape
                 appConfig.appTheme = draftTheme
                 com.gmscreen.accessible.util.ThemeHelper.applyNightMode(draftTheme)
                 if (langChanged) {
@@ -1969,6 +2041,7 @@ class SettingsFragment : Fragment() {
             draftBgAudioControls = newState
         }
 
+        com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(scrollView)
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(I18n.t("تنظیمات اعلان‌ها و هشدارها"))
             .setView(scrollView)

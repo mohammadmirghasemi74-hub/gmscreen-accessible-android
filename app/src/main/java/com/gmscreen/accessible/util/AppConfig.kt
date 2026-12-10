@@ -374,7 +374,7 @@ class AppConfig(context: Context) {
         set(value) = prefs.edit().putInt(KEY_STB_VOLUME, value).apply()
 
     var volumeStep: Int
-        get() = prefs.getInt(KEY_STB_VOLUME_STEP, 5)
+        get() = prefs.getInt(KEY_STB_VOLUME_STEP, 1)
         set(value) = prefs.edit().putInt(KEY_STB_VOLUME_STEP, value).apply()
 
     fun getNextRecordingNumber(): Int {

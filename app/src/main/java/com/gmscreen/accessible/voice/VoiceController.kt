@@ -50,6 +50,9 @@ class VoiceController(
         private const val TAG = "VoiceController"
     }
 
+    private var latestPartialMatch: String? = null
+    private var listenStartElapsedMs: Long = 0L
+
     fun isCurrentlyListening(): Boolean = isListening
 
     private fun speechLocaleTag(): String {
@@ -93,19 +96,20 @@ class VoiceController(
 
                 ensureMicUnmuted()
 
+                latestPartialMatch = null
+                listenStartElapsedMs = android.os.SystemClock.elapsedRealtime()
+
                 speechRecognizer = SpeechRecognizer.createSpeechRecognizer(appContext)
                 speechRecognizer?.setRecognitionListener(this)
 
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
+                    putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE, sttLang)
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, sttLang)
+                    putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 10)
-                    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 3500L)
-                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
-                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
+                    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                     putExtra(RecognizerIntent.EXTRA_CONFIDENCE_SCORES, true)
                 }
 
@@ -177,11 +181,22 @@ class VoiceController(
         mainHandler.removeCallbacks(readyWatchdog)
         isListening = false
         com.gmscreen.accessible.util.AppLogger.w(TAG, "SpeechRecognizer onError code=$error")
-        // For service/client/network/unsupported language errors, automatically launch standard Google speech dialog
-        if (error != SpeechRecognizer.ERROR_NO_MATCH &&
-            error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT &&
-            error != SpeechRecognizer.ERROR_AUDIO &&
-            error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS
+        val partial = latestPartialMatch?.trim()
+        if ((error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) && !partial.isNullOrBlank()) {
+            listener.onResults(listOf(partial))
+            return
+        }
+        val elapsedMs = android.os.SystemClock.elapsedRealtime() - listenStartElapsedMs
+        val fastFailureInForeignLocale =
+            (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) &&
+                I18n.currentLang() != I18n.LANG_FA &&
+                elapsedMs < 1500L
+        // For service/client/network/unsupported language errors (or rapid EN/AR failure), fall back to Google speech dialog
+        if (fastFailureInForeignLocale ||
+            (error != SpeechRecognizer.ERROR_NO_MATCH &&
+                error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT &&
+                error != SpeechRecognizer.ERROR_AUDIO &&
+                error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)
         ) {
             listener.onFallbackSpeechDialog(speechLocaleTag())
             return
@@ -206,14 +221,23 @@ class VoiceController(
         mainHandler.removeCallbacks(readyWatchdog)
         isListening = false
         val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf()
+        val partial = latestPartialMatch?.trim()
         if (matches.isNotEmpty()) {
             listener.onResults(matches)
+        } else if (!partial.isNullOrBlank()) {
+            listener.onResults(listOf(partial))
         } else {
             listener.onError(I18n.tr("فرمانی شناسایی نشد", "No command recognized", "لم يتم التعرف على أي أمر"))
         }
     }
 
-    override fun onPartialResults(partialResults: Bundle?) {}
+    override fun onPartialResults(partialResults: Bundle?) {
+        val partials = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+        val first = partials?.firstOrNull()?.trim()
+        if (!first.isNullOrBlank()) {
+            latestPartialMatch = first
+        }
+    }
 
     override fun onEvent(eventType: Int, params: Bundle?) {}
 }

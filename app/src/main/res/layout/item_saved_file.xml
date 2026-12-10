@@ -5,9 +5,9 @@
     android:layout_height="wrap_content"
     android:layout_marginVertical="3dp"
     android:layout_marginHorizontal="2dp"
-    app:cardBackgroundColor="#1A2333"
+    app:cardBackgroundColor="@color/card_bg_elevated"
     app:cardCornerRadius="8dp"
-    app:strokeColor="#2E3C54"
+    app:strokeColor="@color/card_border"
     app:strokeWidth="1dp"
     android:clickable="true"
     android:focusable="true">

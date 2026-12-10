@@ -33,14 +33,14 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:text="@string/xml_m3u_separate_files"
-        android:textColor="@color/white"
+        android:textColor="@color/card_btn_text"
         android:textSize="13sp"
         android:gravity="center_vertical|start"
         android:paddingHorizontal="14dp"
         android:layout_marginBottom="10dp"
-        app:backgroundTint="#1F2A3E"
+        app:backgroundTint="@color/card_bg_elevated"
         app:cornerRadius="12dp"
-        app:strokeColor="#364765"
+        app:strokeColor="@color/card_border"
         app:strokeWidth="1dp" />
 
     <!-- Channel Type Filter (All / TV / Radio) -->
@@ -57,14 +57,14 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:text="@string/xml_all_ch_tv_radio"
-        android:textColor="@color/white"
+        android:textColor="@color/card_btn_text"
         android:textSize="13sp"
         android:gravity="center_vertical|start"
         android:paddingHorizontal="14dp"
         android:layout_marginBottom="10dp"
-        app:backgroundTint="#1F2A3E"
+        app:backgroundTint="@color/card_bg_elevated"
         app:cornerRadius="12dp"
-        app:strokeColor="#364765"
+        app:strokeColor="@color/card_border"
         app:strokeWidth="1dp" />
 
     <!-- 2. Select All, Deselect All, and Count Row -->
@@ -106,10 +106,12 @@
             android:layout_weight="1"
             android:text="@string/xml_deselect_all"
             android:contentDescription="@string/xml_acc_deselect_all"
-            android:textColor="@color/white"
+            android:textColor="@color/card_btn_text"
             android:textSize="13sp"
             android:layout_marginStart="6dp"
-            app:backgroundTint="#2C374D"
+            app:backgroundTint="@color/card_bg_elevated"
+            app:strokeColor="@color/card_border"
+            app:strokeWidth="1dp"
             app:cornerRadius="10dp" />
     </LinearLayout>
 
@@ -132,7 +134,7 @@
         android:id="@+id/recyclerChannels"
         android:layout_width="match_parent"
         android:layout_height="220dp"
-        android:background="#121824"
+        android:background="@color/dark_bg"
         android:scrollbars="vertical"
         android:padding="4dp"
         android:layout_marginBottom="12dp" />
@@ -162,10 +164,12 @@
             android:layout_height="50dp"
             android:layout_weight="1"
             android:text="@string/xml_close"
-            android:textColor="@color/text_secondary"
+            android:textColor="@color/card_btn_text"
             android:textSize="14sp"
             android:layout_marginStart="6dp"
-            app:backgroundTint="#243044"
+            app:backgroundTint="@color/card_bg_elevated"
+            app:strokeColor="@color/card_border"
+            app:strokeWidth="1dp"
             app:cornerRadius="12dp" />
     </LinearLayout>
 

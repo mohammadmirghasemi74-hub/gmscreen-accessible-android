@@ -931,6 +931,7 @@ class RecordFragment : Fragment() {
         }
 
         val dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_channel_picker, null)
+        com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(dialogView)
         val txtTitle = dialogView.findViewById<TextView>(R.id.txtPickerTitle)
         val edtSearch = dialogView.findViewById<EditText>(R.id.edtPickerSearch)
         val btnClear = dialogView.findViewById<ImageButton>(R.id.btnPickerClearSearch)
@@ -951,6 +952,7 @@ class RecordFragment : Fragment() {
         adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
             override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
                 val v = LayoutInflater.from(parent.context).inflate(R.layout.item_picker_channel, parent, false)
+                com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(v)
                 return object : RecyclerView.ViewHolder(v) {}
             }
 

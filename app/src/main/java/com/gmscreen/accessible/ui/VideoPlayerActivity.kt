@@ -40,8 +40,21 @@ import kotlinx.coroutines.withContext
 class VideoPlayerActivity : AppCompatActivity(), Player.Listener, StreamRecorderManager.StreamStateListener {
 
     private lateinit var playerView: PlayerView
+    private lateinit var topControlsOverlay: android.view.View
     private lateinit var btnClosePlayer: MaterialButton
     private lateinit var btnToggleRecordInPlayer: MaterialButton
+
+    private val overlayHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val hideOverlayRunnable = Runnable {
+        if (!isFinishing && !isDestroyed && ::topControlsOverlay.isInitialized && appConfig.videoLandscapeOrientation) {
+            topControlsOverlay.animate().alpha(0f).setDuration(250L).withEndAction {
+                if (!isFinishing && !isDestroyed) {
+                    topControlsOverlay.visibility = android.view.View.GONE
+                }
+            }.start()
+            hideSystemUi()
+        }
+    }
 
     private var exoPlayer: ExoPlayer? = null
     private var channelName: String = I18n.t("شبکه")
@@ -62,12 +75,12 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener, StreamRecorder
 
         // Make true immersive edge-to-edge fullscreen
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
-        val windowInsetsController = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-        windowInsetsController.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        windowInsetsController.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        hideSystemUi()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
         }
 
         // Set orientation based on user configuration
@@ -80,6 +93,7 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener, StreamRecorder
         setContentView(R.layout.activity_video_player)
 
         playerView = findViewById(R.id.playerViewFullscreen)
+        topControlsOverlay = findViewById(R.id.topControlsOverlay)
         playerView.resizeMode = if (appConfig.videoLandscapeOrientation) {
             AspectRatioFrameLayout.RESIZE_MODE_FILL
         } else {
@@ -87,6 +101,22 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener, StreamRecorder
         }
         btnClosePlayer = findViewById(R.id.btnClosePlayer)
         btnToggleRecordInPlayer = findViewById(R.id.btnToggleRecordInPlayer)
+
+        if (appConfig.videoLandscapeOrientation) {
+            scheduleHideControlsOverlay(3000L)
+            playerView.isClickable = true
+            playerView.setOnClickListener {
+                if (topControlsOverlay.visibility == android.view.View.VISIBLE) {
+                    overlayHandler.removeCallbacks(hideOverlayRunnable)
+                    topControlsOverlay.visibility = android.view.View.GONE
+                } else {
+                    topControlsOverlay.alpha = 1f
+                    topControlsOverlay.visibility = android.view.View.VISIBLE
+                    scheduleHideControlsOverlay(4000L)
+                }
+                hideSystemUi()
+            }
+        }
 
         channelName = intent.getStringExtra("EXTRA_CHANNEL_NAME") ?: I18n.t("شبکه")
         serviceId = intent.getStringExtra("EXTRA_SERVICE_ID") ?: ""
@@ -112,11 +142,21 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener, StreamRecorder
         startPlayback()
     }
 
+    private fun hideSystemUi() {
+        val windowInsetsController = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        windowInsetsController.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        windowInsetsController.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+    }
+
+    private fun scheduleHideControlsOverlay(delayMs: Long) {
+        overlayHandler.removeCallbacks(hideOverlayRunnable)
+        overlayHandler.postDelayed(hideOverlayRunnable, delayMs)
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
-            val windowInsetsController = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-            windowInsetsController.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            hideSystemUi()
         }
     }
 
@@ -301,6 +341,7 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener, StreamRecorder
     }
 
     override fun onDestroy() {
+        overlayHandler.removeCallbacks(hideOverlayRunnable)
         super.onDestroy()
         StreamRecorderManager.removeListener(this)
         exoPlayer?.removeListener(this)
