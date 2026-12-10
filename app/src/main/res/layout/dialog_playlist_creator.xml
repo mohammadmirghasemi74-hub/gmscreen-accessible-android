@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/card_bg"
+    android:fillViewport="true">
+
+<LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:background="@color/card_bg"
-    android:padding="16dp">
+    android:padding="14dp">
 
     <!-- Title -->
     <TextView
@@ -14,10 +20,10 @@
         android:layout_height="wrap_content"
         android:text="@string/xml_m3u_creator_title"
         android:textColor="@color/text_primary"
-        android:textSize="18sp"
+        android:textSize="17sp"
         android:textStyle="bold"
         android:gravity="center"
-        android:layout_marginBottom="12dp" />
+        android:layout_marginBottom="10dp" />
 
     <!-- 1. Mode Selector (At Top) -->
     <TextView
@@ -25,19 +31,21 @@
         android:layout_height="wrap_content"
         android:text="@string/xml_m3u_mode_label"
         android:textColor="@color/text_secondary"
-        android:textSize="13sp"
-        android:layout_marginBottom="6dp" />
+        android:textSize="12.5sp"
+        android:layout_marginBottom="4dp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnPlaylistMode"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="wrap_content"
+        android:minHeight="46dp"
+        android:paddingVertical="8dp"
         android:text="@string/xml_m3u_separate_files"
         android:textColor="@color/card_btn_text"
         android:textSize="13sp"
         android:gravity="center_vertical|start"
-        android:paddingHorizontal="14dp"
-        android:layout_marginBottom="10dp"
+        android:paddingHorizontal="12dp"
+        android:layout_marginBottom="8dp"
         app:backgroundTint="@color/card_bg_elevated"
         app:cornerRadius="12dp"
         app:strokeColor="@color/card_border"
@@ -49,71 +57,85 @@
         android:layout_height="wrap_content"
         android:text="@string/xml_channel_types_label"
         android:textColor="@color/text_secondary"
-        android:textSize="13sp"
-        android:layout_marginBottom="6dp" />
+        android:textSize="12.5sp"
+        android:layout_marginBottom="4dp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnChannelTypeFilter"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="wrap_content"
+        android:minHeight="46dp"
+        android:paddingVertical="8dp"
         android:text="@string/xml_all_ch_tv_radio"
         android:textColor="@color/card_btn_text"
         android:textSize="13sp"
         android:gravity="center_vertical|start"
-        android:paddingHorizontal="14dp"
-        android:layout_marginBottom="10dp"
+        android:paddingHorizontal="12dp"
+        android:layout_marginBottom="8dp"
         app:backgroundTint="@color/card_bg_elevated"
         app:cornerRadius="12dp"
         app:strokeColor="@color/card_border"
         app:strokeWidth="1dp" />
 
-    <!-- 2. Select All, Deselect All, and Count Row -->
+    <!-- 2. Select All & Deselect All Row -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:layout_marginBottom="8dp">
+        android:layout_marginBottom="6dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSelectAll"
             android:layout_width="0dp"
-            android:layout_height="42dp"
+            android:layout_height="wrap_content"
+            android:minHeight="42dp"
             android:layout_weight="1"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="6dp"
             android:text="@string/xml_select_all"
             android:textColor="@color/white"
-            android:textSize="13sp"
-            android:layout_marginEnd="6dp"
+            android:textSize="12.5sp"
+            android:layout_marginEnd="4dp"
             app:backgroundTint="@color/primary"
             app:cornerRadius="10dp" />
-
-        <TextView
-            android:id="@+id/txtSelectedCount"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:background="@drawable/badge_pill_bg"
-            android:text="@string/xml_0_of_0"
-            android:textColor="@color/accent_yellow"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:paddingHorizontal="12dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDeselectAll"
             android:layout_width="0dp"
-            android:layout_height="42dp"
+            android:layout_height="wrap_content"
+            android:minHeight="42dp"
             android:layout_weight="1"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="6dp"
             android:text="@string/xml_deselect_all"
             android:contentDescription="@string/xml_acc_deselect_all"
             android:textColor="@color/card_btn_text"
-            android:textSize="13sp"
-            android:layout_marginStart="6dp"
+            android:textSize="12.5sp"
+            android:layout_marginStart="4dp"
             app:backgroundTint="@color/card_bg_elevated"
             app:strokeColor="@color/card_border"
             app:strokeWidth="1dp"
             app:cornerRadius="10dp" />
     </LinearLayout>
+
+    <!-- Selected Count Badge Row -->
+    <TextView
+        android:id="@+id/txtSelectedCount"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:background="@drawable/badge_pill_bg"
+        android:text="@string/xml_0_of_0"
+        android:textColor="@color/accent_yellow"
+        android:textSize="12.5sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:paddingHorizontal="12dp"
+        android:layout_marginBottom="8dp" />
 
     <!-- 3. Search Bar -->
     <EditText
@@ -133,11 +155,11 @@
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerChannels"
         android:layout_width="match_parent"
-        android:layout_height="220dp"
+        android:layout_height="175dp"
         android:background="@color/dark_bg"
         android:scrollbars="vertical"
         android:padding="4dp"
-        android:layout_marginBottom="12dp" />
+        android:layout_marginBottom="10dp" />
 
     <!-- 5. Bottom Action Bar -->
     <LinearLayout
@@ -148,11 +170,11 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGeneratePlaylists"
             android:layout_width="0dp"
-            android:layout_height="50dp"
+            android:layout_height="48dp"
             android:layout_weight="2"
             android:text="@string/xml_create_playlist"
             android:textColor="@color/white"
-            android:textSize="15sp"
+            android:textSize="14sp"
             android:textStyle="bold"
             android:layout_marginEnd="6dp"
             app:backgroundTint="@color/primary"
@@ -161,11 +183,11 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCloseDialog"
             android:layout_width="0dp"
-            android:layout_height="50dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
             android:text="@string/xml_close"
             android:textColor="@color/card_btn_text"
-            android:textSize="14sp"
+            android:textSize="13.5sp"
             android:layout_marginStart="6dp"
             app:backgroundTint="@color/card_bg_elevated"
             app:strokeColor="@color/card_border"
@@ -174,3 +196,4 @@
     </LinearLayout>
 
 </LinearLayout>
+</ScrollView>

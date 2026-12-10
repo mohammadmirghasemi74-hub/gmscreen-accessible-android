@@ -133,7 +133,7 @@
     <string name="xml_m3u_mode_label">حالت ساخت فایل‌های لیست پخش:</string>
     <string name="xml_acc_delete_all_files">حذف تمام فایل‌های موجود در این لیست</string>
     <string name="xml_delete_all">حذف همه</string>
-    <string name="xml_exit_btn">خروج (Exit)</string>
+    <string name="xml_exit_btn">خروج \u2066(Exit)\u2069</string>
     <string name="xml_export_desc">خروجی گرفتن از تمام کانال‌ها در قالب فایل‌های رسمی Word، TXT، HTML و JSON</string>
     <string name="xml_loading_channels">در حال بارگذاری کانال‌ها…</string>
     <string name="xml_playing_badge">در حال پخش</string>
@@ -191,7 +191,7 @@
     <string name="xml_manage_m3u_files">مشاهده و مدیریت فایل‌های پلی‌لیست (M3U)</string>
     <string name="xml_acc_view_open_share_saved">مشاهده، باز کردن، اشتراک‌گذاری یا حذف فایل‌های ذخیره‌شده روی گوشی</string>
     <string name="xml_acc_view_play_m3u">مشاهده، پخش مستقیم، اشتراک‌گذاری یا حذف فایل‌های پلی‌لیست ام تری یو</string>
-    <string name="xml_menu_btn">منو (Menu)</string>
+    <string name="xml_menu_btn">منو \u2066(Menu)\u2069</string>
     <string name="xml_channel_types_label">نوع شبکه‌ها:</string>
     <string name="xml_all_ch_tv_radio">همه شبکه‌ها (تلویزیون و رادیو)</string>
     <string name="xml_no_devices_yet">هنوز رسیوری جست‌وجو نشده است. لطفاً دکمه جست‌وجو در پایین صفحه را بزنید.</string>
@@ -216,10 +216,10 @@
     <string name="xml_backup_auto_opt">۱. تشخیص خودکار هوشمند (توصیه‌شده)</string>
     <string name="xml_rec_sec1_title">۱. ضبط آنی در لحظه</string>
     <string name="xml_backup_sec1_btn">۱. پشتیبان‌گیری روی فلش رسیور (USB)  ◀</string>
-    <string name="xml_rec_sec2_title">۲. زمان‌بندی ضبط روی فلش مموری رسیور (STB PVR)</string>
+    <string name="xml_rec_sec2_title">۲. زمان‌بندی ضبط روی فلش رسیور \u2066(STB PVR)\u2069</string>
     <string name="xml_backup_sec2_btn">۲. ساخت و مشاهده پلی‌لیست‌های M3U  ◀</string>
     <string name="xml_backup_sec3_btn">۳. ذخیره‌سازی کانال‌ها در گوشی (Word, TXT, ...)  ◀</string>
-    <string name="xml_rec_sec3_title">۳. زمان‌بندی ضبط روی حافظه گوشی (Phone Scheduler)</string>
+    <string name="xml_rec_sec3_title">۳. زمان‌بندی ضبط روی گوشی \u2066(Phone Scheduler)\u2069</string>
     <string name="xml_rec_sec4_title">۴. فایل‌های ضبط‌شده روی فلش مموری رسیور (PVR):</string>
     <string name="xml_fifty_percent">۵۰٪</string>
     <string name="xml_voice_examples">• تعویض شبکه: «جم سریز»، «جم دراما»، «روبیکس»، «شبکه سه»، «کانال ورزش»، «آی فیلم»، «اینترنشنال»\n• شماره کانال: «کانال ۱»، «کانال ۲۵»، «صد و بیست»\n• تنظیمات صدا: «صدا زیاد»، «صدا کم»، «بی‌صدا» (Mute)\n• پیمایش کانال: «کانال بعدی»، «کانال قبلی»\n• کنترل رسیور: «منو»، «خروج»، «تأیید»، «پاور رسیور»</string>

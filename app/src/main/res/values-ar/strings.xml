@@ -133,7 +133,7 @@
     <string name="xml_m3u_mode_label">وضع إنشاء قوائم التشغيل:</string>
     <string name="xml_acc_delete_all_files">حذف جميع الملفات في هذه القائمة</string>
     <string name="xml_delete_all">حذف الكل</string>
-    <string name="xml_exit_btn">خروج (Exit)</string>
+    <string name="xml_exit_btn">خروج \u2066(Exit)\u2069</string>
     <string name="xml_export_desc">تصدير جميع القنوات إلى ملفات Word وTXT وHTML وJSON</string>
     <string name="xml_loading_channels">جاري تحميل القنوات…</string>
     <string name="xml_playing_badge">مباشر</string>
@@ -191,7 +191,7 @@
     <string name="xml_manage_m3u_files">عرض وإدارة قوائم التشغيل (M3U)</string>
     <string name="xml_acc_view_open_share_saved">عرض أو فتح أو مشاركة أو حذف الملفات المحفوظة على الهاتف</string>
     <string name="xml_acc_view_play_m3u">عرض أو تشغيل أو مشاركة أو حذف قوائم التشغيل M3U</string>
-    <string name="xml_menu_btn">القائمة (Menu)</string>
+    <string name="xml_menu_btn">القائمة \u2066(Menu)\u2069</string>
     <string name="xml_channel_types_label">نوع القنوات:</string>
     <string name="xml_all_ch_tv_radio">كل القنوات (تلفاز وراديو)</string>
     <string name="xml_no_devices_yet">لم يتم البحث عن رسيفرات بعد. انقر زر البحث بالأسفل.</string>
@@ -216,10 +216,10 @@
     <string name="xml_backup_auto_opt">1. كشف ذكي تلقائي (موصى به)</string>
     <string name="xml_rec_sec1_title">1. التسجيل المباشر الفوري</string>
     <string name="xml_backup_sec1_btn">1. النسخ الاحتياطي على فلاشة الرسيفر (USB)  ◀</string>
-    <string name="xml_rec_sec2_title">2. جدولة التسجيل على فلاشة الرسيفر (STB PVR)</string>
+    <string name="xml_rec_sec2_title">2. جدولة التسجيل على فلاشة الرسيفر \u2066(STB PVR)\u2069</string>
     <string name="xml_backup_sec2_btn">2. إنشاء وعرض قوائم التشغيل M3U  ◀</string>
     <string name="xml_backup_sec3_btn">3. تصدير القنوات للهاتف (Word, TXT, …)  ◀</string>
-    <string name="xml_rec_sec3_title">3. جدولة التسجيل على ذاكرة الهاتف (Phone Scheduler)</string>
+    <string name="xml_rec_sec3_title">3. جدولة التسجيل على الهاتف \u2066(Phone Scheduler)\u2069</string>
     <string name="xml_rec_sec4_title">4. التسجيلات المحفوظة على فلاشة الرسيفر (PVR):</string>
     <string name="xml_fifty_percent">50%</string>
     <string name="xml_voice_examples">• تبديل القناة: «الجزيرة»، «العربية»، «إم بي سي»، «قناة 3»\n• رقم القناة: «قناة 1»، «افتح قناة 25»، «قناة 2453»\n• الصوت: «ارفع الصوت»، «اخفض الصوت»، «اكتم الصوت»\n• التنقل: «القناة التالية»، «القناة السابقة»\n• التسجيل والتحكم: «ابدأ تسجيل فيديو»، «ايقاف التسجيل»، «اطفئ الرسيفر»</string>
