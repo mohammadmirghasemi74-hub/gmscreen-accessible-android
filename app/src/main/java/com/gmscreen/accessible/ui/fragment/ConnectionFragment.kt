@@ -206,13 +206,18 @@ class ConnectionFragment : Fragment() {
                 contentDescription = I18n.f("اتصال به رسیور {0} با آیپی {1}", device.productName, device.ip)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
-                    resources.getDimensionPixelSize(android.R.dimen.app_icon_size) + 24
+                    LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
                     setMargins(0, 6, 0, 8)
                 }
+                minHeight = (56 * resources.displayMetrics.density).toInt()
+                insetTop = 0
+                insetBottom = 0
+                isAllCaps = false
+                setPadding(24, 18, 24, 18)
                 setBackgroundColor(resources.getColor(R.color.card_bg, null))
                 setTextColor(resources.getColor(R.color.text_primary, null))
-                textSize = 16f
+                textSize = 15f
                 setOnClickListener {
                     edtIpAddress.setText(device.ip)
                     connectToStb(device.ip)
