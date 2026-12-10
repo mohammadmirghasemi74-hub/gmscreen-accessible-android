@@ -47,9 +47,31 @@ class InternalBrowserActivity : AppCompatActivity() {
         super.attachBaseContext(com.gmscreen.accessible.util.I18n.wrapContext(newBase))
     }
 
+    private fun applyRotationPolicy() {
+        val sysAutoRotate = try {
+            android.provider.Settings.System.getInt(contentResolver, android.provider.Settings.System.ACCELEROMETER_ROTATION, 0) == 1
+        } catch (_: Exception) {
+            false
+        }
+        val target = if (sysAutoRotate) {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        } else {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+        if (requestedOrientation != target) {
+            requestedOrientation = target
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyRotationPolicy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         com.gmscreen.accessible.util.ThemeHelper.applyNightMode()
         super.onCreate(savedInstanceState)
+        applyRotationPolicy()
         com.gmscreen.accessible.util.I18n.applyDirection(this)
         setContentView(R.layout.activity_internal_browser)
         com.gmscreen.accessible.util.ThemeHelper.applyToActivity(this)

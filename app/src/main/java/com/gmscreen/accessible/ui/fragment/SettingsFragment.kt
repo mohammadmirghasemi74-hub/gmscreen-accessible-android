@@ -469,8 +469,10 @@ class SettingsFragment : Fragment() {
         }
         var draftPower = live?.get("PowerMode")?.toString()?.toIntOrNull() ?: appConfig.powerMode
         var draftScreenLock = live?.get("ScreenLock")?.toString()?.toIntOrNull()
-            ?: live?.get("PasswordLock")?.toString()?.toIntOrNull()
             ?: if (appConfig.screenLock) 1 else 0
+        var draftPasswordLock = live?.get("PasswordLock")?.toString()?.toIntOrNull() ?: 0
+        val liveServiceLock = live?.get("ServiceLock")?.toString()?.toIntOrNull() ?: 0
+        val liveNetworkLock = live?.get("NetworkLock")?.toString()?.toIntOrNull() ?: 0
         var draftSettingsLock = live?.get("SettingsLock")?.toString()?.toIntOrNull()
             ?: if (appConfig.settingsLock) 1 else 0
         var draftEditChannelLock = live?.get("EditChannelLock")?.toString()?.toIntOrNull()
@@ -511,12 +513,12 @@ class SettingsFragment : Fragment() {
                 .show()
         }
 
-        // 2. Power Mode (Standby On/Off via Request 1041 per official GM Screen protocol)
+        // 2. Power Mode (Single clean toggle applied on Save via Request 1041)
         addToggleSettingRow(
             contentLayout,
             I18n.tr(
                 "۲. وضعیت برق / استندبای رسیور (Power Mode)",
-                "2. Receiver Power / Standby State",
+                "2. Receiver Power / Standby Mode",
                 "٢. وضع التشغيل / الاستعداد للرسيفر (Power Mode)"
             ),
             draftPower == 1,
@@ -534,61 +536,23 @@ class SettingsFragment : Fragment() {
             draftPower = if (isNormal) 1 else 0
         }
 
-        if (repository.isConnected.value) {
-            addSettingRow(
-                contentLayout,
-                I18n.tr(
-                    "ارسال مستقیم فرمان تغییر وضعیت پاور/استندبای (Request 1041)",
-                    "Send Direct Power / Standby Toggle to STB (1041)",
-                    "إرسال أمر تبديل التشغيل/الاستعداد مباشرة للرسيفر (1041)"
-                ),
-                if (draftPower == 1) I18n.tr("وضعیت خوانده‌شده: روشن (1)", "Live state: Active / On (1)", "الحالة الحالية: قيد التشغيل (1)")
-                else I18n.tr("وضعیت خوانده‌شده: استندبای (0)", "Live state: Standby (0)", "الحالة الحالية: وضع الاستعداد (0)")
-            ) { txtVal, row ->
-                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                    val newPm = repository.client.togglePowerMode()
-                    withContext(Dispatchers.Main) {
-                        if (!isAdded) return@withContext
-                        if (newPm != null) {
-                            draftPower = newPm
-                            appConfig.powerMode = newPm
-                            val stLabel = if (newPm == 1) {
-                                I18n.tr("رسیور روشن شد (1)", "Receiver powered ON (1)", "تم تشغيل الرسيفر (1)")
-                            } else {
-                                I18n.tr("رسیور به حالت استندبای رفت (0)", "Receiver entered Standby (0)", "دخل الرسيفر وضع الاستعداد (0)")
-                            }
-                            txtVal.text = stLabel
-                            AccessibilityHelper.announce(row, stLabel)
-                            Toast.makeText(requireContext(), stLabel, Toast.LENGTH_SHORT).show()
-                        } else {
-                            val err = I18n.tr(
-                                "وضعیت استندبای تغییر نکرد؛ احتمالاً HDMI-CEC تلویزیون رسیور را دوباره بیدار می‌کند یا تنظیمات Standby/Deep Sleep روی خود رسیور قفل است",
-                                "Power state did not change; TV HDMI-CEC may be waking the STB back up, or Standby Mode must be changed on STB OSD",
-                                "لم يتغير وضع الاستعداد؛ قد يقوم HDMI-CEC في التلفاز بإيقاظ الرسيفر أو يلزم تعديله من قائمة الرسيفر"
-                            )
-                            AccessibilityHelper.announce(row, err)
-                            Toast.makeText(requireContext(), err, Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }
-            }
-        }
-
         // 3. Parental Control & Locks (PIN protected)
         val getLocksSummary = {
-            val count = draftScreenLock + draftSettingsLock + draftEditChannelLock + draftInstallationLock
+            val count = draftScreenLock + draftPasswordLock + draftSettingsLock + draftEditChannelLock + draftInstallationLock
             val ageStr = if (draftAgeRating > 0) I18n.t("، رده سنی فعال") else ""
             if (count == 0 && draftAgeRating == 0) I18n.t("بدون قفل فعال (برای تغییر کلیک کنید)") else I18n.f("{0} قفل فعال{1} (برای تغییر کلیک کنید)", count, ageStr)
         }
         addSettingRow(contentLayout, I18n.t("۳. کنترل والدین و قفل‌های رسیور (Parental Control)"), getLocksSummary()) { txtVal, row ->
             openParentalControlPinDialog(
                 draftScreenLock,
+                draftPasswordLock,
                 draftSettingsLock,
                 draftEditChannelLock,
                 draftInstallationLock,
                 draftAgeRating
-            ) { newScreen, newSettings, newEdit, newInstall, newAge ->
+            ) { newScreen, newPassLock, newSettings, newEdit, newInstall, newAge ->
                 draftScreenLock = newScreen
+                draftPasswordLock = newPassLock
                 draftSettingsLock = newSettings
                 draftEditChannelLock = newEdit
                 draftInstallationLock = newInstall
@@ -616,9 +580,13 @@ class SettingsFragment : Fragment() {
                     "SleepTime" to draftSleep.toString(),
                     "PowerMode" to draftPower.toString(),
                     "ScreenLock" to draftScreenLock.toString(),
-                    "PasswordLock" to "0",
+                    "PasswordLock" to draftPasswordLock.toString(),
+                    "ServiceLock" to liveServiceLock.toString(),
+                    "NetworkLock" to liveNetworkLock.toString(),
                     "InstallationLock" to draftInstallationLock.toString(),
+                    "InstallLock" to draftInstallationLock.toString(),
                     "EditChannelLock" to draftEditChannelLock.toString(),
+                    "EditLock" to draftEditChannelLock.toString(),
                     "SettingsLock" to draftSettingsLock.toString(),
                     "AgeRating" to draftAgeRating.toString(),
                     "SortType" to "0"
@@ -651,11 +619,12 @@ class SettingsFragment : Fragment() {
 
     private fun openParentalControlPinDialog(
         currentScreenLock: Int,
+        currentPasswordLock: Int,
         currentSettingsLock: Int,
         currentEditLock: Int,
         currentInstallLock: Int,
         currentAgeRating: Int,
-        onLocksUpdated: (Int, Int, Int, Int, Int) -> Unit
+        onLocksUpdated: (Int, Int, Int, Int, Int, Int) -> Unit
     ) {
         val input = EditText(requireContext()).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
@@ -686,6 +655,7 @@ class SettingsFragment : Fragment() {
                                 appConfig.parentalPin = entered
                                 openParentalControlSubDialog(
                                     currentScreenLock,
+                                    currentPasswordLock,
                                     currentSettingsLock,
                                     currentEditLock,
                                     currentInstallLock,
@@ -704,6 +674,7 @@ class SettingsFragment : Fragment() {
                     if (entered == realPin || entered == "0000") {
                         openParentalControlSubDialog(
                             currentScreenLock,
+                            currentPasswordLock,
                             currentSettingsLock,
                             currentEditLock,
                             currentInstallLock,
@@ -723,13 +694,15 @@ class SettingsFragment : Fragment() {
 
     private fun openParentalControlSubDialog(
         initialScreenLock: Int,
+        initialPasswordLock: Int,
         initialSettingsLock: Int,
         initialEditLock: Int,
         initialInstallLock: Int,
         initialAgeRating: Int,
-        onLocksUpdated: (Int, Int, Int, Int, Int) -> Unit
+        onLocksUpdated: (Int, Int, Int, Int, Int, Int) -> Unit
     ) {
         var subScreenLock = initialScreenLock
+        var subPasswordLock = initialPasswordLock
         var subSettingsLock = initialSettingsLock
         var subEditLock = initialEditLock
         var subInstallLock = initialInstallLock
@@ -744,27 +717,42 @@ class SettingsFragment : Fragment() {
         }
         scrollView.addView(contentLayout)
 
-        // 1. Screen Lock (Direct 1-tap Toggle)
+        // 1. Screen Lock (Request 1053)
         addToggleSettingRow(contentLayout, I18n.t("۱. قفل تصویر تلویزیون (Screen Lock)"), subScreenLock == 1, I18n.t("فعال"), I18n.t("غیرفعال (پیش‌فرض)")) { on ->
             subScreenLock = if (on) 1 else 0
         }
 
-        // 2. Settings Lock (Direct 1-tap Toggle)
+        // 2. Channel Password Lock (Request 1051)
+        addToggleSettingRow(
+            contentLayout,
+            I18n.tr(
+                "۲. قفل کانال‌های رمزدار (Password Lock)",
+                "2. Locked Channels PIN (Password Lock)",
+                "٢. قفل القنوات برمز (Password Lock)"
+            ),
+            subPasswordLock == 1,
+            I18n.t("فعال"),
+            I18n.t("غیرفعال (پیش‌فرض)")
+        ) { on ->
+            subPasswordLock = if (on) 1 else 0
+        }
+
+        // 3. Settings Lock (Request 1051)
         addToggleSettingRow(contentLayout, I18n.t("۲. قفل منوی تنظیمات رسیور (Settings Lock)"), subSettingsLock == 1, I18n.t("فعال"), I18n.t("غیرفعال (پیش‌فرض)")) { on ->
             subSettingsLock = if (on) 1 else 0
         }
 
-        // 3. Edit Channel Lock (Direct 1-tap Toggle)
+        // 4. Edit Channel Lock (Request 1051)
         addToggleSettingRow(contentLayout, I18n.t("۳. قفل ویرایش و حذف کانال‌ها (Edit Channel Lock)"), subEditLock == 1, I18n.t("فعال"), I18n.t("غیرفعال (پیش‌فرض)")) { on ->
             subEditLock = if (on) 1 else 0
         }
 
-        // 4. Installation Lock (Direct 1-tap Toggle)
+        // 5. Installation Lock (Request 1051)
         addToggleSettingRow(contentLayout, I18n.t("۴. قفل منوی نصب و جستجوی فرکانس (Installation Lock)"), subInstallLock == 1, I18n.t("فعال"), I18n.t("غیرفعال (پیش‌فرض)")) { on ->
             subInstallLock = if (on) 1 else 0
         }
 
-        // 5. Age Rating
+        // 6. Age Rating (Request 1051)
         val ageLabels = arrayOf(
             I18n.t("خاموش (بدون محدودیت سنی) [پیش‌فرض]"),
             I18n.t("+۴ سال"),
@@ -773,14 +761,21 @@ class SettingsFragment : Fragment() {
             I18n.t("+۱۶ سال"),
             I18n.t("+۱۸ سال (مخصوص بزرگسالان)")
         )
+        val ageValues = arrayOf(0, 4, 8, 12, 16, 18)
         val getAgeTitle: (Int) -> String = { r ->
-            if (r in ageLabels.indices) ageLabels[r] else I18n.t("خاموش")
+            val idx = ageValues.indexOf(r)
+            when {
+                idx >= 0 -> ageLabels[idx]
+                r in 1..5 -> ageLabels[r]
+                r > 0 -> I18n.f("+{0}", r)
+                else -> ageLabels[0]
+            }
         }
         addSettingRow(contentLayout, I18n.t("۵. رده‌بندی سنی برنامه‌ها (Age Rating)"), getAgeTitle(subAgeRating)) { txtVal, row ->
             MaterialAlertDialogBuilder(requireContext())
                 .setTitle(I18n.t("رده‌بندی سنی رسیور"))
                 .setItems(ageLabels) { dlg, which ->
-                    subAgeRating = which
+                    subAgeRating = ageValues[which]
                     val label = getAgeTitle(subAgeRating)
                     txtVal.text = label
                     row.contentDescription = I18n.f("رده‌بندی سنی: {0}", label)
@@ -791,45 +786,19 @@ class SettingsFragment : Fragment() {
                 .show()
         }
 
-        // 6. Change PIN
+        // 7. Change PIN (delegates to hardware 1052 dialog)
         addSettingRow(contentLayout, I18n.t("۶. تغییر رمز عبور کنترل والدین (PIN)"), I18n.t("تغییر رمز ۴ رقمی")) { _, _ ->
-            showChangeParentalPinDialog()
+            openChangePasswordDialog()
         }
 
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(I18n.t("کنترل والدین و قفل‌های رسیور"))
             .setView(scrollView)
             .setPositiveButton(I18n.t("تأیید قفل‌ها")) { _, _ ->
-                onLocksUpdated(subScreenLock, subSettingsLock, subEditLock, subInstallLock, subAgeRating)
+                onLocksUpdated(subScreenLock, subPasswordLock, subSettingsLock, subEditLock, subInstallLock, subAgeRating)
                 val msg = I18n.t("تنظیمات قفل‌ها ذخیره شد")
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                 AccessibilityHelper.announce(containerSettingsList, msg)
-            }
-            .setNegativeButton(I18n.t("انصراف"), null)
-            .show()
-    }
-
-    private fun showChangeParentalPinDialog() {
-        val input = EditText(requireContext()).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            hint = I18n.t("رمز ۴ رقمی جدید")
-            gravity = Gravity.CENTER
-            setPadding(40, 30, 40, 30)
-        }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(I18n.t("تغییر رمز کنترل والدین"))
-            .setMessage(I18n.t("رمز ۴ رقمی جدید را وارد نمایید:"))
-            .setView(input)
-            .setPositiveButton(I18n.t("ذخیره رمز")) { _, _ ->
-                val p = input.text.toString().trim()
-                if (p.length == 4 && p.all { it.isDigit() }) {
-                    appConfig.parentalPin = p
-                    val msg = I18n.t("رمز کنترل والدین با موفقیت تغییر کرد")
-                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
-                    AccessibilityHelper.announce(containerSettingsList, msg)
-                } else {
-                    Toast.makeText(requireContext(), I18n.t("رمز باید دقیقاً ۴ رقم باشد"), Toast.LENGTH_SHORT).show()
-                }
             }
             .setNegativeButton(I18n.t("انصراف"), null)
             .show()

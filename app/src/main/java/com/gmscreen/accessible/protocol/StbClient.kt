@@ -659,14 +659,16 @@ class StbClient {
         res != null
     }
 
-    suspend fun saveParentalLocks(locks: Map<String, Any>): Boolean = withContext(Dispatchers.IO) {
-        val pwLock = parseIntFlag(locks["PasswordLock"] ?: locks["ScreenLock"])
-        val svcLock = parseIntFlag(locks["ServiceLock"] ?: locks["ScreenLock"])
-        val instLock = parseIntFlag(locks["InstallLock"] ?: locks["InstallationLock"])
-        val editLock = parseIntFlag(locks["EditLock"] ?: locks["EditChannelLock"])
-        val setLock = parseIntFlag(locks["SettingsLock"])
-        val netLock = parseIntFlag(locks["NetworkLock"])
-        val ageRating = locks["AgeRating"]?.toString()?.toIntOrNull() ?: 0
+    suspend fun saveParentalLocks(locks: Map<String, Any>, curLive: Map<String, Any>? = null): Boolean = withContext(Dispatchers.IO) {
+        val pwLock = parseIntFlag(locks["PasswordLock"] ?: curLive?.get("PasswordLock") ?: 0)
+        val svcLock = parseIntFlag(locks["ServiceLock"] ?: curLive?.get("ServiceLock") ?: 0)
+        val instLock = parseIntFlag(locks["InstallLock"] ?: locks["InstallationLock"] ?: curLive?.get("InstallationLock") ?: 0)
+        val editLock = parseIntFlag(locks["EditLock"] ?: locks["EditChannelLock"] ?: curLive?.get("EditChannelLock") ?: 0)
+        val setLock = parseIntFlag(locks["SettingsLock"] ?: curLive?.get("SettingsLock") ?: 0)
+        val netLock = parseIntFlag(locks["NetworkLock"] ?: curLive?.get("NetworkLock") ?: 0)
+        val ageRating = locks["AgeRating"]?.toString()?.toIntOrNull()
+            ?: curLive?.get("AgeRating")?.toString()?.toIntOrNull()
+            ?: 0
 
         val payload = mapOf(
             "array" to listOf(
@@ -686,20 +688,42 @@ class StbClient {
     }
 
     suspend fun togglePowerMode(): Int? = withContext(Dispatchers.IO) {
-        val beforePm = sendCmd(13, timeoutMs = 2500)?.firstOrNull()?.get("PowerMode")?.toString()?.toIntOrNull()
+        val beforePm = sendCmd(13, timeoutMs = 2000)?.firstOrNull()?.get("PowerMode")?.toString()?.toIntOrNull()
         // Official GM Screen (GsParentControlActivity.b0 & GsChannelListFragment$a) uses Request 1041 for Standby/PowerMode
-        var res = sendCmd(1041, expectReply = true, timeoutMs = 3000)
+        var res = sendCmd(1041, expectReply = true, timeoutMs = 2500)
         if (res == null) {
             sendCmd(1041, expectReply = false, timeoutMs = 1500)
         }
-        kotlinx.coroutines.delay(900)
-        val res13 = sendCmd(13, timeoutMs = 3000)
+        kotlinx.coroutines.delay(if (beforePm == 0 || beforePm == null) 1400L else 900L)
+        val res13 = sendCmd(13, timeoutMs = 2500)
         val pm = res13?.firstOrNull()?.get("PowerMode")?.toString()?.toIntOrNull()
-        if (pm != null && beforePm != null && pm == beforePm) {
-            AppLogger.w("StbClient", "togglePowerMode (1041): PowerMode remained $pm (receiver stayed awake)")
-            return@withContext null
+        if (pm != null) {
+            if (beforePm != null && pm == beforePm) {
+                AppLogger.w("StbClient", "togglePowerMode (1041): PowerMode remained $pm")
+                return@withContext null
+            }
+            return@withContext pm
         }
-        pm ?: if (res != null || res13 != null) 1 else null
+        // When entering Standby (1 -> 0), ALi firmware may stop answering Request 13 over TCP
+        if (beforePm == 1 && !isStbPowerOn()) {
+            return@withContext 0
+        }
+        if (res != null) (if (beforePm == 1) 0 else 1) else null
+    }
+
+    suspend fun toggleScreenLock(): Int? = withContext(Dispatchers.IO) {
+        val beforeSl = sendCmd(13, timeoutMs = 2000)?.firstOrNull()?.get("ScreenLock")?.toString()?.toIntOrNull()
+        val res = sendCmd(1053, expectReply = true, timeoutMs = 2500)
+        kotlinx.coroutines.delay(500)
+        val afterSl = sendCmd(13, timeoutMs = 2000)?.firstOrNull()?.get("ScreenLock")?.toString()?.toIntOrNull()
+        if (afterSl != null) {
+            if (beforeSl != null && afterSl == beforeSl) {
+                AppLogger.w("StbClient", "toggleScreenLock (1053): ScreenLock remained $afterSl")
+                return@withContext afterSl
+            }
+            return@withContext afterSl
+        }
+        if (res != null && beforeSl != null) (if (beforeSl == 1) 0 else 1) else null
     }
 
     suspend fun verifyStbPassword(password: String): Boolean? = withContext(Dispatchers.IO) {
@@ -724,31 +748,59 @@ class StbClient {
         if (!isConnected) return@withContext false
         lastUserCmdTime = System.currentTimeMillis()
 
-        val curLive = getControlSettings(timeoutMs = 2500)
+        var curLive = getControlSettings(timeoutMs = 2500)
+        val desiredPm = settings["PowerMode"]?.toString()?.toIntOrNull()
+        val initialPm = curLive?.get("PowerMode")?.toString()?.toIntOrNull()
 
-        val sleepSw = settings["SleepSwitch"]?.toString()?.toIntOrNull() ?: 0
+        // If waking from Standby (0 -> 1), send 1041 first so the STB becomes responsive for 1050/1051/1053
+        if (desiredPm == 1 && (curLive == null || initialPm == 0)) {
+            val wokenPm = togglePowerMode()
+            if (wokenPm == null) {
+                AppLogger.w("StbClient", "saveStbSettings: Request 1041 (wake PowerMode) failed")
+                return@withContext false
+            }
+            curLive = getControlSettings(timeoutMs = 2500) ?: curLive
+        }
+
+        val sleepSw = parseIntFlag(settings["SleepSwitch"])
         val sleepTm = settings["SleepTime"]?.toString()?.toIntOrNull() ?: 0
-        if (!setSleepTimer(sleepSw, sleepTm)) {
+        val sleepChanged = curLive == null ||
+            parseIntFlag(curLive["SleepSwitch"]) != sleepSw ||
+            (curLive["SleepTime"]?.toString()?.toIntOrNull() ?: 0) != sleepTm
+        if (sleepChanged && !setSleepTimer(sleepSw, sleepTm)) {
             AppLogger.w("StbClient", "saveStbSettings: Request 1050 (Sleep Timer) failed")
             return@withContext false
         }
 
-        if (!saveParentalLocks(settings)) {
+        val locksChanged = curLive == null ||
+            parseIntFlag(settings["PasswordLock"]) != parseIntFlag(curLive["PasswordLock"]) ||
+            parseIntFlag(settings["ServiceLock"] ?: curLive["ServiceLock"]) != parseIntFlag(curLive["ServiceLock"]) ||
+            parseIntFlag(settings["InstallLock"] ?: settings["InstallationLock"]) != parseIntFlag(curLive["InstallationLock"]) ||
+            parseIntFlag(settings["EditLock"] ?: settings["EditChannelLock"]) != parseIntFlag(curLive["EditChannelLock"]) ||
+            parseIntFlag(settings["SettingsLock"]) != parseIntFlag(curLive["SettingsLock"]) ||
+            parseIntFlag(settings["NetworkLock"] ?: curLive["NetworkLock"]) != parseIntFlag(curLive["NetworkLock"]) ||
+            (settings["AgeRating"]?.toString()?.toIntOrNull() ?: 0) != (curLive["AgeRating"]?.toString()?.toIntOrNull() ?: 0)
+        if (locksChanged && !saveParentalLocks(settings, curLive)) {
             AppLogger.w("StbClient", "saveStbSettings: Request 1051 (Parental Locks) failed")
             return@withContext false
         }
 
-        val desiredPm = settings["PowerMode"]?.toString()?.toIntOrNull()
-        val currentPm = curLive?.get("PowerMode")?.toString()?.toIntOrNull()
-        if (desiredPm != null && currentPm != null && desiredPm != currentPm) {
+        val desiredSl = settings["ScreenLock"]?.toString()?.toIntOrNull()
+        val currentSl = curLive?.get("ScreenLock")?.toString()?.toIntOrNull()
+        if (desiredSl != null && currentSl != null && desiredSl != currentSl) {
+            toggleScreenLock()
+        }
+
+        val currentPmAfter = curLive?.get("PowerMode")?.toString()?.toIntOrNull()
+        if (desiredPm == 0 && (currentPmAfter == null || currentPmAfter != 0)) {
             val newPm = togglePowerMode()
             if (newPm == null) {
-                AppLogger.w("StbClient", "saveStbSettings: Request 1053 (PowerMode toggle) failed")
+                AppLogger.w("StbClient", "saveStbSettings: Request 1041 (enter Standby) failed")
                 return@withContext false
             }
         }
 
-        AppLogger.i("StbClient", "saveStbSettings: 1050/1051/1053 applied successfully")
+        AppLogger.i("StbClient", "saveStbSettings: 1050/1051/1053/1041 applied successfully")
         true
     }
 

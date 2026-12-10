@@ -67,6 +67,8 @@ class MainActivity : AppCompatActivity() {
         super.attachBaseContext(I18n.wrapContext(newBase))
     }
 
+    private var autoRotateObserver: android.database.ContentObserver? = null
+
     private fun applyRotationPolicy() {
         val sysAutoRotate = try {
             Settings.System.getInt(contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
@@ -74,7 +76,7 @@ class MainActivity : AppCompatActivity() {
             false
         }
         val targetOrientation = if (sysAutoRotate) {
-            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         } else {
             android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
@@ -87,6 +89,19 @@ class MainActivity : AppCompatActivity() {
         ThemeHelper.applyNightMode()
         super.onCreate(savedInstanceState)
         applyRotationPolicy()
+        try {
+            val obs = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    applyRotationPolicy()
+                }
+            }
+            contentResolver.registerContentObserver(
+                Settings.System.getUriFor(Settings.System.ACCELEROMETER_ROTATION),
+                false,
+                obs
+            )
+            autoRotateObserver = obs
+        } catch (_: Exception) {}
         activeInstance = this
         I18n.applyAppLocales()
         I18n.applyDirection(this)
@@ -243,6 +258,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        autoRotateObserver?.let {
+            try { contentResolver.unregisterContentObserver(it) } catch (_: Exception) {}
+        }
+        autoRotateObserver = null
         pulseAnimator?.cancel()
         super.onDestroy()
         if (activeInstance == this) {
