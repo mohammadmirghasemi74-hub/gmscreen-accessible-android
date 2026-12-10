@@ -65,7 +65,11 @@ class SettingsFragment : Fragment() {
 
         val categories = listOf(
             Pair(
-                I18n.t("۱. مشخصات و وضعیت سخت‌افزاری رسیور (STB Information)"),
+                I18n.tr(
+                    "۱. مشخصات سخت‌افزاری رسیور \u2066(STB Info)\u2069",
+                    "1. STB Hardware Specs & Live Status",
+                    "1. مواصفات وحالة عتاد الرسيفر"
+                ),
                 ::openStbInfoDialog
             ),
             Pair(
@@ -86,7 +90,7 @@ class SettingsFragment : Fragment() {
             ),
             Pair(
                 I18n.tr(
-                    "۴. تغییر رمز عبور رسیور (Parental PIN)",
+                    "۴. تغییر رمز عبور رسیور \u2066(Parental PIN)\u2069",
                     "4. Change Receiver Parental PIN",
                     "4. تغيير رمز القفل الأبوي للرسيفر"
                 ),
@@ -94,7 +98,7 @@ class SettingsFragment : Fragment() {
             ),
             Pair(
                 I18n.tr(
-                    "۵. تنظیمات جامع ضبط و ذخیره‌سازی در گوشی (Recordings)",
+                    "۵. تنظیمات جامع ضبط و ذخیره‌سازی در گوشی \u2066(Recordings)\u2069",
                     "5. Phone Recording & Storage Settings",
                     "5. إعدادات التسجيل والتخزين على الهاتف"
                 ),
@@ -102,7 +106,7 @@ class SettingsFragment : Fragment() {
             ),
             Pair(
                 I18n.tr(
-                    "۶. تنظیمات راهنمای برنامه‌ها و اعلام خودکار (EPG & Announcements)",
+                    "۶. راهنمای برنامه‌ها و اعلام خودکار \u2066(EPG)\u2069",
                     "6. EPG Guide & Auto-Announcement Settings",
                     "6. إعدادات دليل البرامج والإعلان التلقائي"
                 ),
@@ -110,7 +114,7 @@ class SettingsFragment : Fragment() {
             ),
             Pair(
                 I18n.tr(
-                    "۷. تنظیمات کنترل صوتی (Voice Assistant)",
+                    "۷. تنظیمات کنترل صوتی \u2066(Voice Assistant)\u2069",
                     "7. Voice Assistant Settings",
                     "7. إعدادات المساعد الصوتي"
                 ),
@@ -118,7 +122,7 @@ class SettingsFragment : Fragment() {
             ),
             Pair(
                 I18n.tr(
-                    "۸. تنظیمات پنل دسترسی سریع رسیور (Quick Access)",
+                    "۸. پنل دسترسی سریع رسیور \u2066(Quick Access)\u2069",
                     "8. Quick Access Panel Settings",
                     "8. إعدادات لوحة الوصول السريع"
                 ),
@@ -126,7 +130,7 @@ class SettingsFragment : Fragment() {
             ),
             Pair(
                 I18n.tr(
-                    "۹. تنظیمات دسترس‌پذیری، ویبره و خروجی صدا (Accessibility)",
+                    "۹. تنظیمات دسترس‌پذیری، ویبره و خروجی صدا \u2066(Accessibility)\u2069",
                     "9. Accessibility, Haptics & Audio Settings",
                     "9. إعدادات إمكانية الوصول والاهتزاز والصوت"
                 ),
@@ -134,7 +138,7 @@ class SettingsFragment : Fragment() {
             ),
             Pair(
                 I18n.tr(
-                    "۱۰. تنظیمات اعلان‌ها و هشدارها (Notifications)",
+                    "۱۰. تنظیمات اعلان‌ها و هشدارها \u2066(Notifications)\u2069",
                     "10. Notifications & Alerts Settings",
                     "10. إعدادات الإشعارات والتنبيهات"
                 ),
