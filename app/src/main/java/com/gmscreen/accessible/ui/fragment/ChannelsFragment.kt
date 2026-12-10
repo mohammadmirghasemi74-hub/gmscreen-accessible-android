@@ -1459,40 +1459,52 @@ class ChannelsFragment : Fragment() {
                         }
 
                         override fun onResults(candidates: List<String>) {
+                            if (!isAdded) return
                             btnBottomMic.text = I18n.t("🎙 دستیار صوتی")
                             btnBottomMic.contentDescription = I18n.t("دستیار صوتی: برای شنیدن و گفتن دستور صوتی ضربه بزنید")
 
-                            val channels = repository.channels.value
-
-                            // 1. Try matching RCU actions
-                            for (text in candidates) {
-                                val rcuAction = com.gmscreen.accessible.voice.ChannelMatcher.matchVoiceAction(text)
-                                if (rcuAction != null) {
-                                    handleChannelVoiceAction(rcuAction, text)
-                                    return
+                            val channelsSnapshot = repository.channels.value.toList()
+                            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Default) {
+                                var matchedRcu: Pair<String, String>? = null
+                                for (text in candidates) {
+                                    val rcuAction = com.gmscreen.accessible.voice.ChannelMatcher.matchVoiceAction(text)
+                                    if (rcuAction != null) {
+                                        matchedRcu = Pair(rcuAction, text)
+                                        break
+                                    }
                                 }
-                            }
-
-                            // 2. Try matching Channels
-                            val matchResult = com.gmscreen.accessible.voice.ChannelMatcher.findBestMatchAcrossCandidates(candidates, channels)
-                            if (matchResult != null) {
-                                val (matchedChannel, text) = matchResult
-                                val msg = I18n.f("شبکه {0} پیدا شد. در حال تعویض کانال...", matchedChannel.serviceName)
-                                AccessibilityHelper.announce(btnBottomMic, msg)
-                                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
-                                if (appConfig.hapticFeedbackEnabled) {
-                                    AccessibilityHelper.vibrateSuccess(requireContext())
+                                val matchResult = if (matchedRcu == null) {
+                                    com.gmscreen.accessible.voice.ChannelMatcher.findBestMatchAcrossCandidates(candidates, channelsSnapshot)
+                                } else {
+                                    null
                                 }
-                                tuneChannelOnTv(matchedChannel)
-                                return
-                            }
 
-                            val heard = candidates.firstOrNull() ?: ""
-                            val notFound = if (heard.isNotBlank()) I18n.f("کانال یا دستوری برای «{0}» پیدا نشد", heard) else I18n.t("دستوری تشخیص داده نشد")
-                            AccessibilityHelper.announce(btnBottomMic, notFound)
-                            Toast.makeText(requireContext(), notFound, Toast.LENGTH_SHORT).show()
-                            if (appConfig.hapticFeedbackEnabled) {
-                                AccessibilityHelper.vibrateError(requireContext())
+                                withContext(Dispatchers.Main) {
+                                    if (!isAdded) return@withContext
+                                    if (matchedRcu != null) {
+                                        handleChannelVoiceAction(matchedRcu.first, matchedRcu.second)
+                                        return@withContext
+                                    }
+                                    if (matchResult != null) {
+                                        val (matchedChannel, _) = matchResult
+                                        val msg = I18n.f("شبکه {0} پیدا شد. در حال تعویض کانال...", matchedChannel.serviceName)
+                                        AccessibilityHelper.announce(btnBottomMic, msg)
+                                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                                        if (appConfig.hapticFeedbackEnabled) {
+                                            AccessibilityHelper.vibrateSuccess(requireContext())
+                                        }
+                                        tuneChannelOnTv(matchedChannel)
+                                        return@withContext
+                                    }
+
+                                    val heard = candidates.firstOrNull() ?: ""
+                                    val notFound = if (heard.isNotBlank()) I18n.f("کانال یا دستوری برای «{0}» پیدا نشد", heard) else I18n.t("دستوری تشخیص داده نشد")
+                                    AccessibilityHelper.announce(btnBottomMic, notFound)
+                                    Toast.makeText(requireContext(), notFound, Toast.LENGTH_SHORT).show()
+                                    if (appConfig.hapticFeedbackEnabled) {
+                                        AccessibilityHelper.vibrateError(requireContext())
+                                    }
+                                }
                             }
                         }
 

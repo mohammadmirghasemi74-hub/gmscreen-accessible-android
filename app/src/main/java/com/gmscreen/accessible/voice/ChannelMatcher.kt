@@ -95,6 +95,99 @@ object ChannelMatcher {
         "ايران انترناشونال" to "iran international intl", "ايران" to "iran", "نشنال جئو" to "national geographic"
     ).sortedByDescending { it.first.length }
 
+    private val REGEX_DIACRITICS = Regex("[\\u064B-\\u065F\\u0670\\u200c\\u200e\\u200f]")
+    private val REGEX_WS = Regex("\\s+")
+    private val REGEX_NON_LATIN = Regex("[^a-z]")
+    private val REGEX_ARABIC_VOWELS = Regex("[اوي]")
+    private val REGEX_NON_ALNUM_WS = Regex("[^a-zA-Z0-9\\s]")
+    private val REGEX_DIGITS = Regex("\\b\\d+\\b")
+    private val REGEX_NUM_1_5 = Regex("\\b(\\d{1,5})\\b")
+    private val REGEX_PREFIX_EN = Regex("^(?:go\\s+to\\s+channel\\s+|go\\s+to\\s+|switch\\s+to\\s+channel\\s+|switch\\s+to\\s+|open\\s+channel\\s+|open\\s+|play\\s+channel\\s+|channel\\s+|chanell\\s+|ch\\s+)+")
+    private val REGEX_PREFIX_AR = Regex("^(?:افتح\\s+قناه\\s+|شغل\\s+قناه\\s+|انتقل\\s+الى\\s+قناه\\s+|قناه\\s+)+")
+    private val REGEX_PREFIX_FA = Regex("^(?:برو\\s*به\\s*|برو\\s*روی\\s*|بزن\\s*روی\\s*|بزن\\s*به\\s*|بزار\\s*روی\\s*|بگذار\\s*روی\\s*|بذار\\s*روی\\s*|لطفا\\s*|کانال\\s+|شبکه\\s+)+")
+    private val REGEX_SUFFIX_FA = Regex("\\s+(?:رو\\s*بیار|بیار|رو\\s*باز\\s*کن|باز\\s*کن|رو\\s*پخش\\s*کن|پخش\\s*کن|بزار|بذار)$")
+
+    private val WORDS_MAP_COMPILED: List<Pair<Regex, String>> by lazy {
+        WORDS_MAP.map { (srcWord, engVal) ->
+            val pat = Regex("(?:\\b|(?<=\\s)|(?<=^))" + Regex.escape(normalizeText(srcWord)) + "(?:\\b|(?=\\s)|(?=$))")
+            pat to " $engVal "
+        }
+    }
+
+    private data class CachedChannelMeta(
+        val nClean: String,
+        val nTokens: List<String>,
+        val nPhon: List<String>,
+        val nSkel: String,
+        val chDigits: Set<String>,
+        val chGemSubs: Set<String>,
+        val chPersianaSubs: Set<String>,
+        val chHasPlus: Boolean,
+        val chHasHd: Boolean,
+        val chHasSd: Boolean,
+        val chHasIranian: Boolean,
+        val hasDana: Boolean,
+        val hasMellig: Boolean,
+        val hasRadio: Boolean,
+        val hasIrib: Boolean,
+        val hasVarzeshOnly: Boolean,
+        val hasIfilm: Boolean,
+        val hasTwo: Boolean,
+        val hasDari: Boolean,
+        val hasIfilmOther: Boolean,
+        val hasIntl: Boolean,
+        val hasIran: Boolean,
+        val nonGenericTokens: List<String>
+    )
+
+    private val channelMetaCache = java.util.concurrent.ConcurrentHashMap<String, CachedChannelMeta>()
+
+    private fun getChannelMeta(sName: String): CachedChannelMeta {
+        channelMetaCache[sName]?.let { return it }
+        if (channelMetaCache.size > 8000) {
+            channelMetaCache.clear()
+        }
+        val nClean = cleanChannelText(sName)
+        val nTokens = nClean.split(" ").filter { it.isNotBlank() }
+        val nPhon = nTokens.map { doubleMetaphone(it) }
+        val nSkel = phoneticSkeleton(sName)
+        val chDigits = REGEX_DIGITS.findAll(nClean).map { it.value }.toSet()
+        val chGemSubs = nTokens.filter { it in GEM_SUBBRANDS }.toSet()
+        val chPersianaSubs = nTokens.filter { it in PERSIANA_SUBBRANDS }.toSet()
+        val chHasPlus = nTokens.contains("plus") || sName.contains("+")
+        val chHasHd = nTokens.contains("hd") || sName.contains("HD", ignoreCase = true)
+        val chHasSd = nTokens.contains("sd") || sName.contains("SD", ignoreCase = true)
+        val chHasIranian = nTokens.contains("iranian")
+        val nonGenericTokens = nTokens.filter { it !in listOf("hd", "sd", "tv", "fhd", "4k") }
+        val meta = CachedChannelMeta(
+            nClean = nClean,
+            nTokens = nTokens,
+            nPhon = nPhon,
+            nSkel = nSkel,
+            chDigits = chDigits,
+            chGemSubs = chGemSubs,
+            chPersianaSubs = chPersianaSubs,
+            chHasPlus = chHasPlus,
+            chHasHd = chHasHd,
+            chHasSd = chHasSd,
+            chHasIranian = chHasIranian,
+            hasDana = nTokens.contains("dana"),
+            hasMellig = nTokens.contains("mellig"),
+            hasRadio = nTokens.contains("radio"),
+            hasIrib = nTokens.contains("irib"),
+            hasVarzeshOnly = nClean.startsWith("varzesh") && nTokens.size <= 2,
+            hasIfilm = nTokens.contains("ifilm"),
+            hasTwo = nTokens.contains("2"),
+            hasDari = nTokens.contains("dari"),
+            hasIfilmOther = nTokens.any { it == "2" || it == "dari" },
+            hasIntl = nTokens.any { it == "intl" || it == "international" },
+            hasIran = nTokens.contains("iran"),
+            nonGenericTokens = nonGenericTokens
+        )
+        channelMetaCache[sName] = meta
+        return meta
+    }
+
     fun normalizeText(text: String): String {
         if (text.isBlank()) return ""
         val sb = StringBuilder(text.length)
@@ -110,8 +203,8 @@ object ChannelMatcher {
             .replace('آ', 'ا')
             .replace('ؤ', 'و')
             .replace('ئ', 'ی')
-            .replace(Regex("[\\u064B-\\u065F\\u0670\\u200c\\u200e\\u200f]"), " ")
-            .replace(Regex("\\s+"), " ")
+            .replace(REGEX_DIACRITICS, " ")
+            .replace(REGEX_WS, " ")
             .trim()
             .lowercase()
     }
@@ -122,7 +215,7 @@ object ChannelMatcher {
      * Pure-Kotlin Double Metaphone approximation for robust English/transliterated STT matching.
      */
     fun doubleMetaphone(word: String): String {
-        val w = word.lowercase().replace(Regex("[^a-z]"), "")
+        val w = word.lowercase().replace(REGEX_NON_LATIN, "")
         if (w.isEmpty()) return ""
         if (w.length <= 2) return w
         val clean = w
@@ -166,19 +259,18 @@ object ChannelMatcher {
             .replace('ت', 'ت').replace('ط', 'ت')
             .replace('ه', 'ه').replace('ح', 'ه')
             .replace('غ', 'ق').replace('ع', 'ا')
-            .replace(Regex("[اوي]"), "")
+            .replace(REGEX_ARABIC_VOWELS, "")
             .replace(" ", "")
     }
 
     fun cleanChannelText(text: String): String {
         if (text.isBlank()) return ""
         var t = normalizeText(text)
-        for ((srcWord, engVal) in WORDS_MAP) {
-            val pat = Regex("(?:\\b|(?<=\\s)|(?<=^))" + Regex.escape(normalizeText(srcWord)) + "(?:\\b|(?=\\s)|(?=$))")
-            t = t.replace(pat, " $engVal ")
+        for ((pat, engRepl) in WORDS_MAP_COMPILED) {
+            t = t.replace(pat, engRepl)
         }
-        t = t.replace(Regex("[^a-zA-Z0-9\\s]"), " ")
-        return t.replace(Regex("\\s+"), " ").trim().lowercase()
+        t = t.replace(REGEX_NON_ALNUM_WS, " ")
+        return t.replace(REGEX_WS, " ").trim().lowercase()
     }
 
     private fun levenshtein(s1: String, s2: String): Int {
@@ -312,7 +404,7 @@ object ChannelMatcher {
      */
     fun parseChannelNumber(query: String): Int? {
         val norm = normalizeText(query)
-        val digitMatch = Regex("\\b(\\d{1,5})\\b").find(norm)
+        val digitMatch = REGEX_NUM_1_5.find(norm)
         if (digitMatch != null) {
             return digitMatch.groupValues[1].toIntOrNull()
         }
@@ -352,10 +444,10 @@ object ChannelMatcher {
         if (aliasMatch != null) return Pair(aliasMatch, 99999)
 
         val qClean = normalizeText(query)
-            .replace(Regex("^(?:go\\s+to\\s+channel\\s+|go\\s+to\\s+|switch\\s+to\\s+channel\\s+|switch\\s+to\\s+|open\\s+channel\\s+|open\\s+|play\\s+channel\\s+|channel\\s+|chanell\\s+|ch\\s+)+"), "")
-            .replace(Regex("^(?:افتح\\s+قناه\\s+|شغل\\s+قناه\\s+|انتقل\\s+الى\\s+قناه\\s+|قناه\\s+)+"), "")
-            .replace(Regex("^(?:برو\\s*به\\s*|برو\\s*روی\\s*|بزن\\s*روی\\s*|بزن\\s*به\\s*|بزار\\s*روی\\s*|بگذار\\s*روی\\s*|بذار\\s*روی\\s*|لطفا\\s*|کانال\\s+|شبکه\\s+)+"), "")
-            .replace(Regex("\\s+(?:رو\\s*بیار|بیار|رو\\s*باز\\s*کن|باز\\s*کن|رو\\s*پخش\\s*کن|پخش\\s*کن|بزار|بذار)$"), "")
+            .replace(REGEX_PREFIX_EN, "")
+            .replace(REGEX_PREFIX_AR, "")
+            .replace(REGEX_PREFIX_FA, "")
+            .replace(REGEX_SUFFIX_FA, "")
             .trim()
 
         if (qClean.isBlank()) return Pair(null, -10000)
@@ -387,15 +479,16 @@ object ChannelMatcher {
         val hasDana = qTokens.contains("dana")
         val hasMellig = qTokens.contains("mellig")
         val hasIntl = qTokens.any { it in listOf("intl", "international") }
-        val queryDigits = Regex("\\b\\d+\\b").findAll(qTokenized).map { it.value }.toSet()
+        val queryDigits = REGEX_DIGITS.findAll(qTokenized).map { it.value }.toSet()
 
         var bestScore = -10000
         var bestCh: Channel? = null
 
         for ((idx, ch) in channels.withIndex()) {
             val sName = ch.serviceName
-            val nClean = cleanChannelText(sName)
-            val nTokens = nClean.split(" ").filter { it.isNotBlank() }
+            val meta = getChannelMeta(sName)
+            val nClean = meta.nClean
+            val nTokens = meta.nTokens
             if (nTokens.isEmpty() && qSkel.length < 3) continue
 
             var score = 0
@@ -416,7 +509,7 @@ object ChannelMatcher {
 
             if (matchedTokens == 0 && qPhonetic.isNotEmpty() && nTokens.isNotEmpty()) {
                 var phHits = 0
-                val nPhon = nTokens.map { doubleMetaphone(it) }
+                val nPhon = meta.nPhon
                 for (qp in qPhonetic) {
                     if (nPhon.any { it == qp || (qp.length >= 3 && it.contains(qp)) }) {
                         score += 140
@@ -427,7 +520,7 @@ object ChannelMatcher {
             }
 
             if (matchedTokens == 0 && qSkel.length >= 3) {
-                val nSkel = phoneticSkeleton(sName)
+                val nSkel = meta.nSkel
                 if (nSkel.isNotEmpty() && (nSkel == qSkel || nSkel.contains(qSkel) || qSkel.contains(nSkel))) {
                     score += 360
                     matchedTokens = 1
@@ -448,7 +541,7 @@ object ChannelMatcher {
             if (nClean == qTokenized) score += 5000
             if (sName.equals(qClean, ignoreCase = true)) score += 5000
 
-            val chDigits = Regex("\\b\\d+\\b").findAll(nClean).map { it.value }.toSet()
+            val chDigits = meta.chDigits
             if (queryDigits.isNotEmpty()) {
                 if (chDigits.containsAll(queryDigits)) score += 3500
                 else if (chDigits.isNotEmpty()) score -= 4000
@@ -457,7 +550,7 @@ object ChannelMatcher {
                 score -= 400
             }
 
-            val chGemSubs = nTokens.filter { it in GEM_SUBBRANDS }.toSet()
+            val chGemSubs = meta.chGemSubs
             if (queryGemSubs.isNotEmpty()) {
                 if (queryGemSubs.intersect(chGemSubs).isNotEmpty()) score += 3500
                 else if (nTokens.contains("gem")) score -= 4000
@@ -466,7 +559,7 @@ object ChannelMatcher {
                 else if (nTokens.contains("tv")) score += 2500
             }
 
-            val chPersianaSubs = nTokens.filter { it in PERSIANA_SUBBRANDS }.toSet()
+            val chPersianaSubs = meta.chPersianaSubs
             if (queryPersianaSubs.isNotEmpty()) {
                 if (queryPersianaSubs.intersect(chPersianaSubs).isNotEmpty()) score += 3500
                 else if (nTokens.contains("persiana")) score -= 4000
@@ -474,7 +567,7 @@ object ChannelMatcher {
                 score -= 2000
             }
 
-            val chHasPlus = nTokens.contains("plus") || sName.contains("+")
+            val chHasPlus = meta.chHasPlus
             if (hasPlus) {
                 if (chHasPlus) score += 2000 else score -= 1500
             } else if (chHasPlus) {
@@ -482,46 +575,42 @@ object ChannelMatcher {
             }
 
             if (hasDana) {
-                if (nTokens.contains("dana")) score += 2000 else score -= 3000
-            } else if (nTokens.contains("dana")) score -= 1000
+                if (meta.hasDana) score += 2000 else score -= 3000
+            } else if (meta.hasDana) score -= 1000
 
             if (hasMellig) {
-                if (nTokens.contains("mellig")) score += 2000 else score -= 3000
+                if (meta.hasMellig) score += 2000 else score -= 3000
             }
 
             if (hasVarzesh) {
                 if (hasRadio) {
-                    if (nTokens.contains("radio")) score += 3000 else score -= 3000
+                    if (meta.hasRadio) score += 3000 else score -= 3000
                 } else {
-                    if (nTokens.contains("radio")) score -= 3000
-                    if (nTokens.contains("irib") || (nClean.startsWith("varzesh") && nTokens.size <= 2)) score += 1500
+                    if (meta.hasRadio) score -= 3000
+                    if (meta.hasIrib || meta.hasVarzeshOnly) score += 1500
                 }
             }
 
             if (hasIfilm) {
-                if (!nTokens.contains("ifilm")) score -= 5000
-                else if (hasTwo) { if (nTokens.contains("2")) score += 3000 else score -= 3000 }
-                else if (hasDari) { if (nTokens.contains("dari")) score += 3000 else score -= 3000 }
-                else if (nTokens.any { it in listOf("2", "dari") }) score -= 2500
+                if (!meta.hasIfilm) score -= 5000
+                else if (hasTwo) { if (meta.hasTwo) score += 3000 else score -= 3000 }
+                else if (hasDari) { if (meta.hasDari) score += 3000 else score -= 3000 }
+                else if (meta.hasIfilmOther) score -= 2500
                 else score += 2000
             }
 
             if (hasIntl) {
-                if (nTokens.any { it in listOf("intl", "international") }) score += 1500
-                if (nTokens.contains("iran")) score += 500
+                if (meta.hasIntl) score += 1500
+                if (meta.hasIran) score += 500
             }
 
-            val chHasHd = nTokens.contains("hd") || sName.contains("HD", ignoreCase = true)
-            val chHasSd = nTokens.contains("sd") || sName.contains("SD", ignoreCase = true)
-            if (hasHd) { if (chHasHd) score += 3500 else score -= 2500 }
-            else if (hasSd) { if (chHasSd) score += 3500 else score -= 2500 }
+            if (hasHd) { if (meta.chHasHd) score += 3500 else score -= 2500 }
+            else if (hasSd) { if (meta.chHasSd) score += 3500 else score -= 2500 }
 
-            val chHasIranian = nTokens.contains("iranian")
-            if (hasIranian) { if (chHasIranian) score += 3500 else score -= 3000 }
-            else if (chHasIranian) score -= 3000
+            if (hasIranian) { if (meta.chHasIranian) score += 3500 else score -= 3000 }
+            else if (meta.chHasIranian) score -= 3000
 
-            val nonGenericTokens = nTokens.filter { it !in listOf("hd", "sd", "tv", "fhd", "4k") }
-            val unmatchedDistinctive = nonGenericTokens.filter { nt ->
+            val unmatchedDistinctive = meta.nonGenericTokens.filter { nt ->
                 !qTokens.contains(nt) && !qTokens.any { qt -> nt.contains(qt) || qt.contains(nt) }
             }
             if (unmatchedDistinctive.isNotEmpty()) {

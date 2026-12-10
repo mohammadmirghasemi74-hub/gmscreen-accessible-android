@@ -232,11 +232,20 @@ object VoiceCustomizationManager {
         }
 
     private var activeLangLoaded: String? = null
-    private var customActionsMap = mutableMapOf<String, List<String>>()
-    private var customChannelAliasesMap = mutableMapOf<String, MutableList<String>>()
-    private var disabledActionsSet = mutableSetOf<String>()
-    private var syncedChannelIds = mutableSetOf<String>()
-    private var manuallySyncedIds = mutableSetOf<String>()
+    private val customActionsMap = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
+    private val customChannelAliasesMap = java.util.concurrent.ConcurrentHashMap<String, MutableList<String>>()
+    private val disabledActionsSet = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val syncedChannelIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val manuallySyncedIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val normalizedTextCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    private fun cachedNormalize(text: String): String {
+        normalizedTextCache[text]?.let { return it }
+        if (normalizedTextCache.size > 15000) normalizedTextCache.clear()
+        val norm = ChannelMatcher.normalizeText(text)
+        normalizedTextCache[text] = norm
+        return norm
+    }
 
     fun init(context: Context) {
         val cur = langSuffix()
@@ -245,6 +254,7 @@ object VoiceCustomizationManager {
         }
     }
 
+    @Synchronized
     fun reloadForLanguage(context: Context) {
         val cur = langSuffix()
         customActionsMap.clear()
@@ -384,7 +394,7 @@ object VoiceCustomizationManager {
                 val map: Map<String, List<String>>? = Gson().fromJson(json, type)
                 if (map != null) {
                     for ((k, v) in map) {
-                        customChannelAliasesMap[k] = v.toMutableList()
+                        customChannelAliasesMap[k] = java.util.Collections.synchronizedList(v.toMutableList())
                     }
                 }
             }
@@ -397,7 +407,10 @@ object VoiceCustomizationManager {
         try {
             val lang = activeLangLoaded ?: langSuffix()
             val file = File(context.filesDir, fileAliases(lang))
-            file.writeText(Gson().toJson(customChannelAliasesMap))
+            val snapshot = customChannelAliasesMap.entries.associate { (k, v) ->
+                k to synchronized(v) { v.toList() }
+            }
+            file.writeText(Gson().toJson(snapshot))
         } catch (e: Exception) {
             AppLogger.e(TAG, "Error saving custom channel aliases: ${e.message}")
         }
@@ -452,11 +465,15 @@ object VoiceCustomizationManager {
 
     fun addChannelAlias(context: Context, serviceId: String, alias: String) {
         ensureLoaded(context)
-        val list = customChannelAliasesMap.getOrPut(serviceId) { mutableListOf() }
+        val list = customChannelAliasesMap.getOrPut(serviceId) {
+            java.util.Collections.synchronizedList(mutableListOf())
+        }
         val clean = alias.trim()
-        if (clean.isNotBlank() && !list.contains(clean)) {
-            list.add(clean)
-            saveChannelAliases(context)
+        synchronized(list) {
+            if (clean.isNotBlank() && !list.contains(clean)) {
+                list.add(clean)
+                saveChannelAliases(context)
+            }
         }
     }
 
@@ -508,17 +525,21 @@ object VoiceCustomizationManager {
 
         for (ch in limited) {
             currentIds.add(ch.serviceId)
-            if (!syncedChannelIds.contains(ch.serviceId)) {
-                syncedChannelIds.add(ch.serviceId)
-                val list = customChannelAliasesMap.getOrPut(ch.serviceId) { mutableListOf() }
-                val generated = generateDefaultAliases(ch, lang)
-                for (a in generated) {
-                    if (!list.contains(a)) list.add(a)
+            val list = customChannelAliasesMap.getOrPut(ch.serviceId) {
+                java.util.Collections.synchronizedList(mutableListOf())
+            }
+            synchronized(list) {
+                if (!syncedChannelIds.contains(ch.serviceId)) {
+                    syncedChannelIds.add(ch.serviceId)
+                    val generated = generateDefaultAliases(ch, lang)
+                    for (a in generated) {
+                        if (!list.contains(a)) list.add(a)
+                    }
+                    changed = true
+                } else {
+                    updateChannelNumberAliases(ch, lang)
+                    changed = true
                 }
-                changed = true
-            } else {
-                updateChannelNumberAliases(ch, lang)
-                changed = true
             }
         }
 
@@ -662,7 +683,7 @@ object VoiceCustomizationManager {
             if (!isActionEnabled(action.id)) continue
             val phrases = getEffectivePhrases(action.id)
             for (p in phrases) {
-                val pNorm = ChannelMatcher.normalizeText(p)
+                val pNorm = cachedNormalize(p)
                 if (pNorm.isNotBlank()) {
                     if (norm == pNorm || norm.contains(pNorm)) return action.id
                     if (norm.length >= 4 && pNorm.contains(norm) && norm.length >= (pNorm.length * 0.78).toInt()) {
@@ -684,8 +705,9 @@ object VoiceCustomizationManager {
 
         for ((serviceId, aliases) in customChannelAliasesMap) {
             val found = bySid[serviceId] ?: continue
-            for (alias in aliases) {
-                val aNorm = ChannelMatcher.normalizeText(alias)
+            val snapshot = synchronized(aliases) { aliases.toList() }
+            for (alias in snapshot) {
+                val aNorm = cachedNormalize(alias)
                 if (aNorm.isBlank()) continue
                 if (norm == aNorm || (norm.length >= 4 && (norm.contains(aNorm) || (aNorm.contains(norm) && norm.length >= (aNorm.length * 0.80).toInt())))) {
                     return found

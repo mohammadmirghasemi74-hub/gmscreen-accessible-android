@@ -188,60 +188,73 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
         btnMic.contentDescription = getString(R.string.voice_btn_tap_to_speak)
         txtVoiceStatus.text = I18n.t("صدا دریافت شد، در حال پردازش…")
 
-        val channels = repository.channels.value
-
-        // 1. Try matching RCU actions across all candidates
-        for (text in candidates) {
-            val rcuAction = ChannelMatcher.matchVoiceAction(text)
-            if (rcuAction != null) {
-                txtRecognizedQuery.visibility = View.VISIBLE
-                txtRecognizedQuery.text = I18n.f("عبارت شنیده شده: «{0}»", text)
-                AccessibilityHelper.announce(txtRecognizedQuery, I18n.f("شنیده شد: {0}", text))
-                handleRcuAction(rcuAction)
-                return
-            }
-        }
-
-        // 2. Try matching Channels across all candidates with highest confidence
-        val matchResult = ChannelMatcher.findBestMatchAcrossCandidates(candidates, channels)
-        if (matchResult != null) {
-            val (matchedChannel, text) = matchResult
-            txtRecognizedQuery.visibility = View.VISIBLE
-            txtRecognizedQuery.text = I18n.f("عبارت شنیده شده: «{0}»", text)
-            AccessibilityHelper.announce(txtRecognizedQuery, I18n.f("شنیده شد: {0}", text))
-
-            val msg = I18n.f("شبکه {0} پیدا شد. در حال تعویض کانال…", matchedChannel.serviceName)
-            txtExecutionResult.visibility = View.VISIBLE
-            txtExecutionResult.text = I18n.f("شبکه پخش شد: {0}", matchedChannel.serviceName)
-            AccessibilityHelper.announce(txtExecutionResult, msg)
-
-            if (appConfig.hapticFeedbackEnabled) {
-                AccessibilityHelper.vibrateSuccess(requireContext())
-            }
-
-            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                val switched = repository.switchChannel(matchedChannel)
-                withContext(Dispatchers.Main) {
-                    if (switched && appConfig.soundCuesEnabled) {
-                        AccessibilityHelper.playSoundCue()
-                    }
+        val channelsSnapshot = repository.channels.value.toList()
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Default) {
+            var matchedRcu: Pair<String, String>? = null
+            for (text in candidates) {
+                val rcuAction = ChannelMatcher.matchVoiceAction(text)
+                if (rcuAction != null) {
+                    matchedRcu = Pair(rcuAction, text)
+                    break
                 }
             }
-            return
-        }
+            val matchResult = if (matchedRcu == null) {
+                ChannelMatcher.findBestMatchAcrossCandidates(candidates, channelsSnapshot)
+            } else {
+                null
+            }
 
-        // 3. Not found
-        val primary = candidates.firstOrNull() ?: ""
-        txtRecognizedQuery.visibility = View.VISIBLE
-        txtRecognizedQuery.text = I18n.f("عبارت شنیده شده: «{0}»", primary)
-        AccessibilityHelper.announce(txtRecognizedQuery, I18n.f("شنیده شد: {0}", primary))
+            withContext(Dispatchers.Main) {
+                if (!isAdded) return@withContext
+                if (matchedRcu != null) {
+                    val (rcuAction, text) = matchedRcu
+                    txtRecognizedQuery.visibility = View.VISIBLE
+                    txtRecognizedQuery.text = I18n.f("عبارت شنیده شده: «{0}»", text)
+                    AccessibilityHelper.announce(txtRecognizedQuery, I18n.f("شنیده شد: {0}", text))
+                    handleRcuAction(rcuAction)
+                    return@withContext
+                }
 
-        val notFoundMsg = I18n.f("کانال یا دستوری برای «{0}» پیدا نشد. لطفاً مجدداً امتحان کنید.", primary)
-        txtExecutionResult.visibility = View.VISIBLE
-        txtExecutionResult.text = notFoundMsg
-        AccessibilityHelper.announce(txtExecutionResult, notFoundMsg)
-        if (appConfig.hapticFeedbackEnabled) {
-            AccessibilityHelper.vibrateError(requireContext())
+                if (matchResult != null) {
+                    val (matchedChannel, text) = matchResult
+                    txtRecognizedQuery.visibility = View.VISIBLE
+                    txtRecognizedQuery.text = I18n.f("عبارت شنیده شده: «{0}»", text)
+                    AccessibilityHelper.announce(txtRecognizedQuery, I18n.f("شنیده شد: {0}", text))
+
+                    val msg = I18n.f("شبکه {0} پیدا شد. در حال تعویض کانال…", matchedChannel.serviceName)
+                    txtExecutionResult.visibility = View.VISIBLE
+                    txtExecutionResult.text = I18n.f("شبکه پخش شد: {0}", matchedChannel.serviceName)
+                    AccessibilityHelper.announce(txtExecutionResult, msg)
+
+                    if (appConfig.hapticFeedbackEnabled) {
+                        AccessibilityHelper.vibrateSuccess(requireContext())
+                    }
+
+                    viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                        val switched = repository.switchChannel(matchedChannel)
+                        withContext(Dispatchers.Main) {
+                            if (isAdded && switched && appConfig.soundCuesEnabled) {
+                                AccessibilityHelper.playSoundCue()
+                            }
+                        }
+                    }
+                    return@withContext
+                }
+
+                // 3. Not found
+                val primary = candidates.firstOrNull() ?: ""
+                txtRecognizedQuery.visibility = View.VISIBLE
+                txtRecognizedQuery.text = I18n.f("عبارت شنیده شده: «{0}»", primary)
+                AccessibilityHelper.announce(txtRecognizedQuery, I18n.f("شنیده شد: {0}", primary))
+
+                val notFoundMsg = I18n.f("کانال یا دستوری برای «{0}» پیدا نشد. لطفاً مجدداً امتحان کنید.", primary)
+                txtExecutionResult.visibility = View.VISIBLE
+                txtExecutionResult.text = notFoundMsg
+                AccessibilityHelper.announce(txtExecutionResult, notFoundMsg)
+                if (appConfig.hapticFeedbackEnabled) {
+                    AccessibilityHelper.vibrateError(requireContext())
+                }
+            }
         }
     }
 
