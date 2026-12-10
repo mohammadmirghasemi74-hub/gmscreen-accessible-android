@@ -227,12 +227,6 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
         }
     }
 
-    override fun onDestroyView() {
-        voiceController?.destroy()
-        voiceController = null
-        super.onDestroyView()
-    }
-
     private fun processVoiceCommand(text: String) {
         // 1. Check for system RCU Actions
         val rcuAction = ChannelMatcher.matchVoiceAction(text)
@@ -629,7 +623,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        voiceController?.stopListening()
+        voiceController?.destroy()
         voiceController = null
     }
 }
