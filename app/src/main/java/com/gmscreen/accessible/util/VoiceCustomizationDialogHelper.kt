@@ -1,5 +1,6 @@
 package com.gmscreen.accessible.util
 
+import com.gmscreen.accessible.util.I18n
 import android.content.Context
 import android.view.View
 import android.widget.EditText
@@ -20,7 +21,7 @@ object VoiceCustomizationDialogHelper {
     fun syncChannels(context: Context, repository: StbRepository, anchorView: View? = null, onDismiss: (() -> Unit)? = null) {
         val channels = repository.channels.value
         if (channels.isEmpty()) {
-            val msg = "هنوز کانالی از رسیور دریافت نشده است. لطفاً ابتدا به رسیور متصل شده و لیست شبکه‌ها را دریافت کنید."
+            val msg = I18n._("هنوز کانالی از رسیور دریافت نشده است. لطفاً ابتدا به رسیور متصل شده و لیست شبکه‌ها را دریافت کنید.")
             Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
             anchorView?.let { AccessibilityHelper.announce(it, msg) }
             onDismiss?.invoke()
@@ -29,15 +30,15 @@ object VoiceCustomizationDialogHelper {
 
         val (addedCount, totalCount) = VoiceCustomizationManager.syncChannelsWithVoice(context, channels)
         val msg = if (addedCount > 0) {
-            "همگام‌سازی با موفقیت انجام شد: تعداد $addedCount کانال جدید در رسیور شناسایی و به عنوان فرامین صوتی ثبت شد (مجموعاً $totalCount شبکه رسیور)."
+            I18n.f("همگام‌سازی با موفقیت انجام شد: تعداد {0} کانال جدید در رسیور شناسایی و به عنوان فرامین صوتی ثبت شد (مجموعاً {1} شبکه رسیور).", addedCount, totalCount)
         } else {
-            "تعداد کل $totalCount شبکه رسیور بررسی شد. ۰ کانال جدید یافت شد (هیچ شبکه جدیدی به رسیور اضافه نشده است). تمامی شبکه‌ها قبلاً همگام شده‌اند."
+            I18n.f("تعداد کل {0} شبکه رسیور بررسی شد. ۰ کانال جدید یافت شد (هیچ شبکه جدیدی به رسیور اضافه نشده است). تمامی شبکه‌ها قبلاً همگام شده‌اند.", totalCount)
         }
 
         MaterialAlertDialogBuilder(context)
-            .setTitle("همگام‌سازی کانال‌ها با فرامین صوتی")
+            .setTitle(I18n._("همگام‌سازی کانال‌ها با فرامین صوتی"))
             .setMessage(msg)
-            .setPositiveButton("متوجه شدم") { _, _ ->
+            .setPositiveButton(I18n._("متوجه شدم")) { _, _ ->
                 onDismiss?.invoke()
             }
             .setOnDismissListener {
@@ -50,15 +51,15 @@ object VoiceCustomizationDialogHelper {
 
     fun showVoiceCustomizationMenu(context: Context, repository: StbRepository) {
         val items = arrayOf(
-            "۱. همگام‌سازی و افزودن خودکار کانال‌های رسیور به فرامین صوتی",
-            "۲. مشاهده و شخصی‌سازی فرامین صوتی بر اساس دسته‌بندی",
-            "۳. جستجو و ویرایش مستقیم میان کلیه فرامین صوتی",
-            "۴. مدیریت نام‌های مستعار صوتی برای هر شبکه به صورت اختصاصی",
-            "۵. بازنشانی کلیه فرامین صوتی به حالت پیش‌فرض اولیه"
+            I18n._("۱. همگام‌سازی و افزودن خودکار کانال‌های رسیور به فرامین صوتی"),
+            I18n._("۲. مشاهده و شخصی‌سازی فرامین صوتی بر اساس دسته‌بندی"),
+            I18n._("۳. جستجو و ویرایش مستقیم میان کلیه فرامین صوتی"),
+            I18n._("۴. مدیریت نام‌های مستعار صوتی برای هر شبکه به صورت اختصاصی"),
+            I18n._("۵. بازنشانی کلیه فرامین صوتی به حالت پیش‌فرض اولیه")
         )
 
         MaterialAlertDialogBuilder(context)
-            .setTitle("مدیریت و شخصی‌سازی فرامین صوتی")
+            .setTitle(I18n._("مدیریت و شخصی‌سازی فرامین صوتی"))
             .setItems(items) { _, which ->
                 when (which) {
                     0 -> syncChannels(context, repository) {
@@ -70,7 +71,7 @@ object VoiceCustomizationDialogHelper {
                     4 -> confirmResetAllVoiceCommands(context)
                 }
             }
-            .setNegativeButton("بازگشت", null)
+            .setNegativeButton(I18n._("بازگشت"), null)
             .show()
     }
 
@@ -81,18 +82,18 @@ object VoiceCustomizationDialogHelper {
 
         val items = categories.map { cat ->
             val count = VoiceCustomizationManager.DEFAULT_ACTIONS.count { it.category == cat }
-            "$cat ($count قابلیت صوتی)"
+            I18n.f("{0} ({1} قابلیت صوتی)", cat, count)
         }.toTypedArray()
 
         MaterialAlertDialogBuilder(context)
-            .setTitle("انتخاب گروه فرامین صوتی")
+            .setTitle(I18n._("انتخاب گروه فرامین صوتی"))
             .setItems(items) { _, which ->
                 val selectedCat = categories.getOrNull(which)
                 if (selectedCat != null) {
                     showActionsInCategoryDialog(context, selectedCat)
                 }
             }
-            .setNegativeButton("بازگشت", null)
+            .setNegativeButton(I18n._("بازگشت"), null)
             .show()
     }
 
@@ -100,14 +101,14 @@ object VoiceCustomizationDialogHelper {
         val actions = VoiceCustomizationManager.DEFAULT_ACTIONS.filter { it.category == category }
         val items = actions.map { action ->
             val isEnabled = VoiceCustomizationManager.isActionEnabled(action.id)
-            val statusTag = if (isEnabled) "[فعال]" else "[خاموش]"
+            val statusTag = if (isEnabled) I18n._("[فعال]") else I18n._("[خاموش]")
             val phrases = VoiceCustomizationManager.getEffectivePhrases(action.id)
-            val phraseText = if (phrases.isNotEmpty()) phrases.joinToString("، ") else "بدون عبارت"
-            "$statusTag ${action.title}\nفرامین: $phraseText"
+            val phraseText = if (phrases.isNotEmpty()) phrases.joinToString(I18n._("، ")) else I18n._("بدون عبارت")
+            I18n.f("{0} {1}\nفرامین: {2}", statusTag, action.title, phraseText)
         }.toTypedArray()
 
         MaterialAlertDialogBuilder(context)
-            .setTitle("قابلیت‌های گروه: $category")
+            .setTitle(I18n.f("قابلیت‌های گروه: {0}", category))
             .setItems(items) { _, which ->
                 val selectedAction = actions.getOrNull(which)
                 if (selectedAction != null) {
@@ -116,7 +117,7 @@ object VoiceCustomizationDialogHelper {
                     }
                 }
             }
-            .setNegativeButton("بازگشت") { _, _ ->
+            .setNegativeButton(I18n._("بازگشت")) { _, _ ->
                 showCategorySelectorDialog(context)
             }
             .show()
@@ -126,14 +127,14 @@ object VoiceCustomizationDialogHelper {
         val actions = VoiceCustomizationManager.DEFAULT_ACTIONS
         val items = actions.map { action ->
             val isEnabled = VoiceCustomizationManager.isActionEnabled(action.id)
-            val statusTag = if (isEnabled) "[فعال]" else "[خاموش]"
+            val statusTag = if (isEnabled) I18n._("[فعال]") else I18n._("[خاموش]")
             val phrases = VoiceCustomizationManager.getEffectivePhrases(action.id)
-            val phraseText = if (phrases.isNotEmpty()) phrases.joinToString("، ") else "بدون عبارت"
-            "$statusTag [${action.category}] ${action.title}\nفرامین: $phraseText"
+            val phraseText = if (phrases.isNotEmpty()) phrases.joinToString(I18n._("، ")) else I18n._("بدون عبارت")
+            I18n.f("{0} [{1}] {2}\nفرامین: {3}", statusTag, action.category, action.title, phraseText)
         }.toTypedArray()
 
         MaterialAlertDialogBuilder(context)
-            .setTitle("کلیه قابلیت‌های صوتی (${actions.size} قابلیت)")
+            .setTitle(I18n.f("کلیه قابلیت‌های صوتی ({0} قابلیت)", actions.size))
             .setItems(items) { _, which ->
                 val selected = actions.getOrNull(which)
                 if (selected != null) {
@@ -142,7 +143,7 @@ object VoiceCustomizationDialogHelper {
                     }
                 }
             }
-            .setNegativeButton("بازگشت", null)
+            .setNegativeButton(I18n._("بازگشت"), null)
             .show()
     }
 
@@ -163,7 +164,7 @@ object VoiceCustomizationDialogHelper {
 
         // Description header
         val txtHeader = TextView(context).apply {
-            text = "گروه: ${action.category}\nعنوان: ${action.title}\n\nبرای خاموش/روشن کردن، حذف یا ویرایش از گزینه‌های زیر استفاده کنید:"
+            text = I18n.f("گروه: {0}\nعنوان: {1}\n\nبرای خاموش/روشن کردن، حذف یا ویرایش از گزینه‌های زیر استفاده کنید:", action.category, action.title)
             setTextColor(context.resources.getColor(R.color.text_primary, null))
             textSize = 14f
             setPadding(0, 0, 0, 12)
@@ -172,9 +173,9 @@ object VoiceCustomizationDialogHelper {
 
         // 1. Toggle Enable / Disable Button
         val btnToggle = MaterialButton(context).apply {
-            val statusLabel = if (isEnabled) "روشن (فعال)" else "خاموش (غیرفعال)"
-            text = "وضعیت قابلیت: $statusLabel (کلیک برای تغییر)"
-            contentDescription = "وضعیت قابلیت صوتی ${action.title}: $statusLabel. برای تغییر وضعیت دو بار ضربه بزنید"
+            val statusLabel = if (isEnabled) I18n._("روشن (فعال)") else I18n._("خاموش (غیرفعال)")
+            text = I18n.f("وضعیت قابلیت: {0} (کلیک برای تغییر)", statusLabel)
+            contentDescription = I18n.f("وضعیت قابلیت صوتی {0}: {1}. برای تغییر وضعیت دو بار ضربه بزنید", action.title, statusLabel)
             setBackgroundColor(if (isEnabled) context.resources.getColor(R.color.primary, null) else context.resources.getColor(R.color.card_bg, null))
             setTextColor(context.resources.getColor(android.R.color.white, null))
             layoutParams = LinearLayout.LayoutParams(
@@ -184,7 +185,7 @@ object VoiceCustomizationDialogHelper {
 
             setOnClickListener {
                 val newState = VoiceCustomizationManager.toggleAction(context, action.id)
-                val announceMsg = if (newState) "فعال شد" else "غیرفعال شد"
+                val announceMsg = if (newState) I18n._("فعال شد") else I18n._("غیرفعال شد")
                 Toast.makeText(context, announceMsg, Toast.LENGTH_SHORT).show()
                 AccessibilityHelper.announce(this, announceMsg)
                 showActionDetailDialog(context, action, onBack)
@@ -194,7 +195,7 @@ object VoiceCustomizationDialogHelper {
 
         if (currentPhrases.isEmpty()) {
             val txtEmpty = TextView(context).apply {
-                text = "در حال حاضر هیچ عبارت صوتی برای این قابلیت ثبت نشده است."
+                text = I18n._("در حال حاضر هیچ عبارت صوتی برای این قابلیت ثبت نشده است.")
                 setTextColor(context.resources.getColor(R.color.text_secondary, null))
                 textSize = 13f
                 setPadding(0, 8, 0, 16)
@@ -205,9 +206,9 @@ object VoiceCustomizationDialogHelper {
                 val btnPhrase = MaterialButton(context).apply {
                     text = "«$phrase»"
                     contentDescription = if (isEnabled) {
-                        "عبارت صوتی: $phrase. برای ویرایش یا حذف ضربه بزنید"
+                        I18n.f("عبارت صوتی: {0}. برای ویرایش یا حذف ضربه بزنید", phrase)
                     } else {
-                        "عبارت صوتی: $phrase (غیرفعال، زیرا این قابلیت خاموش است)"
+                        I18n.f("عبارت صوتی: {0} (غیرفعال، زیرا این قابلیت خاموش است)", phrase)
                     }
                     textSize = 14f
                     this.isEnabled = isEnabled
@@ -232,11 +233,11 @@ object VoiceCustomizationDialogHelper {
 
         // Add New Phrase Button
         val btnAdd = MaterialButton(context).apply {
-            text = "+ افزودن عبارت صوتی جدید"
+            text = I18n._("+ افزودن عبارت صوتی جدید")
             contentDescription = if (isEnabled) {
-                "افزودن عبارت صوتی جدید برای ${action.title}"
+                I18n.f("افزودن عبارت صوتی جدید برای {0}", action.title)
             } else {
-                "افزودن عبارت صوتی جدید (غیرفعال، زیرا این قابلیت خاموش است)"
+                I18n._("افزودن عبارت صوتی جدید (غیرفعال، زیرا این قابلیت خاموش است)")
             }
             this.isEnabled = isEnabled
             alpha = if (isEnabled) 1.0f else 0.45f
@@ -259,11 +260,11 @@ object VoiceCustomizationDialogHelper {
         // Clear All Phrases Button
         if (currentPhrases.isNotEmpty()) {
             val btnClear = MaterialButton(context).apply {
-                text = "خالی کردن کلیه عبارات این قابلیت"
+                text = I18n._("خالی کردن کلیه عبارات این قابلیت")
                 contentDescription = if (isEnabled) {
-                    "پاک کردن تمام فرامین صوتی ثبت شده برای ${action.title}"
+                    I18n.f("پاک کردن تمام فرامین صوتی ثبت شده برای {0}", action.title)
                 } else {
-                    "خالی کردن کلیه عبارات (غیرفعال، زیرا این قابلیت خاموش است)"
+                    I18n._("خالی کردن کلیه عبارات (غیرفعال، زیرا این قابلیت خاموش است)")
                 }
                 this.isEnabled = isEnabled
                 alpha = if (isEnabled) 1.0f else 0.45f
@@ -277,14 +278,14 @@ object VoiceCustomizationDialogHelper {
                 setOnClickListener {
                     if (!isEnabled) return@setOnClickListener
                     MaterialAlertDialogBuilder(context)
-                        .setTitle("خالی کردن فرامین")
-                        .setMessage("آیا می‌خواهید تمام عبارات صوتی «${action.title}» پاک شوند؟")
-                        .setPositiveButton("بله، پاک شود") { _, _ ->
+                        .setTitle(I18n._("خالی کردن فرامین"))
+                        .setMessage(I18n.f("آیا می‌خواهید تمام عبارات صوتی «{0}» پاک شوند؟", action.title))
+                        .setPositiveButton(I18n._("بله، پاک شود")) { _, _ ->
                             VoiceCustomizationManager.setPhrases(context, action.id, emptyList())
-                            Toast.makeText(context, "عبارات صوتی این قابلیت خالی شد", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, I18n._("عبارات صوتی این قابلیت خالی شد"), Toast.LENGTH_SHORT).show()
                             showActionDetailDialog(context, action, onBack)
                         }
-                        .setNegativeButton("انصراف", null)
+                        .setNegativeButton(I18n._("انصراف"), null)
                         .show()
                 }
             }
@@ -293,8 +294,8 @@ object VoiceCustomizationDialogHelper {
 
         // Reset to Default Button
         val btnReset = MaterialButton(context).apply {
-            text = "بازنشانی این قابلیت به پیش‌فرض"
-            contentDescription = "بازنشانی فرامین ${action.title} به حالت پیش‌فرض"
+            text = I18n._("بازنشانی این قابلیت به پیش‌فرض")
+            contentDescription = I18n.f("بازنشانی فرامین {0} به حالت پیش‌فرض", action.title)
             setBackgroundColor(context.resources.getColor(R.color.card_bg, null))
             setTextColor(context.resources.getColor(R.color.secondary, null))
             layoutParams = LinearLayout.LayoutParams(
@@ -304,7 +305,7 @@ object VoiceCustomizationDialogHelper {
 
             setOnClickListener {
                 VoiceCustomizationManager.resetAction(context, action.id)
-                Toast.makeText(context, "فرامین این قابلیت به حالت پیش‌فرض بازگشت", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, I18n._("فرامین این قابلیت به حالت پیش‌فرض بازگشت"), Toast.LENGTH_SHORT).show()
                 showActionDetailDialog(context, action, onBack)
             }
         }
@@ -313,7 +314,7 @@ object VoiceCustomizationDialogHelper {
         MaterialAlertDialogBuilder(context)
             .setTitle(action.title)
             .setView(scrollView)
-            .setPositiveButton("بستن") { _, _ -> onBack() }
+            .setPositiveButton(I18n._("بستن")) { _, _ -> onBack() }
             .show()
     }
 
@@ -323,39 +324,39 @@ object VoiceCustomizationDialogHelper {
         phrase: String,
         onUpdated: () -> Unit
     ) {
-        val items = arrayOf("ویرایش این عبارت", "حذف این عبارت")
+        val items = arrayOf(I18n._("ویرایش این عبارت"), I18n._("حذف این عبارت"))
         MaterialAlertDialogBuilder(context)
-            .setTitle("عبارت: «$phrase»")
+            .setTitle(I18n.f("عبارت: «{0}»", phrase))
             .setItems(items) { _, which ->
                 when (which) {
                     0 -> {
                         val input = EditText(context).apply {
                             setText(phrase)
-                            hint = "عبارت جدید"
+                            hint = I18n._("عبارت جدید")
                         }
                         MaterialAlertDialogBuilder(context)
-                            .setTitle("ویرایش عبارت صوتی")
+                            .setTitle(I18n._("ویرایش عبارت صوتی"))
                             .setView(input)
-                            .setPositiveButton("ذخیره") { _, _ ->
+                            .setPositiveButton(I18n._("ذخیره")) { _, _ ->
                                 val newText = input.text.toString().trim()
                                 if (newText.isNotBlank()) {
                                     VoiceCustomizationManager.removePhrase(context, action.id, phrase)
                                     VoiceCustomizationManager.addPhrase(context, action.id, newText)
-                                    Toast.makeText(context, "عبارت با موفقیت ویرایش شد", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, I18n._("عبارت با موفقیت ویرایش شد"), Toast.LENGTH_SHORT).show()
                                     onUpdated()
                                 }
                             }
-                            .setNegativeButton("انصراف", null)
+                            .setNegativeButton(I18n._("انصراف"), null)
                             .show()
                     }
                     1 -> {
                         VoiceCustomizationManager.removePhrase(context, action.id, phrase)
-                        Toast.makeText(context, "عبارت صوتی حذف شد", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, I18n._("عبارت صوتی حذف شد"), Toast.LENGTH_SHORT).show()
                         onUpdated()
                     }
                 }
             }
-            .setNegativeButton("انصراف", null)
+            .setNegativeButton(I18n._("انصراف"), null)
             .show()
     }
 
@@ -365,39 +366,39 @@ object VoiceCustomizationDialogHelper {
         onUpdated: () -> Unit
     ) {
         val input = EditText(context).apply {
-            hint = "عبارت صوتی را بنویسید (مثلاً: صدا رو ببر بالا)"
+            hint = I18n._("عبارت صوتی را بنویسید (مثلاً: صدا رو ببر بالا)")
         }
         MaterialAlertDialogBuilder(context)
-            .setTitle("افزودن عبارت صوتی به ${action.title}")
+            .setTitle(I18n.f("افزودن عبارت صوتی به {0}", action.title))
             .setView(input)
-            .setPositiveButton("افزودن") { _, _ ->
+            .setPositiveButton(I18n._("افزودن")) { _, _ ->
                 val text = input.text.toString().trim()
                 if (text.isNotBlank()) {
                     VoiceCustomizationManager.addPhrase(context, action.id, text)
-                    Toast.makeText(context, "عبارت صوتی اضافه شد", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, I18n._("عبارت صوتی اضافه شد"), Toast.LENGTH_SHORT).show()
                     onUpdated()
                 }
             }
-            .setNegativeButton("انصراف", null)
+            .setNegativeButton(I18n._("انصراف"), null)
             .show()
     }
 
     private fun showChannelPickerForAliasesDialog(context: Context, repository: StbRepository) {
         val channels = repository.channels.value
         if (channels.isEmpty()) {
-            Toast.makeText(context, "هنوز کانالی از رسیور دریافت نشده است", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, I18n._("هنوز کانالی از رسیور دریافت نشده است"), Toast.LENGTH_SHORT).show()
             return
         }
 
         val aliasesMap = VoiceCustomizationManager.getChannelAliasesMap()
         val items = channels.map { ch ->
             val aliases = aliasesMap[ch.serviceId] ?: emptyList()
-            val aliasSummary = if (aliases.isNotEmpty()) "${aliases.size} عبارت صوتی" else "بدون نام مستعار"
+            val aliasSummary = if (aliases.isNotEmpty()) I18n.f("{0} عبارت صوتی", aliases.size) else I18n._("بدون نام مستعار")
             "${ch.serviceName} ($aliasSummary)"
         }.toTypedArray()
 
         MaterialAlertDialogBuilder(context)
-            .setTitle("انتخاب شبکه جهت مشاهده یا ثبت عبارت صوتی")
+            .setTitle(I18n._("انتخاب شبکه جهت مشاهده یا ثبت عبارت صوتی"))
             .setItems(items) { _, which ->
                 val ch = channels.getOrNull(which)
                 if (ch != null) {
@@ -406,7 +407,7 @@ object VoiceCustomizationDialogHelper {
                     }
                 }
             }
-            .setNegativeButton("بازگشت", null)
+            .setNegativeButton(I18n._("بازگشت"), null)
             .show()
     }
 
@@ -425,7 +426,7 @@ object VoiceCustomizationDialogHelper {
         scrollView.addView(container)
 
         val txtHeader = TextView(context).apply {
-            text = "شبکه: ${channel.serviceName}\nفرامین صوتی متصل به این شبکه:"
+            text = I18n.f("شبکه: {0}\nفرامین صوتی متصل به این شبکه:", channel.serviceName)
             setTextColor(context.resources.getColor(R.color.text_primary, null))
             textSize = 14f
             setPadding(0, 0, 0, 16)
@@ -434,7 +435,7 @@ object VoiceCustomizationDialogHelper {
 
         if (currentAliases.isEmpty()) {
             val txtEmpty = TextView(context).apply {
-                text = "هنوز نام مستعار صوتی اختصاصی برای این شبکه ثبت نشده است."
+                text = I18n._("هنوز نام مستعار صوتی اختصاصی برای این شبکه ثبت نشده است.")
                 setTextColor(context.resources.getColor(R.color.text_secondary, null))
                 textSize = 13f
                 setPadding(0, 8, 0, 16)
@@ -444,7 +445,7 @@ object VoiceCustomizationDialogHelper {
             for (alias in currentAliases) {
                 val btnAlias = MaterialButton(context).apply {
                     text = "«$alias»"
-                    contentDescription = "فرمان صوتی: $alias. برای حذف ضربه بزنید"
+                    contentDescription = I18n.f("فرمان صوتی: {0}. برای حذف ضربه بزنید", alias)
                     setBackgroundColor(context.resources.getColor(R.color.card_bg, null))
                     setTextColor(context.resources.getColor(R.color.text_primary, null))
                     layoutParams = LinearLayout.LayoutParams(
@@ -454,7 +455,7 @@ object VoiceCustomizationDialogHelper {
 
                     setOnClickListener {
                         VoiceCustomizationManager.removeChannelAlias(context, channel.serviceId, alias)
-                        Toast.makeText(context, "عبارت صوتی حذف شد", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, I18n._("عبارت صوتی حذف شد"), Toast.LENGTH_SHORT).show()
                         showChannelAliasDetailDialog(context, channel, onBack)
                     }
                 }
@@ -463,7 +464,7 @@ object VoiceCustomizationDialogHelper {
         }
 
         val btnAdd = MaterialButton(context).apply {
-            text = "+ افزودن فرمان صوتی جدید برای این شبکه"
+            text = I18n._("+ افزودن فرمان صوتی جدید برای این شبکه")
             setBackgroundColor(context.resources.getColor(R.color.primary, null))
             setTextColor(context.resources.getColor(android.R.color.white, null))
             layoutParams = LinearLayout.LayoutParams(
@@ -473,20 +474,20 @@ object VoiceCustomizationDialogHelper {
 
             setOnClickListener {
                 val input = EditText(context).apply {
-                    hint = "مثلاً: ورزش اچ دی، یا کانال سه"
+                    hint = I18n._("مثلاً: ورزش اچ دی، یا کانال سه")
                 }
                 MaterialAlertDialogBuilder(context)
-                    .setTitle("ثبت فرمان صوتی برای ${channel.serviceName}")
+                    .setTitle(I18n.f("ثبت فرمان صوتی برای {0}", channel.serviceName))
                     .setView(input)
-                    .setPositiveButton("افزودن") { _, _ ->
+                    .setPositiveButton(I18n._("افزودن")) { _, _ ->
                         val text = input.text.toString().trim()
                         if (text.isNotBlank()) {
                             VoiceCustomizationManager.addChannelAlias(context, channel.serviceId, text)
-                            Toast.makeText(context, "فرمان صوتی با موفقیت اضافه شد", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, I18n._("فرمان صوتی با موفقیت اضافه شد"), Toast.LENGTH_SHORT).show()
                             showChannelAliasDetailDialog(context, channel, onBack)
                         }
                     }
-                    .setNegativeButton("انصراف", null)
+                    .setNegativeButton(I18n._("انصراف"), null)
                     .show()
             }
         }
@@ -495,21 +496,21 @@ object VoiceCustomizationDialogHelper {
         MaterialAlertDialogBuilder(context)
             .setTitle(channel.serviceName)
             .setView(scrollView)
-            .setPositiveButton("بازگشت") { _, _ -> onBack() }
+            .setPositiveButton(I18n._("بازگشت")) { _, _ -> onBack() }
             .show()
     }
 
     private fun confirmResetAllVoiceCommands(context: Context) {
         MaterialAlertDialogBuilder(context)
-            .setTitle("بازنشانی کلیه فرامین صوتی")
-            .setMessage("آیا مطمئن هستید که می‌خواهید تمام فرامین صوتی سفارشی را حذف کرده و همه قابلیت‌ها را به حالت پیش‌فرض بازگردانید؟")
-            .setPositiveButton("بله، بازنشانی همه") { _, _ ->
+            .setTitle(I18n._("بازنشانی کلیه فرامین صوتی"))
+            .setMessage(I18n._("آیا مطمئن هستید که می‌خواهید تمام فرامین صوتی سفارشی را حذف کرده و همه قابلیت‌ها را به حالت پیش‌فرض بازگردانید؟"))
+            .setPositiveButton(I18n._("بله، بازنشانی همه")) { _, _ ->
                 VoiceCustomizationManager.resetAllActions(context)
                 VoiceCustomizationManager.resetAllChannelAliases(context)
-                val msg = "کلیه فرامین صوتی به حالت پیش‌فرض اولیه بازگردانده شدند"
+                val msg = I18n._("کلیه فرامین صوتی به حالت پیش‌فرض اولیه بازگردانده شدند")
                 Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
             }
-            .setNegativeButton("انصراف", null)
+            .setNegativeButton(I18n._("انصراف"), null)
             .show()
     }
 }

@@ -14,7 +14,10 @@ object TtsHelper {
 
     fun init(context: Context) {
         val app = context.applicationContext
-        if (tts != null && isInitialized) return
+        if (tts != null && isInitialized) {
+            updateLanguage(I18n.currentLang())
+            return
+        }
 
         try {
             tts?.stop()
@@ -27,20 +30,14 @@ object TtsHelper {
                 if (status == TextToSpeech.SUCCESS) {
                     isInitialized = true
                     try {
-                        // Route TTS specifically to the Accessibility audio stream
                         val audioAttrs = AudioAttributes.Builder()
                             .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                             .build()
                         tts?.setAudioAttributes(audioAttrs)
-
-                        val faLocale = Locale("fa")
-                        val avail = tts?.isLanguageAvailable(faLocale)
-                        if (avail != null && avail >= TextToSpeech.LANG_AVAILABLE) {
-                            tts?.language = faLocale
-                        }
+                        applyLocaleInternal(I18n.currentLang())
                     } catch (_: Exception) {}
-                    AppLogger.i("TtsHelper", "Accessibility-routed TTS initialized successfully")
+                    AppLogger.i("TtsHelper", "Accessibility-routed TTS initialized successfully (${I18n.currentLang()})")
                     synchronized(pendingSpeeches) {
                         for (item in pendingSpeeches) {
                             speak(item.first, item.second)
@@ -54,6 +51,28 @@ object TtsHelper {
         } catch (e: Exception) {
             AppLogger.e("TtsHelper", "Failed to create TextToSpeech instance: ${e.message}")
         }
+    }
+
+    private fun applyLocaleInternal(lang: String) {
+        try {
+            val targetLocale = when (lang) {
+                I18n.LANG_AR -> Locale("ar")
+                I18n.LANG_FA -> Locale("fa")
+                else -> Locale.US
+            }
+            val avail = tts?.isLanguageAvailable(targetLocale)
+            if (avail != null && avail >= TextToSpeech.LANG_AVAILABLE) {
+                tts?.language = targetLocale
+            } else if (lang == I18n.LANG_FA || lang == I18n.LANG_AR) {
+                val fallback = Locale(lang)
+                tts?.language = fallback
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun updateLanguage(lang: String) {
+        if (!isInitialized) return
+        applyLocaleInternal(lang)
     }
 
     fun speak(text: String, interrupt: Boolean = true) {

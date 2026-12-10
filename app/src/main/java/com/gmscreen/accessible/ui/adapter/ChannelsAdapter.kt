@@ -1,5 +1,6 @@
 package com.gmscreen.accessible.ui.adapter
 
+import com.gmscreen.accessible.util.I18n
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -86,7 +87,7 @@ class ChannelsAdapter(
             txtName.text = channel.serviceName
             imgChannelType?.setImageResource(if (channel.isRadio) R.drawable.ic_radio_station else R.drawable.ic_tv_display)
 
-            val satText = if (channel.satelliteName.isNotBlank()) channel.satelliteName else "ماهواره"
+            val satText = if (channel.satelliteName.isNotBlank()) channel.satelliteName else I18n._("ماهواره")
             val freqText = if (channel.frequency > 0) "${channel.frequency} MHz" else ""
             txtDetails.text = if (freqText.isNotBlank()) "$satText • $freqText" else satText
 
@@ -101,14 +102,14 @@ class ChannelsAdapter(
             }
 
             // Concise TalkBack announcement: no repetitive instructions
-            val typePrefix = if (channel.isRadio) "رادیو" else "کانال"
+            val typePrefix = if (channel.isRadio) I18n._("رادیو") else I18n._("کانال")
             val accessibilityDescription = buildString {
-                append("$typePrefix $displayNumber، ${channel.serviceName}")
+                append(I18n.f("{0} {1}، {2}", typePrefix, displayNumber, channel.serviceName))
                 if (isCurrentlyPlaying) {
-                    append("، در حال پخش")
+                    append(I18n._("، در حال پخش"))
                 }
-                if (channel.isHd) append("، HD")
-                if (channel.isScrambled) append("، کارتی")
+                if (channel.isHd) append(I18n._("، HD"))
+                if (channel.isScrambled) append(I18n._("، کارتی"))
             }
             itemView.contentDescription = accessibilityDescription
 
@@ -118,7 +119,7 @@ class ChannelsAdapter(
             }
 
             // Tapping the play button streams to phone
-            btnLivePlay.contentDescription = "پخش زنده ${channel.serviceName} در گوشی"
+            btnLivePlay.contentDescription = I18n.f("پخش زنده {0} در گوشی", channel.serviceName)
             btnLivePlay.setOnClickListener {
                 onPlayClick(channel)
             }

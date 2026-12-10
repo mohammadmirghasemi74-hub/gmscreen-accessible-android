@@ -1,5 +1,6 @@
 package com.gmscreen.accessible.data
 
+import com.gmscreen.accessible.util.I18n
 import android.content.Context
 import com.gmscreen.accessible.data.model.Channel
 import com.gmscreen.accessible.data.model.Satellite
@@ -122,7 +123,7 @@ class StbRepository(private val context: Context) {
                 }
                 Result.success(true)
             } else {
-                Result.failure(Exception("اتصال به رسیور برقرار نشد"))
+                Result.failure(Exception(I18n._("اتصال به رسیور برقرار نشد")))
             }
         } catch (e: Exception) {
             _isConnected.value = false
@@ -306,8 +307,8 @@ class StbRepository(private val context: Context) {
                 client.fetchTransponders()
             }
 
-            // 3. Fetch Channels in 100-channel pages
-            val toIdx = if (state.channelNum > 0) state.channelNum - 1 else 800
+            // 3. Fetch Channels in 100-channel pages (supports 5,000+ channels)
+            val toIdx = if (state.channelNum > 0) maxOf(state.channelNum - 1, 0) else 4999
             val chList = client.fetchChannels(toIndex = toIdx)
 
             if (chList.isNotEmpty()) {
@@ -315,7 +316,7 @@ class StbRepository(private val context: Context) {
                 var tvCounter = 1
                 var radioCounter = 1
                 for (ch in chList) {
-                    ch.satelliteName = satMap[ch.satIndex] ?: "ماهواره #${ch.satIndex}"
+                    ch.satelliteName = satMap[ch.satIndex] ?: I18n.f("ماهواره #{0}", ch.satIndex)
                     if (ch.frequency <= 0) {
                         val tp = client.transponders[ch.tpIndex]
                         ch.frequency = tp?.get("Freq")?.toString()?.toIntOrNull() ?: 0

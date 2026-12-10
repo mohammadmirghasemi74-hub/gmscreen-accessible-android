@@ -1,5 +1,6 @@
 package com.gmscreen.accessible.protocol
 
+import com.gmscreen.accessible.util.I18n
 object ProtocolConstants {
     const val DEFAULT_PORT = 20000
     const val DISCOVERY_PORT = 20000
@@ -19,21 +20,21 @@ object ProtocolConstants {
     const val REQ_POWER_TOGGLE = 1041
 
     fun formatStbProductName(rawModel: String?): String {
-        if (rawModel.isNullOrBlank()) return "رسیور نامشخص"
+        if (rawModel.isNullOrBlank()) return I18n._("رسیور نامشخص")
         val m = rawModel.trim()
         val u = m.uppercase()
 
         // If Persian brand already present
-        val persianBrands = listOf("مدیااستار", "استارست", "ژننت", "ویارک", "تایگر")
+        val persianBrands = listOf(I18n._("مدیااستار"), I18n._("استارست"), I18n._("ژننت"), I18n._("ویارک"), I18n._("تایگر"))
         if (persianBrands.any { m.contains(it) }) return m
 
         return when {
-            u.contains("MS-") || u.contains("MEDIASTAR") -> "مدیااستار $m"
-            u.contains("SR-") || u.contains("STARSAT") -> "استارست $m"
-            u.contains("GN-") || u.contains("GEANT") -> "ژننت $m"
-            u.contains("VIARK") -> "ویارک $m"
-            u.contains("TIGER") -> "تایگر $m"
-            else -> "رسیور $m"
+            u.contains("MS-") || u.contains("MEDIASTAR") -> I18n.f("مدیااستار {0}", m)
+            u.contains("SR-") || u.contains("STARSAT") -> I18n.f("استارست {0}", m)
+            u.contains("GN-") || u.contains("GEANT") -> I18n.f("ژننت {0}", m)
+            u.contains("VIARK") -> I18n.f("ویارک {0}", m)
+            u.contains("TIGER") -> I18n.f("تایگر {0}", m)
+            else -> I18n.f("رسیور {0}", m)
         }
     }
 }

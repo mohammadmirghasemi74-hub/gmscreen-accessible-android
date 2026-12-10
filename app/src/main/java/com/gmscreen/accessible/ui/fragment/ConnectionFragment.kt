@@ -1,5 +1,6 @@
 package com.gmscreen.accessible.ui.fragment
 
+import com.gmscreen.accessible.util.I18n
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -63,13 +64,14 @@ class ConnectionFragment : Fragment() {
             edtIpAddress.setText(lastIp)
         }
 
-        btnAutoDiscover.text = "جستجوی مجدد رسیور"
-        btnAutoDiscover.contentDescription = "جستجوی مجدد رسیورهای موجود در شبکه وای‌فای"
+        btnAutoDiscover.text = I18n._("جستجوی مجدد رسیور")
+        btnAutoDiscover.contentDescription = I18n._("جستجوی مجدد رسیورهای موجود در شبکه وای‌فای")
 
         if (!repository.isConnected.value) {
             startDiscovery()
         }
 
+        com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(view)
         return view
     }
 
@@ -81,18 +83,18 @@ class ConnectionFragment : Fragment() {
         btnToggleManualIp.setOnClickListener {
             if (cardManualIp.visibility == View.VISIBLE) {
                 cardManualIp.visibility = View.GONE
-                AccessibilityHelper.announce(btnToggleManualIp, "بخش ورود دستی IP بسته شد")
+                AccessibilityHelper.announce(btnToggleManualIp, I18n._("بخش ورود دستی IP بسته شد"))
             } else {
                 cardManualIp.visibility = View.VISIBLE
                 edtIpAddress.requestFocus()
-                AccessibilityHelper.announce(cardManualIp, "بخش ورود دستی IP باز شد. لطفاً آدرس IP را وارد کنید")
+                AccessibilityHelper.announce(cardManualIp, I18n._("بخش ورود دستی IP باز شد. لطفاً آدرس IP را وارد کنید"))
             }
         }
 
         btnConnectManual.setOnClickListener {
             val ip = edtIpAddress.text?.toString()?.trim() ?: ""
             if (ip.isBlank()) {
-                val msg = "لطفاً آدرس IP رسیور را وارد کنید"
+                val msg = I18n._("لطفاً آدرس IP رسیور را وارد کنید")
                 AccessibilityHelper.announce(txtStatus, msg)
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -105,7 +107,7 @@ class ConnectionFragment : Fragment() {
             if (appConfig.soundCuesEnabled) {
                 AccessibilityHelper.playDisconnectSoundCue()
             }
-            val msg = "اتصال به رسیور قطع شد"
+            val msg = I18n._("اتصال به رسیور قطع شد")
             AccessibilityHelper.announce(txtStatus, msg)
             Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
         }
@@ -115,7 +117,7 @@ class ConnectionFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             repository.isReconnecting.collect { reconn ->
                 if (reconn) {
-                    txtStatus.text = "در حال تلاش هوشمند برای اتصال مجدد به رسیور..."
+                    txtStatus.text = I18n._("در حال تلاش هوشمند برای اتصال مجدد به رسیور...")
                     txtStatus.setTextColor(resources.getColor(R.color.accent_yellow, null))
                 }
             }
@@ -136,10 +138,10 @@ class ConnectionFragment : Fragment() {
                     val ip = repository.connectedIp.value
                     txtStatus.text = getString(R.string.stb_status_connected, ip)
                     txtStatus.setTextColor(resources.getColor(R.color.accent_green, null))
-                    txtStbModel.text = "مدل رسیور: $model"
+                    txtStbModel.text = I18n.f("مدل رسیور: {0}", model)
                     btnDisconnect.visibility = View.VISIBLE
 
-                    val successMsg = "اتصال موفقیت‌آمیز به رسیور $model با آیپی $ip. انتقال به سربرگ کانال‌ها..."
+                    val successMsg = I18n.f("اتصال موفقیت‌آمیز به رسیور {0} با آیپی {1}. انتقال به سربرگ کانال‌ها...", model, ip)
                     AccessibilityHelper.announce(txtStatus, successMsg)
 
                     if (appConfig.soundCuesEnabled) {
@@ -154,7 +156,7 @@ class ConnectionFragment : Fragment() {
                 } else {
                     txtStatus.text = getString(R.string.stb_status_disconnected)
                     txtStatus.setTextColor(resources.getColor(R.color.accent_yellow, null))
-                    txtStbModel.text = "مدل رسیور: متصل نیست"
+                    txtStbModel.text = I18n._("مدل رسیور: متصل نیست")
                     btnDisconnect.visibility = View.GONE
                 }
             }
@@ -162,24 +164,24 @@ class ConnectionFragment : Fragment() {
     }
 
     private fun startDiscovery() {
-        val startMsg = "در حال جست‌وجوی خودکار رسیور در شبکه وای‌فای..."
+        val startMsg = I18n._("در حال جست‌وجوی خودکار رسیور در شبکه وای‌فای...")
         txtStatus.text = startMsg
         AccessibilityHelper.announce(txtStatus, startMsg)
         containerDiscovered.removeAllViews()
         txtNoDevices.visibility = View.VISIBLE
-        txtNoDevices.text = "در حال پویش شبکه..."
+        txtNoDevices.text = I18n._("در حال پویش شبکه...")
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val devices = repository.discoverDevices()
             withContext(Dispatchers.Main) {
                 if (devices.isEmpty()) {
-                    val msg = "هیچ رسیوری در شبکه وای‌فای یافت نشد. می‌توانید با گزینه ورود دستی، IP را مستقیماً وارد کنید."
+                    val msg = I18n._("هیچ رسیوری در شبکه وای‌فای یافت نشد. می‌توانید با گزینه ورود دستی، IP را مستقیماً وارد کنید.")
                     txtStatus.text = msg
                     txtNoDevices.text = msg
                     txtNoDevices.visibility = View.VISIBLE
                     AccessibilityHelper.announce(txtStatus, msg)
                 } else {
-                    val msg = "${devices.size} رسیور در شبکه پیدا شد"
+                    val msg = I18n.f("{0} رسیور در شبکه پیدا شد", devices.size)
                     txtStatus.text = msg
                     AccessibilityHelper.announce(txtStatus, msg)
                     txtNoDevices.visibility = View.GONE
@@ -193,8 +195,8 @@ class ConnectionFragment : Fragment() {
         containerDiscovered.removeAllViews()
         for (device in devices) {
             val btn = MaterialButton(requireContext()).apply {
-                text = "رسیور: ${device.productName} (${device.ip})"
-                contentDescription = "اتصال به رسیور ${device.productName} با آیپی ${device.ip}"
+                text = I18n.f("رسیور: {0} ({1})", device.productName, device.ip)
+                contentDescription = I18n.f("اتصال به رسیور {0} با آیپی {1}", device.productName, device.ip)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     resources.getDimensionPixelSize(android.R.dimen.app_icon_size) + 24
@@ -215,9 +217,9 @@ class ConnectionFragment : Fragment() {
 
     private fun connectToStb(ip: String, fallbackToDiscovery: Boolean = false) {
         val connectingMsg = if (fallbackToDiscovery) {
-            "در حال اتصال خودکار به رسیور ($ip)..."
+            I18n.f("در حال اتصال خودکار به رسیور ({0})...", ip)
         } else {
-            "در حال برقراری اتصال به رسیور با آدرس $ip..."
+            I18n.f("در حال برقراری اتصال به رسیور با آدرس {0}...", ip)
         }
         txtStatus.text = connectingMsg
         AccessibilityHelper.announce(txtStatus, connectingMsg)
@@ -227,12 +229,12 @@ class ConnectionFragment : Fragment() {
             withContext(Dispatchers.Main) {
                 if (result.isFailure) {
                     if (fallbackToDiscovery) {
-                        val retryMsg = "ارتباط با آدرس قبلی ($ip) برقرار نشد. در حال جست‌وجوی خودکار رسیور در شبکه..."
+                        val retryMsg = I18n.f("ارتباط با آدرس قبلی ({0}) برقرار نشد. در حال جست‌وجوی خودکار رسیور در شبکه...", ip)
                         txtStatus.text = retryMsg
                         AccessibilityHelper.announce(txtStatus, retryMsg)
                         startDiscovery()
                     } else {
-                        val err = "خطا در برقراری ارتباط با رسیور ($ip). لطفاً روشن بودن رسیور و اتصال به وای‌فای یکسان را بررسی کنید."
+                        val err = I18n.f("خطا در برقراری ارتباط با رسیور ({0}). لطفاً روشن بودن رسیور و اتصال به وای‌فای یکسان را بررسی کنید.", ip)
                         txtStatus.text = err
                         txtStatus.setTextColor(resources.getColor(R.color.accent_red, null))
                         AccessibilityHelper.announce(txtStatus, err)

@@ -1,5 +1,6 @@
 package com.gmscreen.accessible.protocol
 
+import com.gmscreen.accessible.util.I18n
 import com.gmscreen.accessible.data.model.Channel
 import com.gmscreen.accessible.data.model.Satellite
 import com.gmscreen.accessible.data.model.StbState
@@ -103,7 +104,7 @@ class StbClient {
                     rawModel = String(modelBytes, 0, endIdx, Charsets.US_ASCII).trim()
                     formattedModel = ProtocolConstants.formatStbProductName(rawModel)
                     if (formattedModel.isBlank()) {
-                        formattedModel = "رسیور مدیااستار ($ip)"
+                        formattedModel = I18n.f("رسیور مدیااستار ({0})", ip)
                     }
                     isConnected = true
                     AppLogger.i("StbClient", "Connected successfully to $ip (model=$formattedModel)")
@@ -417,7 +418,7 @@ class StbClient {
         val res = sendCmd(22, timeoutMs = 5000) ?: return@withContext sats
         for (item in res) {
             val idx = item["SatIndex"]?.toString()?.toIntOrNull() ?: continue
-            val name = item["SatName"]?.toString() ?: "ماهواره $idx"
+            val name = item["SatName"]?.toString() ?: I18n.f("ماهواره {0}", idx)
             val longi = item["SatLongitude"]?.toString()?.toIntOrNull() ?: 0
             sats.add(Satellite(idx, name, longi))
         }
@@ -467,7 +468,7 @@ class StbClient {
 
     suspend fun fetchChannels(toIndex: Int? = null): List<Channel> = withContext(Dispatchers.IO) {
         val channels = mutableListOf<Channel>()
-        val maxIndex = toIndex ?: 800
+        val maxIndex = toIndex ?: 4999
         val step = 100
         var cur = 0
         while (cur <= maxIndex) {
@@ -492,7 +493,7 @@ class StbClient {
 
             for (c in validBatch) {
                 val sid = c["ServiceID"]?.toString() ?: continue
-                val sName = c["ServiceName"]?.toString() ?: "کانال"
+                val sName = c["ServiceName"]?.toString() ?: I18n._("کانال")
                 val isRadio = (c["Radio"]?.toString() == "1")
                 val isHd = (c["HD"]?.toString() == "1")
                 val isLocked = (c["Lock"]?.toString() == "1")

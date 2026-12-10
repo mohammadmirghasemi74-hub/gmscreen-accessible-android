@@ -1,5 +1,6 @@
 package com.gmscreen.accessible.data.model
 
+import com.gmscreen.accessible.util.I18n
 data class Channel(
     val serviceId: String,
     val serviceName: String,
@@ -31,9 +32,9 @@ data class Channel(
 
     fun getDisplayName(indexInFiltered: Int, keepGlobalNum: Boolean): String {
         val num = if (keepGlobalNum && realChannelNum > 0) realChannelNum else indexInFiltered
-        val typeLabel = if (isRadio) "رادیو" else "کانال"
-        val hdLabel = if (isHd) "اچ‌دی" else "معمولی"
-        val lockLabel = if (isLocked) "قفل" else "آزاد"
+        val typeLabel = if (isRadio) I18n._("رادیو") else I18n._("کانال")
+        val hdLabel = if (isHd) I18n._("اچ‌دی") else I18n._("معمولی")
+        val lockLabel = if (isLocked) I18n._("قفل") else I18n._("آزاد")
         return "$typeLabel $num: $serviceName - $hdLabel - $lockLabel"
     }
 }

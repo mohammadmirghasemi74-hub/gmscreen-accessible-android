@@ -1,5 +1,6 @@
 package com.gmscreen.accessible.player
 
+import com.gmscreen.accessible.util.I18n
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -63,7 +64,7 @@ class SatIpStreamPlayer(
                 listener?.onPlaybackBuffering()
                 val httpUrl = StreamRecorderManager.startStream(context, stbClient, stbIp, channel)
                 if (httpUrl.isNullOrBlank()) {
-                    listener?.onPlaybackError("خطا در برقراری اتصال استریم زنده")
+                    listener?.onPlaybackError(I18n._("خطا در برقراری اتصال استریم زنده"))
                     return@launch
                 }
 
@@ -76,7 +77,7 @@ class SatIpStreamPlayer(
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error playing stream", e)
-                listener?.onPlaybackError("خطا در پخش استریم: ${e.message}")
+                listener?.onPlaybackError(I18n.f("خطا در پخش استریم: {0}", e.message))
             }
         }
     }
@@ -110,7 +111,7 @@ class SatIpStreamPlayer(
 
     override fun onPlayerError(error: PlaybackException) {
         Log.e(TAG, "ExoPlayer playback error", error)
-        val msg = "خطا در دیکد استریم: ${error.localizedMessage ?: "فرمت تصویر یا صدای کانال پشتیبانی نشد"}"
+        val msg = I18n.f("خطا در دیکد استریم: {0}", error.localizedMessage ?: I18n._("فرمت تصویر یا صدای کانال پشتیبانی نشد"))
         listener?.onPlaybackError(msg)
     }
 

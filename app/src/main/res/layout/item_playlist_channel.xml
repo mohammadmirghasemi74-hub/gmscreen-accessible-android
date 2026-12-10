@@ -15,6 +15,6 @@
         android:textColor="@color/text_primary"
         android:textSize="15sp"
         android:buttonTint="@color/accent_blue"
-        android:text="001 - شبکه یک [تلویزیون]" />
+        android:text="@string/xml_sample_ch_num" />
 
 </LinearLayout>

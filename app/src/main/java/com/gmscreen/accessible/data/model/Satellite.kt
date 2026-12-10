@@ -1,5 +1,6 @@
 package com.gmscreen.accessible.data.model
 
+import com.gmscreen.accessible.util.I18n
 data class Satellite(
     val satIndex: Int,
     val satName: String,
@@ -12,7 +13,7 @@ data class Satellite(
         return if (satIndex == -1) {
             satName
         } else {
-            "$satName ($channelCount شبکه)"
+            I18n.f("{0} ({1} شبکه)", satName, channelCount)
         }
     }
 }

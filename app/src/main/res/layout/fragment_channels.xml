@@ -22,7 +22,7 @@
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:text="@string/mode_tv"
-            android:contentDescription="تغییر حالت به رادیو یا تلویزیون"
+            android:contentDescription="@string/xml_acc_tv_radio"
             android:textColor="@color/white"
             android:textSize="14sp"
             android:textStyle="bold"
@@ -74,8 +74,8 @@
             android:singleLine="true"
             android:ellipsize="end"
             android:paddingHorizontal="10dp"
-            android:text="فیلتر ماهواره: همه ماهواره‌ها"
-            android:contentDescription="فیلتر ماهواره: همه ماهواره‌ها"
+            android:text="@string/xml_sat_filter_all"
+            android:contentDescription="@string/xml_sat_filter_all"
             android:textColor="@color/text_primary"
             android:textSize="12sp"
             app:strokeColor="@color/card_border"
@@ -93,7 +93,7 @@
         android:background="@color/card_bg_subtle"
         android:paddingHorizontal="16dp"
         android:paddingVertical="7dp"
-        android:text="در حال بارگذاری کانال‌ها…"
+        android:text="@string/xml_loading_channels"
         android:textColor="@color/accent_yellow"
         android:textSize="13sp"
         android:textStyle="bold"
@@ -117,7 +117,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="در حال پخش صوتی: ..."
+            android:text="@string/xml_audio_playing_stub"
             android:textColor="@color/white"
             android:textSize="14sp"
             android:textStyle="bold"
@@ -128,8 +128,8 @@
             android:layout_width="wrap_content"
             android:layout_height="44dp"
             android:layout_marginEnd="6dp"
-            android:text="ضبط صوتی"
-            android:contentDescription="شروع یا توقف ضبط این جریان صوتی روی گوشی"
+            android:text="@string/xml_rec_audio_short"
+            android:contentDescription="@string/xml_acc_toggle_audio_rec_bar"
             android:textColor="@color/white"
             android:textSize="12sp"
             android:textStyle="bold"
@@ -140,14 +140,49 @@
             android:id="@+id/btnStopAudioPlayback"
             android:layout_width="wrap_content"
             android:layout_height="44dp"
-            android:text="توقف پخش"
-            android:contentDescription="توقف پخش صوتی در گوشی"
-            android:textColor="@color/white"
+            android:text="@string/xml_stop_playback"
+            android:contentDescription="@string/xml_acc_stop_audio_play"
+            android:textColor="@color/card_btn_text"
             android:textSize="12sp"
             app:backgroundTint="@color/card_bg_elevated"
             app:strokeColor="@color/card_border"
             app:strokeWidth="1dp"
             app:cornerRadius="12dp" />
+    </LinearLayout>
+
+    <!-- Now Playing Spotlight Card (decorative live indicator; non-focusable so TalkBack stays pure) -->
+    <LinearLayout
+        android:id="@+id/cardNowPlayingSpotlight"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/card_channel_playing_bg"
+        android:layout_marginHorizontal="10dp"
+        android:layout_marginTop="4dp"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="7dp"
+        android:visibility="gone"
+        android:importantForAccessibility="noHideDescendants">
+
+        <View
+            android:id="@+id/dotNowPlaying"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:background="@drawable/badge_playing_pill" />
+
+        <TextView
+            android:id="@+id/txtNowPlayingSpotlight"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="@string/now_playing_idle"
+            android:textColor="@color/text_primary"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end" />
     </LinearLayout>
 
     <!-- Jump to First / Last Channel Buttons Row (Visibility controlled by Settings) -->
@@ -166,9 +201,9 @@
             android:layout_height="44dp"
             android:layout_weight="1"
             android:layout_marginEnd="4dp"
-            android:text="▲ پرش به اولین کانال"
-            android:contentDescription="پرش به ابتدای لیست کانال‌ها (کانال اول)"
-            android:textColor="@color/white"
+            android:text="@string/xml_sym_jump_first"
+            android:contentDescription="@string/xml_acc_jump_first"
+            android:textColor="@color/card_btn_text"
             android:textSize="12sp"
             app:backgroundTint="@color/card_bg"
             app:strokeColor="@color/card_border"
@@ -181,9 +216,9 @@
             android:layout_height="44dp"
             android:layout_weight="1"
             android:layout_marginStart="4dp"
-            android:text="▼ پرش به آخرین کانال"
-            android:contentDescription="پرش به انتهای لیست کانال‌ها (کانال آخر)"
-            android:textColor="@color/white"
+            android:text="@string/xml_sym_jump_last"
+            android:contentDescription="@string/xml_acc_jump_last"
+            android:textColor="@color/card_btn_text"
             android:textSize="12sp"
             app:backgroundTint="@color/card_bg"
             app:strokeColor="@color/card_border"
@@ -199,6 +234,119 @@
         android:layout_weight="1"
         android:paddingVertical="4dp"
         android:clipToPadding="false" />
+
+    <!-- Customizable Quick Channel Studio Dock (Show/Hide every button individually in Accessibility Settings) -->
+    <HorizontalScrollView
+        android:id="@+id/scrollChannelDock"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/card_bg_subtle"
+        android:scrollbars="none"
+        android:paddingHorizontal="8dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="2dp">
+
+        <LinearLayout
+            android:id="@+id/layoutChannelStudioDock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDockPlayVideo"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:text="@string/btn_play_channel"
+                android:textColor="@color/white"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_play_vector"
+                app:iconGravity="textStart"
+                app:iconTint="@color/white"
+                app:backgroundTint="@color/primary"
+                app:cornerRadius="12dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDockPlayAudio"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:text="@string/dock_play_audio"
+                android:textColor="@color/card_btn_text"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_audio_stream"
+                app:iconGravity="textStart"
+                app:iconTint="@color/card_btn_text"
+                app:backgroundTint="@color/card_bg_elevated"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="12dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDockRecVideo"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:text="@string/dock_rec_video"
+                android:textColor="@color/white"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_record_dot"
+                app:iconGravity="textStart"
+                app:iconTint="@color/white"
+                app:backgroundTint="@color/accent_red"
+                app:cornerRadius="12dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDockRecAudio"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:text="@string/dock_rec_audio"
+                android:textColor="@color/white"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_audio_stream"
+                app:iconGravity="textStart"
+                app:iconTint="@color/white"
+                app:backgroundTint="@color/accent_purple"
+                app:cornerRadius="12dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDockEpg"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:text="@string/dock_epg"
+                android:textColor="@color/card_btn_text"
+                android:textSize="11.5sp"
+                app:icon="@drawable/ic_epg_guide"
+                app:iconGravity="textStart"
+                app:iconTint="@color/card_btn_text"
+                app:backgroundTint="@color/card_bg_elevated"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="12dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDockInfo"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:text="@string/dock_info"
+                android:textColor="@color/card_btn_text"
+                android:textSize="11.5sp"
+                app:icon="@drawable/ic_info_circle"
+                app:iconGravity="textStart"
+                app:iconTint="@color/card_btn_text"
+                app:backgroundTint="@color/card_bg_elevated"
+                app:strokeColor="@color/card_border"
+                app:strokeWidth="1dp"
+                app:cornerRadius="12dp" />
+        </LinearLayout>
+    </HorizontalScrollView>
 
     <!-- Bottom Actions Bar (Orderly, non-intrusive bottom bar) -->
     <LinearLayout
@@ -218,9 +366,9 @@
             android:layout_height="46dp"
             android:layout_weight="1"
             android:layout_marginHorizontal="3dp"
-            android:text="📁 ضبط‌ها"
-            android:contentDescription="مشاهده فایل‌های ضبط‌شده در حافظه گوشی"
-            android:textColor="@color/white"
+            android:text="@string/xml_sym_recordings"
+            android:contentDescription="@string/xml_acc_view_phone_recs"
+            android:textColor="@color/card_btn_text"
             android:textSize="12sp"
             android:textStyle="bold"
             app:backgroundTint="@color/card_bg_elevated"
@@ -235,8 +383,8 @@
             android:layout_height="46dp"
             android:layout_weight="1"
             android:layout_marginHorizontal="3dp"
-            android:text="🎙 دستیار صوتی"
-            android:contentDescription="دستیار صوتی: برای شنیدن و گفتن دستور صوتی ضربه بزنید"
+            android:text="@string/xml_sym_voice_assist"
+            android:contentDescription="@string/xml_acc_bottom_mic"
             android:textColor="@color/white"
             android:textSize="12sp"
             android:textStyle="bold"
@@ -250,8 +398,8 @@
             android:layout_height="46dp"
             android:layout_weight="1"
             android:layout_marginHorizontal="3dp"
-            android:text="🔄 به‌روزرسانی"
-            android:contentDescription="به‌روزرسانی لیست شبکه‌ها از رسیور"
+            android:text="@string/xml_sym_refresh"
+            android:contentDescription="@string/xml_acc_refresh_channels"
             android:textColor="@color/white"
             android:textSize="12sp"
             android:textStyle="bold"

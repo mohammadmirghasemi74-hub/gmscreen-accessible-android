@@ -13,6 +13,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.util.Log
+import com.gmscreen.accessible.util.I18n
 
 class VoiceController(
     private val context: Context,
@@ -38,6 +39,14 @@ class VoiceController(
     }
 
     fun isCurrentlyListening(): Boolean = isListening
+
+    private fun speechLocaleTag(): String {
+        return when (I18n.currentLang()) {
+            I18n.LANG_EN -> "en-US"
+            I18n.LANG_AR -> "ar-SA"
+            else -> "fa-IR"
+        }
+    }
 
     private fun requestAudioFocus() {
         try {
@@ -100,13 +109,13 @@ class VoiceController(
                     speechRecognizer?.setRecognitionListener(this)
                 }
 
+                val sttLang = speechLocaleTag()
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fa-IR")
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, sttLang)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, sttLang)
                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 10)
                     putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-                    // High-accuracy speech thresholds: prevents early cutoffs
                     putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 3500L)
                     putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
                     putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
@@ -120,7 +129,7 @@ class VoiceController(
                 Log.e(TAG, "Error starting voice recognition: ${e.message}")
                 isListening = false
                 abandonAudioFocus()
-                listener.onError("خطا در راه‌اندازی ضبط صدا")
+                listener.onError(I18n.tr("خطا در راه‌اندازی ضبط صدا", "Error starting speech recognition", "خطأ في بدء التعرف الصوتي"))
             }
         }
     }
@@ -173,16 +182,16 @@ class VoiceController(
         isListening = false
         abandonAudioFocus()
         val message = when (error) {
-            SpeechRecognizer.ERROR_AUDIO -> "خطای ضبط صدا"
-            SpeechRecognizer.ERROR_CLIENT -> "خطای داخلی سرویس گفتار"
-            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "عدم دسترسی به میکروفون"
-            SpeechRecognizer.ERROR_NETWORK -> "خطای شبکه اینترنت"
-            SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "پایان زمان برقراری ارتباط با شبکه"
-            SpeechRecognizer.ERROR_NO_MATCH -> "صدایی شناسایی نشد"
-            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "سرویس تشخیص صدا مشغول است"
-            SpeechRecognizer.ERROR_SERVER -> "خطای سرور تشخیص صدا"
-            SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "صدایی شنیده نشد"
-            else -> "خطای نامشخص تشخیص صدا"
+            SpeechRecognizer.ERROR_AUDIO -> I18n.tr("خطای ضبط صدا", "Audio recording error", "خطأ في تسجيل الصوت")
+            SpeechRecognizer.ERROR_CLIENT -> I18n.tr("خطای داخلی سرویس گفتار", "Speech service client error", "خطأ داخلي في خدمة التعرف الصوتي")
+            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> I18n.tr("عدم دسترسی به میکروفون", "Microphone permission not granted", "لا توجد صلاحية للوصول إلى الميكروفون")
+            SpeechRecognizer.ERROR_NETWORK -> I18n.tr("خطای شبکه اینترنت", "Network connection error", "خطأ في اتصال الشبكة")
+            SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> I18n.tr("پایان زمان برقراری ارتباط با شبکه", "Speech network timeout", "انتهت مهلة الاتصال بالشبكة")
+            SpeechRecognizer.ERROR_NO_MATCH -> I18n.tr("صدایی شناسایی نشد", "No speech recognized", "لم يتم التعرف على أي صوت")
+            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> I18n.tr("سرویس تشخیص صدا مشغول است", "Speech recognizer is busy", "خدمة التعرف الصوتي مشغولة حالياً")
+            SpeechRecognizer.ERROR_SERVER -> I18n.tr("خطای سرور تشخیص صدا", "Speech server error", "خطأ في خادم التعرف الصوتي")
+            SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> I18n.tr("صدایی شنیده نشد", "No speech heard (timeout)", "لم يُسمع أي صوت")
+            else -> I18n.tr("خطای نامشخص تشخیص صدا", "Unknown speech recognition error", "خطأ غير معروف في التعرف الصوتي")
         }
         listener.onError(message)
     }
@@ -194,7 +203,7 @@ class VoiceController(
         if (matches.isNotEmpty()) {
             listener.onResults(matches)
         } else {
-            listener.onError("فرمانی شناسایی نشد")
+            listener.onError(I18n.tr("فرمانی شناسایی نشد", "No command recognized", "لم يتم التعرف على أي أمر"))
         }
     }
 

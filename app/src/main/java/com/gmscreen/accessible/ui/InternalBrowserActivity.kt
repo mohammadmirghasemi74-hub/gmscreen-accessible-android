@@ -1,5 +1,6 @@
 package com.gmscreen.accessible.ui
 
+import com.gmscreen.accessible.util.I18n
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -42,14 +43,21 @@ class InternalBrowserActivity : AppCompatActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(com.gmscreen.accessible.util.I18n.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.gmscreen.accessible.util.ThemeHelper.applyNightMode()
         super.onCreate(savedInstanceState)
+        com.gmscreen.accessible.util.I18n.applyDirection(this)
         setContentView(R.layout.activity_internal_browser)
+        com.gmscreen.accessible.util.ThemeHelper.applyToActivity(this)
 
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbarBrowser)
         val webView = findViewById<WebView>(R.id.webViewContent)
 
-        val title = intent.getStringExtra(EXTRA_TITLE) ?: "راهنما"
+        val title = intent.getStringExtra(EXTRA_TITLE) ?: I18n._("راهنما")
         val htmlContent = intent.getStringExtra(EXTRA_HTML_CONTENT)
         val filePath = intent.getStringExtra(EXTRA_FILE_PATH)
         val assetFile = intent.getStringExtra(EXTRA_ASSET_FILE)
@@ -74,11 +82,11 @@ class InternalBrowserActivity : AppCompatActivity() {
         } else if (!filePath.isNullOrBlank()) {
             webView.loadUrl("file://$filePath")
         } else {
-            val file = assetFile ?: "help.htm"
+            val file = assetFile ?: com.gmscreen.accessible.util.I18n.helpAsset("help")
             val url = "file:///android_asset/help/$file"
             webView.loadUrl(url)
         }
 
-        AccessibilityHelper.announce(toolbar, "صفحه $title باز شد")
+        AccessibilityHelper.announce(toolbar, I18n.f("صفحه {0} باز شد", title))
     }
 }

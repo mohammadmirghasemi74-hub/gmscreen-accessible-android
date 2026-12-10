@@ -1,5 +1,6 @@
 package com.gmscreen.accessible.util
 
+import com.gmscreen.accessible.util.I18n
 import android.content.Context
 import android.os.Build
 import android.util.Log
@@ -54,17 +55,17 @@ object AppLogger {
                         val breadcrumbs = memoryLogs.takeLast(20).joinToString("\n")
                         val errorReport = buildString {
                             appendLine("==============================================================")
-                            appendLine("گزارش خطای هوشمند GM Screen Accessible")
-                            appendLine("زمان وقوع: $timeStr")
-                            appendLine("دستگاه: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})")
-                            appendLine("تگ خطا: $tag")
-                            appendLine("پیام خطا: $message")
+                            appendLine(I18n._("گزارش خطای هوشمند GM Screen Accessible"))
+                            appendLine(I18n.f("زمان وقوع: {0}", timeStr))
+                            appendLine(I18n.f("دستگاه: {0} {1} (Android {2})", Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE))
+                            appendLine(I18n.f("تگ خطا: {0}", tag))
+                            appendLine(I18n.f("پیام خطا: {0}", message))
                             if (errStr.isNotBlank()) {
-                                appendLine("جزئیات استک‌تریس:")
+                                appendLine(I18n._("جزئیات استک‌تریس:"))
                                 appendLine(errStr)
                             }
                             appendLine("--------------------------------------------------------------")
-                            appendLine("رویدادهای اخیر سیستم قبل از بروز خطا (Context Breadcrumbs):")
+                            appendLine(I18n._("رویدادهای اخیر سیستم قبل از بروز خطا (Context Breadcrumbs):"))
                             appendLine(breadcrumbs)
                             appendLine("==============================================================")
                             appendLine()
@@ -144,15 +145,29 @@ object AppLogger {
     fun getRecentLogs(context: Context? = null): String {
         ensureLogsLoaded(context)
         synchronized(lock) {
-            val deviceHeader = """
-                === سیستم خطایابی و ثبت رویدادهای GM Screen Accessible ===
-                دستگاه: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})
-                تعداد سطرهای ثبت‌شده: ${memoryLogs.size}
-                ==========================================================
-            """.trimIndent()
+            val titleLine = I18n.tr(
+                "=== سیستم خطایابی و ثبت رویدادهای GM Screen Accessible ===",
+                "=== GM Screen Accessible Diagnostics & Event Log ===",
+                "=== نظام تشخيص الأخطاء وسجل الأحداث GM Screen Accessible ==="
+            )
+            val devLine = I18n.tr(
+                "دستگاه: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})",
+                "Device: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})",
+                "الجهاز: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})"
+            )
+            val countLine = I18n.tr(
+                "تعداد سطرهای ثبت‌شده: ${memoryLogs.size}",
+                "Logged lines: ${memoryLogs.size}",
+                "عدد الأسطر المسجلة: ${memoryLogs.size}"
+            )
+            val deviceHeader = "$titleLine\n$devLine\n$countLine\n=========================================================="
 
             return if (memoryLogs.isEmpty()) {
-                "$deviceHeader\n\nهنوز خطایی یا رویدادی در سیستم ثبت نشده است."
+                "$deviceHeader\n\n" + I18n.tr(
+                    "هنوز خطایی یا رویدادی در سیستم ثبت نشده است.",
+                    "No errors or events have been logged yet.",
+                    "لم يتم تسجيل أي أخطاء أو أحداث حتى الآن."
+                )
             } else {
                 "$deviceHeader\n\n" + memoryLogs.joinToString("\n")
             }
@@ -168,13 +183,36 @@ object AppLogger {
             .replace(">", "&gt;")
             .replace("\n", "<br>")
 
+        val htmlLang = I18n.currentLang()
+        val htmlDir = if (I18n.isRtl()) "rtl" else "ltr"
+        val htmlTitle = I18n.tr(
+            "گزارش کامل رویدادها و خطاهای سیستم",
+            "Full System Event & Error Report",
+            "تقرير الأحداث والأخطاء الكامل للنظام"
+        )
+        val h1Title = I18n.tr(
+            "گزارش رویدادها و خطایابی نرم‌افزار GM Screen",
+            "GM Screen Diagnostics & Event Report",
+            "تقرير تشخيص الأخطاء وأحداث برنامج GM Screen"
+        )
+        val infoDevice = I18n.tr(
+            "دستگاه: ${Build.MANUFACTURER} ${Build.MODEL} (اندروید ${Build.VERSION.RELEASE})",
+            "Device: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})",
+            "الجهاز: ${Build.MANUFACTURER} ${Build.MODEL} (أندرويد ${Build.VERSION.RELEASE})"
+        )
+        val infoDesc = I18n.tr(
+            "این گزارش جهت بررسی خطاهای شبکه، رسیور و ریموت کنترل تهیه شده است.",
+            "This report is generated to diagnose network, STB receiver, and remote control issues.",
+            "تم إنشاء هذا التقرير لفحص مشاكل الشبكة وجهاز الاستقبال والريموت."
+        )
+
         return """
             <!DOCTYPE html>
-            <html lang="fa" dir="rtl">
+            <html lang="$htmlLang" dir="$htmlDir">
             <head>
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>گزارش کامل رویدادها و خطاهای سیستم</title>
+                <title>$htmlTitle</title>
                 <style>
                     body {
                         font-family: Tahoma, Segoe UI, sans-serif;
@@ -213,10 +251,10 @@ object AppLogger {
                 </style>
             </head>
             <body>
-                <h1>گزارش رویدادها و خطایابی نرم‌افزار GM Screen</h1>
+                <h1>$h1Title</h1>
                 <div class="info-box">
-                    دستگاه: ${Build.MANUFACTURER} ${Build.MODEL} (اندروید ${Build.VERSION.RELEASE})<br>
-                    این گزارش جهت بررسی خطاهای شبکه، رسیور و ریموت کنترل تهیه شده است.
+                    $infoDevice<br>
+                    $infoDesc
                 </div>
                 <div class="log-container">$escaped</div>
             </body>

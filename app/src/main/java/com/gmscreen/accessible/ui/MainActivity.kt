@@ -1,11 +1,16 @@
 package com.gmscreen.accessible.ui
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
 import com.gmscreen.accessible.util.AppLogger
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
@@ -25,6 +30,8 @@ import com.gmscreen.accessible.ui.fragment.RemoteFragment
 import com.gmscreen.accessible.ui.fragment.SettingsFragment
 import com.gmscreen.accessible.ui.fragment.VoiceFragment
 import com.gmscreen.accessible.util.AccessibilityHelper
+import com.gmscreen.accessible.util.I18n
+import com.gmscreen.accessible.util.ThemeHelper
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -32,26 +39,41 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnActiveTab: MaterialButton
     private lateinit var btnQuickAccess: MaterialButton
     private lateinit var viewPager: ViewPager2
+    private var pillConnStatus: LinearLayout? = null
+    private var dotConnPulse: View? = null
+    private var txtConnPill: TextView? = null
+    private var pillMediaStatus: LinearLayout? = null
+    private var txtMediaPill: TextView? = null
+    private var btnThemeCyclePill: TextView? = null
+    private var pulseAnimator: ObjectAnimator? = null
 
-    private val tabTitles = listOf(
-        "اتصال به رسیور",
-        "کانال‌ها و پخش زنده",
-        "ریموت کنترل رسیور",
-        "ضبط و PVR",
-        "دستورات صوتی هوشمند",
-        "تنظیمات و راهنما",
-        "بکاپ و پشتیبان‌گیری"
-    )
+    private val tabTitles: List<String>
+        get() = listOf(
+            getString(R.string.tab_connection),
+            getString(R.string.tab_channels),
+            getString(R.string.tab_remote),
+            getString(R.string.tab_record),
+            getString(R.string.tab_voice),
+            getString(R.string.tab_settings),
+            getString(R.string.tab_backup)
+        )
 
     companion object {
         var activeInstance: MainActivity? = null
             private set
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(I18n.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeHelper.applyNightMode()
         super.onCreate(savedInstanceState)
         activeInstance = this
+        I18n.applyDirection(this)
         setContentView(R.layout.activity_main)
+        ThemeHelper.applyToActivity(this)
 
         com.gmscreen.accessible.util.TtsHelper.init(this)
         com.gmscreen.accessible.voice.VoiceCustomizationManager.init(this)
@@ -59,7 +81,14 @@ class MainActivity : AppCompatActivity() {
         btnActiveTab = findViewById(R.id.btnActiveTab)
         btnQuickAccess = findViewById(R.id.btnQuickAccess)
         viewPager = findViewById(R.id.viewPager)
+        pillConnStatus = findViewById(R.id.pillConnStatus)
+        dotConnPulse = findViewById(R.id.dotConnPulse)
+        txtConnPill = findViewById(R.id.txtConnPill)
+        pillMediaStatus = findViewById(R.id.pillMediaStatus)
+        txtMediaPill = findViewById(R.id.txtMediaPill)
+        btnThemeCyclePill = findViewById(R.id.btnThemeCyclePill)
 
+        setupStudioHeaderTelemetry()
         setupViewPager()
         setupTabSelectorDialog()
         setupStatusAnnouncer()
@@ -68,6 +97,75 @@ class MainActivity : AppCompatActivity() {
         observeReconnectEvents()
 
         checkAndRequestNotificationPermission()
+    }
+
+    private fun setupStudioHeaderTelemetry() {
+        btnThemeCyclePill?.let { btn ->
+            val updateThemeLabel = {
+                btn.text = when (ThemeHelper.currentTheme()) {
+                    ThemeHelper.THEME_LIGHT -> I18n.tr("☀ روشن", "☀ Light", "☀ نهاري")
+                    ThemeHelper.THEME_OLED -> "◐ OLED"
+                    else -> I18n.tr("🌙 تیره", "🌙 Dark", "🌙 ليلي")
+                }
+            }
+            updateThemeLabel()
+            btn.setOnClickListener {
+                ThemeHelper.cycleTheme()
+                recreate()
+            }
+        }
+
+        dotConnPulse?.let { dot ->
+            pulseAnimator = ObjectAnimator.ofFloat(dot, "alpha", 1f, 0.35f).apply {
+                duration = 950L
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+                start()
+            }
+        }
+
+        val repo = GMScreenApplication.instance.repository
+        lifecycleScope.launch {
+            repo.isConnected.collect { refreshHeaderPills() }
+        }
+        lifecycleScope.launch {
+            repo.isStbRecording.collect { refreshHeaderPills() }
+        }
+        lifecycleScope.launch {
+            repo.deviceModel.collect { refreshHeaderPills() }
+        }
+    }
+
+    fun refreshHeaderPills() {
+        val repo = GMScreenApplication.instance.repository
+        val isConn = repo.isConnected.value
+        val model = repo.deviceModel.value
+        val isRec = com.gmscreen.accessible.player.StreamRecorderManager.isRecording || repo.isStbRecording.value
+        val isPlay = com.gmscreen.accessible.player.AudioStreamPlayer.isPlaying
+
+        if (isConn) {
+            pillConnStatus?.setBackgroundResource(R.drawable.pill_status_live)
+            txtConnPill?.text = if (model.isNotBlank()) model.take(14) else I18n.tr("متصل", "Connected", "متصل")
+            txtConnPill?.setTextColor(resources.getColor(R.color.accent_green, null))
+        } else {
+            pillConnStatus?.setBackgroundResource(R.drawable.pill_status_idle)
+            txtConnPill?.text = I18n.tr("آفلاین", "Offline", "غير متصل")
+            txtConnPill?.setTextColor(resources.getColor(R.color.text_secondary, null))
+        }
+
+        if (isRec) {
+            pillMediaStatus?.visibility = View.VISIBLE
+            pillMediaStatus?.setBackgroundResource(R.drawable.pill_status_rec)
+            txtMediaPill?.text = "● REC"
+            txtMediaPill?.setTextColor(resources.getColor(R.color.accent_red, null))
+        } else if (isPlay) {
+            pillMediaStatus?.visibility = View.VISIBLE
+            pillMediaStatus?.setBackgroundResource(R.drawable.pill_status_live)
+            txtMediaPill?.text = "● LIVE"
+            txtMediaPill?.setTextColor(resources.getColor(R.color.accent_green, null))
+        } else {
+            pillMediaStatus?.visibility = View.GONE
+        }
     }
 
     private val requestNotificationPermission = registerForActivityResult(
@@ -98,17 +196,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun showExitConfirmationDialog() {
         MaterialAlertDialogBuilder(this)
-            .setTitle("خروج از برنامه یا اجرا در پس‌زمینه")
-            .setMessage("آیا می‌خواهید برنامه برای اجرای زمان‌بندی‌های ضبط و اعلام صوتی تغییر کانال‌ها در پس‌زمینه فعال بماند، یا به طور کامل بسته شود؟")
-            .setPositiveButton("اجرا در پس‌زمینه (فعال ماندن)") { _, _ ->
+            .setTitle(I18n._("خروج از برنامه یا اجرا در پس‌زمینه"))
+            .setMessage(I18n._("آیا می‌خواهید برنامه برای اجرای زمان‌بندی‌های ضبط و اعلام صوتی تغییر کانال‌ها در پس‌زمینه فعال بماند، یا به طور کامل بسته شود؟"))
+            .setPositiveButton(I18n._("اجرا در پس‌زمینه (فعال ماندن)")) { _, _ ->
                 GMScreenApplication.instance.isBackgroundModePinned = true
                 com.gmscreen.accessible.service.GMScreenBackgroundService.startService(this)
-                val msg = "برنامه در پس‌زمینه فعال باقی ماند"
+                val msg = I18n._("برنامه در پس‌زمینه فعال باقی ماند")
                 AccessibilityHelper.announce(btnActiveTab, msg)
                 android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show()
                 moveTaskToBack(true)
             }
-            .setNegativeButton("خروج کامل از برنامه") { _, _ ->
+            .setNegativeButton(I18n._("خروج کامل از برنامه")) { _, _ ->
                 com.gmscreen.accessible.service.GMScreenBackgroundService.markExiting()
                 com.gmscreen.accessible.player.AudioStreamPlayer.stop()
                 com.gmscreen.accessible.player.StreamRecorderManager.flushAndCloseRecordingSync()
@@ -119,11 +217,12 @@ class MainActivity : AppCompatActivity() {
                 finishAffinity()
                 android.os.Process.killProcess(android.os.Process.myPid())
             }
-            .setNeutralButton("انصراف", null)
+            .setNeutralButton(I18n._("انصراف"), null)
             .show()
     }
 
     override fun onDestroy() {
+        pulseAnimator?.cancel()
         super.onDestroy()
         if (activeInstance == this) {
             activeInstance = null
@@ -139,12 +238,12 @@ class MainActivity : AppCompatActivity() {
                         if (GMScreenApplication.instance.appConfig.soundCuesEnabled) {
                             AccessibilityHelper.playDisconnectSoundCue()
                         }
-                        val msg = "ارتباط با رسیور قطع شد. در حال تلاش برای اتصال هوشمند مجدد..."
+                        val msg = I18n._("ارتباط با رسیور قطع شد. در حال تلاش برای اتصال هوشمند مجدد...")
                         AccessibilityHelper.announce(btnActiveTab, msg)
                         AccessibilityHelper.vibrateWarning(this@MainActivity)
                     }
                     is StbRepository.ReconnectEvent.Reconnected -> {
-                        val msg = "اتصال به رسیور مجدداً برقرار شد"
+                        val msg = I18n._("اتصال به رسیور مجدداً برقرار شد")
                         AccessibilityHelper.announce(btnActiveTab, msg)
                         AccessibilityHelper.vibrateSuccess(this@MainActivity)
                         if (GMScreenApplication.instance.appConfig.soundCuesEnabled) {
@@ -155,7 +254,7 @@ class MainActivity : AppCompatActivity() {
                         if (GMScreenApplication.instance.appConfig.soundCuesEnabled) {
                             AccessibilityHelper.playDisconnectSoundCue()
                         }
-                        val msg = "برنامه نتوانست مجدداً به رسیور متصل شود؛ بازگشت به صفحه اتصال"
+                        val msg = I18n._("برنامه نتوانست مجدداً به رسیور متصل شود؛ بازگشت به صفحه اتصال")
                         AccessibilityHelper.announce(btnActiveTab, msg)
                         AccessibilityHelper.vibrateWarning(this@MainActivity)
                         switchToTab(0)
@@ -224,7 +323,7 @@ class MainActivity : AppCompatActivity() {
                     switchToTab(which)
                     dialog.dismiss()
                 }
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton(I18n._("انصراف"), null)
                 .show()
         }
     }
@@ -234,7 +333,7 @@ class MainActivity : AppCompatActivity() {
             viewPager.setCurrentItem(position, true)
             updateActiveTabUi(position)
             val title = tabTitles[position]
-            AccessibilityHelper.announce(btnActiveTab, "انتقال به سربرگ $title")
+            AccessibilityHelper.announce(btnActiveTab, I18n.f("انتقال به سربرگ {0}", title))
         }
     }
 
@@ -250,7 +349,7 @@ class MainActivity : AppCompatActivity() {
 
         androidx.core.view.ViewCompat.addAccessibilityAction(
             btnActiveTab,
-            "خواندن گزارش وضعیت رسیور و برنامه"
+            I18n._("خواندن گزارش وضعیت رسیور و برنامه")
         ) { _, _ ->
             com.gmscreen.accessible.util.StatusHelper.announceStatus(
                 this,
@@ -262,10 +361,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateActiveTabUi(position: Int) {
-        val title = tabTitles.getOrElse(position) { "سربرگ" }
-        val buttonText = "سربرگ فعال: $title (برای تغییر کلیک کنید)"
+        val title = tabTitles.getOrElse(position) { I18n._("سربرگ") }
+        val buttonText = I18n.f("سربرگ فعال: {0} (برای تغییر کلیک کنید)", title)
         btnActiveTab.text = buttonText
-        btnActiveTab.contentDescription = "سربرگ فعال: $title. برای تغییر سربرگ دو بار ضربه بزنید. برای شنیدن گزارش وضعیت رسیور و ضبط، لمس طولانی کنید."
+        btnActiveTab.contentDescription = I18n.f("سربرگ فعال: {0}. برای تغییر سربرگ دو بار ضربه بزنید. برای شنیدن گزارش وضعیت رسیور و ضبط، لمس طولانی کنید.", title)
     }
 
     override fun onRequestPermissionsResult(

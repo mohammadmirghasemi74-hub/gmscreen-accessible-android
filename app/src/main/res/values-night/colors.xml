@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Midnight Studio Dark Palette (values-night/ -> MODE_NIGHT_YES) -->
+    <color name="dark_bg">#FF0B0F19</color>
+    <color name="header_bg">#FF0F1624</color>
+    <color name="header_btn_bg">#FF192438</color>
+    <color name="header_btn_stroke">#FF38517A</color>
+    <color name="card_bg">#FF131B2C</color>
+    <color name="card_bg_elevated">#FF1D273B</color>
+    <color name="card_bg_subtle">#FF0F1624</color>
+    <color name="card_border">#FF2A364B</color>
+    <color name="card_border_playing">#FF10B981</color>
+    <color name="playing_card_bg">#FF102822</color>
+    <color name="card_btn_text">#FFF8FAFC</color>
+
+    <!-- Brand Accents -->
+    <color name="primary">#FF0284C7</color>
+    <color name="primary_light">#FF38BDF8</color>
+    <color name="primary_variant">#FF1D4ED8</color>
+    <color name="primary_container">#FF1E2B4A</color>
+    <color name="secondary">#FFF59E0B</color>
+    <color name="secondary_variant">#FFD97706</color>
+    <color name="secondary_container">#FF3D2C0E</color>
+
+    <!-- Functional Accents -->
+    <color name="accent_green">#FF10B981</color>
+    <color name="accent_green_container">#FF064E3B</color>
+    <color name="accent_red">#FFEF4444</color>
+    <color name="accent_red_container">#FF450A0A</color>
+    <color name="accent_yellow">#FFFBBF24</color>
+    <color name="accent_amber">#FFF59E0B</color>
+    <color name="accent_blue">#FF38BDF8</color>
+    <color name="accent_purple">#FF8B5CF6</color>
+
+    <!-- Crisp High-Contrast Typography & Separators -->
+    <color name="text_primary">#FFF8FAFC</color>
+    <color name="text_secondary">#FF94A3B8</color>
+    <color name="text_muted">#FF64748B</color>
+    <color name="divider">#FF1F2538</color>
+</resources>

@@ -1,5 +1,6 @@
 package com.gmscreen.accessible.util
 
+import com.gmscreen.accessible.util.I18n
 import java.util.Calendar
 
 data class EpgProgram(
@@ -43,7 +44,7 @@ object EpgHelper {
         val m = parseEpgMinutes(rawTime) ?: return rawTime
         val h = m / 60
         val mn = m % 60
-        return if (mn == 0) "ساعت $h" else "ساعت $h و $mn دقیقه"
+        return if (mn == 0) I18n.f("ساعت {0}", h) else I18n.f("ساعت {0} و {1} دقیقه", h, mn)
     }
 
     fun extractAllPrograms(epgPayload: Map<String, Any>?): List<EpgProgram> {
@@ -150,27 +151,27 @@ object EpgHelper {
         return when (detailLevel) {
             1 -> {
                 if (sFmt.isNotBlank() && eFmt.isNotBlank()) {
-                    "برنامه در حال پخش: $title، از $sFmt تا $eFmt"
+                    I18n.f("برنامه در حال پخش: {0}، از {1} تا {2}", title, sFmt, eFmt)
                 } else if (eFmt.isNotBlank()) {
-                    "برنامه در حال پخش: $title، تا $eFmt"
+                    I18n.f("برنامه در حال پخش: {0}، تا {1}", title, eFmt)
                 } else {
-                    "برنامه در حال پخش: $title"
+                    I18n.f("برنامه در حال پخش: {0}", title)
                 }
             }
             2 -> {
                 val timePart = if (sFmt.isNotBlank() && eFmt.isNotBlank()) {
-                    " از $sFmt تا $eFmt"
+                    I18n.f(" از {0} تا {1}", sFmt, eFmt)
                 } else if (eFmt.isNotBlank()) {
-                    " تا $eFmt"
+                    I18n.f(" تا {0}", eFmt)
                 } else ""
                 val nextPart = if (next != null) {
                     val ns = formatFriendlyTime(next.startRaw)
-                    if (ns.isNotBlank()) "؛ برنامه بعدی: ${next.title} ($ns)" else "؛ برنامه بعدی: ${next.title}"
+                    if (ns.isNotBlank()) I18n.f("؛ برنامه بعدی: {0} ({1})", next.title, ns) else I18n.f("؛ برنامه بعدی: {0}", next.title)
                 } else ""
-                "برنامه در حال پخش: $title$timePart$nextPart"
+                I18n.f("برنامه در حال پخش: {0}{1}{2}", title, timePart, nextPart)
             }
             else -> { // 0
-                "برنامه در حال پخش: $title"
+                I18n.f("برنامه در حال پخش: {0}", title)
             }
         }
     }

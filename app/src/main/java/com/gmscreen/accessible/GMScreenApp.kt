@@ -77,9 +77,11 @@ class GMScreenApplication : Application() {
         }
 
         appConfig = AppConfig(this)
+        com.gmscreen.accessible.util.ThemeHelper.applyNightMode(appConfig.appTheme)
+        com.gmscreen.accessible.util.I18n.applyAppLocales(appConfig.appLanguage)
         repository = StbRepository(this)
         com.gmscreen.accessible.util.TtsHelper.init(this)
-        AppLogger.i("App", "GMScreen Application started (v2.3.33)")
+        AppLogger.i("App", "GMScreen Studio Application started (v2.4.0)")
     }
 
     companion object {

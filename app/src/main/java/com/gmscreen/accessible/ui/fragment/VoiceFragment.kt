@@ -1,5 +1,6 @@
 package com.gmscreen.accessible.ui.fragment
 
+import com.gmscreen.accessible.util.I18n
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -43,7 +44,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
         if (isGranted) {
             startSpeech()
         } else {
-            val msg = "مجوز دسترسی به میکروفون داده نشد"
+            val msg = I18n._("مجوز دسترسی به میکروفون داده نشد")
             txtVoiceStatus.text = msg
             AccessibilityHelper.announce(txtVoiceStatus, msg)
         }
@@ -65,6 +66,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
         voiceController = VoiceController(requireContext(), this)
 
         setupListeners()
+        com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(view)
 
         return view
     }
@@ -81,18 +83,18 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
         }
 
         btnVoiceHelp.setOnClickListener {
-            InternalBrowserActivity.open(requireContext(), "voice_help.htm", "راهنمای کامل دستورات صوتی")
+            InternalBrowserActivity.open(requireContext(), com.gmscreen.accessible.util.I18n.helpAsset("voice_help"), I18n._("راهنمای کامل دستورات صوتی"))
         }
     }
 
     private fun startSpeech() {
         if (voiceController?.isCurrentlyListening() == true) {
             voiceController?.stopListening()
-            btnMic.text = "شروع گفتار"
-            txtVoiceStatus.text = "شنیدن صدا متوقف شد"
-            AccessibilityHelper.announce(txtVoiceStatus, "شنیدن صدا متوقف شد")
+            btnMic.text = I18n._("شروع گفتار")
+            txtVoiceStatus.text = I18n._("شنیدن صدا متوقف شد")
+            AccessibilityHelper.announce(txtVoiceStatus, I18n._("شنیدن صدا متوقف شد"))
         } else {
-            btnMic.text = "در حال گوش دادن…"
+            btnMic.text = I18n._("در حال گوش دادن…")
             txtVoiceStatus.text = getString(R.string.voice_listening)
             txtRecognizedQuery.visibility = View.GONE
             txtExecutionResult.visibility = View.GONE
@@ -105,16 +107,16 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
     }
 
     override fun onReady() {
-        txtVoiceStatus.text = "میکروفون فعال شد، اکنون صحبت کنید…"
+        txtVoiceStatus.text = I18n._("میکروفون فعال شد، اکنون صحبت کنید…")
     }
 
     override fun onListening() {
-        txtVoiceStatus.text = "در حال دریافت صدا…"
+        txtVoiceStatus.text = I18n._("در حال دریافت صدا…")
     }
 
     override fun onResults(candidates: List<String>) {
-        btnMic.text = "شروع گفتار"
-        txtVoiceStatus.text = "صدا دریافت شد، در حال پردازش…"
+        btnMic.text = I18n._("شروع گفتار")
+        txtVoiceStatus.text = I18n._("صدا دریافت شد، در حال پردازش…")
 
         val channels = repository.channels.value
 
@@ -123,8 +125,8 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
             val rcuAction = ChannelMatcher.matchVoiceAction(text)
             if (rcuAction != null) {
                 txtRecognizedQuery.visibility = View.VISIBLE
-                txtRecognizedQuery.text = "عبارت شنیده شده: «$text»"
-                AccessibilityHelper.announce(txtRecognizedQuery, "شنیده شد: $text")
+                txtRecognizedQuery.text = I18n.f("عبارت شنیده شده: «{0}»", text)
+                AccessibilityHelper.announce(txtRecognizedQuery, I18n.f("شنیده شد: {0}", text))
                 handleRcuAction(rcuAction)
                 return
             }
@@ -135,12 +137,12 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
         if (matchResult != null) {
             val (matchedChannel, text) = matchResult
             txtRecognizedQuery.visibility = View.VISIBLE
-            txtRecognizedQuery.text = "عبارت شنیده شده: «$text»"
-            AccessibilityHelper.announce(txtRecognizedQuery, "شنیده شد: $text")
+            txtRecognizedQuery.text = I18n.f("عبارت شنیده شده: «{0}»", text)
+            AccessibilityHelper.announce(txtRecognizedQuery, I18n.f("شنیده شد: {0}", text))
 
-            val msg = "شبکه ${matchedChannel.serviceName} پیدا شد. در حال تعویض کانال…"
+            val msg = I18n.f("شبکه {0} پیدا شد. در حال تعویض کانال…", matchedChannel.serviceName)
             txtExecutionResult.visibility = View.VISIBLE
-            txtExecutionResult.text = "شبکه پخش شد: ${matchedChannel.serviceName}"
+            txtExecutionResult.text = I18n.f("شبکه پخش شد: {0}", matchedChannel.serviceName)
             AccessibilityHelper.announce(txtExecutionResult, msg)
 
             if (appConfig.hapticFeedbackEnabled) {
@@ -161,10 +163,10 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
         // 3. Not found
         val primary = candidates.firstOrNull() ?: ""
         txtRecognizedQuery.visibility = View.VISIBLE
-        txtRecognizedQuery.text = "عبارت شنیده شده: «$primary»"
-        AccessibilityHelper.announce(txtRecognizedQuery, "شنیده شد: $primary")
+        txtRecognizedQuery.text = I18n.f("عبارت شنیده شده: «{0}»", primary)
+        AccessibilityHelper.announce(txtRecognizedQuery, I18n.f("شنیده شد: {0}", primary))
 
-        val notFoundMsg = "کانال یا دستوری برای «$primary» پیدا نشد. لطفاً مجدداً امتحان کنید."
+        val notFoundMsg = I18n.f("کانال یا دستوری برای «{0}» پیدا نشد. لطفاً مجدداً امتحان کنید.", primary)
         txtExecutionResult.visibility = View.VISIBLE
         txtExecutionResult.text = notFoundMsg
         AccessibilityHelper.announce(txtExecutionResult, notFoundMsg)
@@ -174,7 +176,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
     }
 
     override fun onError(errorMessage: String) {
-        btnMic.text = "شروع گفتار"
+        btnMic.text = I18n._("شروع گفتار")
         txtVoiceStatus.text = errorMessage
         AccessibilityHelper.announce(txtVoiceStatus, errorMessage)
     }
@@ -192,15 +194,15 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
         val matchedChannel = ChannelMatcher.findBestChannel(text, channels)
         if (matchedChannel != null) {
             if (!repository.isConnected.value) {
-                val notConnMsg = "رسیور متصل نیست. لطفاً ابتدا به رسیور متصل شوید."
+                val notConnMsg = I18n._("رسیور متصل نیست. لطفاً ابتدا به رسیور متصل شوید.")
                 txtExecutionResult.visibility = View.VISIBLE
                 txtExecutionResult.text = notConnMsg
                 AccessibilityHelper.announce(txtExecutionResult, notConnMsg)
                 return
             }
-            val msg = "شبکه ${matchedChannel.serviceName} پیدا شد. در حال تعویض کانال…"
+            val msg = I18n.f("شبکه {0} پیدا شد. در حال تعویض کانال…", matchedChannel.serviceName)
             txtExecutionResult.visibility = View.VISIBLE
-            txtExecutionResult.text = "شبکه پخش شد: ${matchedChannel.serviceName}"
+            txtExecutionResult.text = I18n.f("شبکه پخش شد: {0}", matchedChannel.serviceName)
             AccessibilityHelper.announce(txtExecutionResult, msg)
 
             if (appConfig.hapticFeedbackEnabled) {
@@ -218,7 +220,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
             return
         }
 
-        val notFoundMsg = "کانال یا دستوری برای «$text» پیدا نشد. لطفاً مجدداً امتحان کنید."
+        val notFoundMsg = I18n.f("کانال یا دستوری برای «{0}» پیدا نشد. لطفاً مجدداً امتحان کنید.", text)
         txtExecutionResult.visibility = View.VISIBLE
         txtExecutionResult.text = notFoundMsg
         AccessibilityHelper.announce(txtExecutionResult, notFoundMsg)
@@ -232,7 +234,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
             "open_settings", "open_stb_files", "search_channels"
         )
         if (!localActions.contains(action) && !repository.isConnected.value) {
-            val notConnMsg = "رسیور متصل نیست. لطفاً ابتدا به رسیور متصل شوید."
+            val notConnMsg = I18n._("رسیور متصل نیست. لطفاً ابتدا به رسیور متصل شوید.")
             txtExecutionResult.visibility = View.VISIBLE
             txtExecutionResult.text = notConnMsg
             AccessibilityHelper.announce(txtExecutionResult, notConnMsg)
@@ -247,29 +249,29 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                     txtExecutionResult
                 )
                 txtExecutionResult.visibility = View.VISIBLE
-                txtExecutionResult.text = "گزارش وضعیت رسیور و برنامه اعلام شد"
+                txtExecutionResult.text = I18n._("گزارش وضعیت رسیور و برنامه اعلام شد")
                 return
             }
             "reset_counter" -> {
                 appConfig.resetRecordingCounter()
-                val msg = "شمارنده فایل‌های ضبط با موفقیت صفر شد"
+                val msg = I18n._("شمارنده فایل‌های ضبط با موفقیت صفر شد")
                 txtExecutionResult.visibility = View.VISIBLE
                 txtExecutionResult.text = msg
                 AccessibilityHelper.announce(txtExecutionResult, msg)
                 return
             }
             "open_manual" -> {
-                InternalBrowserActivity.open(requireContext(), "help.htm", "راهنمای کاربری نرم‌افزار")
+                InternalBrowserActivity.open(requireContext(), com.gmscreen.accessible.util.I18n.helpAsset("help"), I18n._("راهنمای کاربری نرم‌افزار"))
                 return
             }
             "open_voice_help" -> {
-                InternalBrowserActivity.open(requireContext(), "voice_help.htm", "راهنمای کامل دستورات صوتی")
+                InternalBrowserActivity.open(requireContext(), com.gmscreen.accessible.util.I18n.helpAsset("voice_help"), I18n._("راهنمای کامل دستورات صوتی"))
                 return
             }
             "minimize_app" -> {
                 com.gmscreen.accessible.GMScreenApplication.instance.isBackgroundModePinned = true
                 com.gmscreen.accessible.service.GMScreenBackgroundService.startService(requireContext())
-                val msg = "برنامه در پس‌زمینه فعال باقی ماند"
+                val msg = I18n._("برنامه در پس‌زمینه فعال باقی ماند")
                 AccessibilityHelper.announce(txtExecutionResult, msg)
                 requireActivity().moveTaskToBack(true)
                 return
@@ -289,7 +291,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
             "refresh_channels" -> {
                 viewLifecycleOwner.lifecycleScope.launch {
                     repository.refreshData()
-                    val msg = "لیست شبکه‌ها با موفقیت به‌روزرسانی شد"
+                    val msg = I18n._("لیست شبکه‌ها با موفقیت به‌روزرسانی شد")
                     txtExecutionResult.visibility = View.VISIBLE
                     txtExecutionResult.text = msg
                     AccessibilityHelper.announce(txtExecutionResult, msg)
@@ -311,7 +313,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                     viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                         repository.switchChannel(first)
                         withContext(Dispatchers.Main) {
-                            val msg = "انتقال به کانال اول: ${first.serviceName}"
+                            val msg = I18n.f("انتقال به کانال اول: {0}", first.serviceName)
                             txtExecutionResult.visibility = View.VISIBLE
                             txtExecutionResult.text = msg
                             AccessibilityHelper.announce(txtExecutionResult, msg)
@@ -326,7 +328,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                     viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                         repository.switchChannel(last)
                         withContext(Dispatchers.Main) {
-                            val msg = "انتقال به کانال آخر: ${last.serviceName}"
+                            val msg = I18n.f("انتقال به کانال آخر: {0}", last.serviceName)
                             txtExecutionResult.visibility = View.VISIBLE
                             txtExecutionResult.text = msg
                             AccessibilityHelper.announce(txtExecutionResult, msg)
@@ -343,7 +345,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                     kotlinx.coroutines.delay(500)
                     repository.sendRcuKey(RcuKey.EXIT)
                     withContext(Dispatchers.Main) {
-                        val msg = "دستور توقف ضبط رسیور ارسال شد"
+                        val msg = I18n._("دستور توقف ضبط رسیور ارسال شد")
                         txtExecutionResult.visibility = View.VISIBLE
                         txtExecutionResult.text = msg
                         AccessibilityHelper.announce(txtExecutionResult, msg)
@@ -355,7 +357,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                     com.gmscreen.accessible.player.StreamRecorderManager.stopRecording()
                     withContext(Dispatchers.Main) {
-                        val msg = "ضبط گوشی متوقف و ذخیره شد"
+                        val msg = I18n._("ضبط گوشی متوقف و ذخیره شد")
                         txtExecutionResult.visibility = View.VISIBLE
                         txtExecutionResult.text = msg
                         AccessibilityHelper.announce(txtExecutionResult, msg)
@@ -367,7 +369,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                     repository.sendRcuKey(RcuKey.SLEEP_TIMER)
                     withContext(Dispatchers.Main) {
-                        val msg = "منوی تایمر خواب رسیور باز شد"
+                        val msg = I18n._("منوی تایمر خواب رسیور باز شد")
                         txtExecutionResult.visibility = View.VISIBLE
                         txtExecutionResult.text = msg
                         AccessibilityHelper.announce(txtExecutionResult, msg)
@@ -377,7 +379,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
             }
             "filter_satellites" -> {
                 (activity as? com.gmscreen.accessible.ui.MainActivity)?.switchToTab(1)
-                val msg = "انتقال به لیست کانال‌ها جهت انتخاب ماهواره"
+                val msg = I18n._("انتقال به لیست کانال‌ها جهت انتخاب ماهواره")
                 txtExecutionResult.visibility = View.VISIBLE
                 txtExecutionResult.text = msg
                 AccessibilityHelper.announce(txtExecutionResult, msg)
@@ -399,7 +401,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                 val ch = repository.currentChannel.value
                 val ip = repository.connectedIp.value
                 if (ch == null || ip.isBlank()) {
-                    val msg = "شبکه‌ای برای ضبط یافت نشد"
+                    val msg = I18n._("شبکه‌ای برای ضبط یافت نشد")
                     AccessibilityHelper.announce(txtExecutionResult, msg)
                     android.widget.Toast.makeText(requireContext(), msg, android.widget.Toast.LENGTH_SHORT).show()
                     return
@@ -408,7 +410,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                     viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                         val f = com.gmscreen.accessible.player.StreamRecorderManager.stopRecording()
                         withContext(Dispatchers.Main) {
-                            val msg = "ضبط گوشی متوقف و ذخیره شد: ${f?.name ?: ""}"
+                            val msg = I18n.f("ضبط گوشی متوقف و ذخیره شد: {0}", f?.name ?: "")
                             txtExecutionResult.visibility = View.VISIBLE
                             txtExecutionResult.text = msg
                             AccessibilityHelper.announce(txtExecutionResult, msg)
@@ -423,8 +425,8 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                             )
                             withContext(Dispatchers.Main) {
                                 val msg = if (f != null) {
-                                    "ضبط ${if (isAudioOnly) "صوتی" else "تصویری"} شبکه ${ch.serviceName} روی گوشی آغاز شد"
-                                } else "خطا در شروع ضبط گوشی"
+                                    I18n.f("ضبط {0} شبکه {1} روی گوشی آغاز شد", if (isAudioOnly) I18n._("صوتی") else I18n._("تصویری"), ch.serviceName)
+                                } else I18n._("خطا در شروع ضبط گوشی")
                                 txtExecutionResult.visibility = View.VISIBLE
                                 txtExecutionResult.text = msg
                                 AccessibilityHelper.announce(txtExecutionResult, msg)
@@ -438,7 +440,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                 val ch = repository.currentChannel.value
                 val ip = repository.connectedIp.value
                 if (ch == null || ip.isBlank()) {
-                    AccessibilityHelper.announce(txtExecutionResult, "شبکه‌ای برای پخش صوتی یافت نشد")
+                    AccessibilityHelper.announce(txtExecutionResult, I18n._("شبکه‌ای برای پخش صوتی یافت نشد"))
                     return
                 }
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
@@ -446,12 +448,12 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                     withContext(Dispatchers.Main) {
                         if (url != null) {
                             com.gmscreen.accessible.player.AudioStreamPlayer.play(requireContext(), url, ch)
-                            val msg = "پخش صوتی شبکه ${ch.serviceName} آغاز شد"
+                            val msg = I18n.f("پخش صوتی شبکه {0} آغاز شد", ch.serviceName)
                             txtExecutionResult.visibility = View.VISIBLE
                             txtExecutionResult.text = msg
                             AccessibilityHelper.announce(txtExecutionResult, msg)
                         } else {
-                            AccessibilityHelper.announce(txtExecutionResult, "خطا در شروع پخش صوتی")
+                            AccessibilityHelper.announce(txtExecutionResult, I18n._("خطا در شروع پخش صوتی"))
                         }
                     }
                 }
@@ -466,13 +468,13 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                     }
                     startActivity(intent)
                 } else {
-                    AccessibilityHelper.announce(txtExecutionResult, "شبکه‌ای برای پخش یافت نشد")
+                    AccessibilityHelper.announce(txtExecutionResult, I18n._("شبکه‌ای برای پخش یافت نشد"))
                 }
                 return
             }
             "stop_stream" -> {
                 com.gmscreen.accessible.player.AudioStreamPlayer.stop()
-                val msg = "پخش زنده متوقف شد"
+                val msg = I18n._("پخش زنده متوقف شد")
                 txtExecutionResult.visibility = View.VISIBLE
                 txtExecutionResult.text = msg
                 AccessibilityHelper.announce(txtExecutionResult, msg)
@@ -482,7 +484,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                     val isNowOn = repository.togglePowerWithState()
                     withContext(Dispatchers.Main) {
-                        val msg = if (isNowOn) "رسیور روشن شد" else "رسیور خاموش شد (حالت استندبای)"
+                        val msg = if (isNowOn) I18n._("رسیور روشن شد") else I18n._("رسیور خاموش شد (حالت استندبای)")
                         txtExecutionResult.visibility = View.VISIBLE
                         txtExecutionResult.text = msg
                         AccessibilityHelper.announce(txtExecutionResult, msg)
@@ -492,7 +494,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
             }
             "mute" -> {
                 if (!repository.isStbPowerOn.value) {
-                    val msg = "رسیور در حالت آماده‌به‌کار (خاموش) است. ابتدا رسیور را روشن کنید."
+                    val msg = I18n._("رسیور در حالت آماده‌به‌کار (خاموش) است. ابتدا رسیور را روشن کنید.")
                     txtExecutionResult.visibility = View.VISIBLE
                     txtExecutionResult.text = msg
                     AccessibilityHelper.announce(txtExecutionResult, msg)
@@ -502,9 +504,9 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                     val isMuted = repository.toggleMuteWithState()
                     withContext(Dispatchers.Main) {
                         val msg = when (isMuted) {
-                            true -> "صدا قطع شد (بی‌صدا)"
-                            false -> "صدا وصل شد"
-                            null -> "تغییر وضعیت صدا انجام شد"
+                            true -> I18n._("صدا قطع شد (بی‌صدا)")
+                            false -> I18n._("صدا وصل شد")
+                            null -> I18n._("تغییر وضعیت صدا انجام شد")
                         }
                         txtExecutionResult.visibility = View.VISIBLE
                         txtExecutionResult.text = msg
@@ -515,7 +517,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
             }
             "restart", "restart_stb" -> {
                 if (!repository.isStbPowerOn.value) {
-                    val msg = "رسیور در حالت آماده‌به‌کار (خاموش) است. ابتدا کلید پاور را بزنید تا روشن شود."
+                    val msg = I18n._("رسیور در حالت آماده‌به‌کار (خاموش) است. ابتدا کلید پاور را بزنید تا روشن شود.")
                     txtExecutionResult.visibility = View.VISIBLE
                     txtExecutionResult.text = msg
                     AccessibilityHelper.announce(txtExecutionResult, msg)
@@ -524,7 +526,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                     val ok = repository.restartStb()
                     withContext(Dispatchers.Main) {
-                        val msg = if (ok) "دستور راه‌اندازی مجدد (ری‌استارت) به رسیور ارسال شد" else "خطا در ارسال دستور ری‌استارت"
+                        val msg = if (ok) I18n._("دستور راه‌اندازی مجدد (ری‌استارت) به رسیور ارسال شد") else I18n._("خطا در ارسال دستور ری‌استارت")
                         txtExecutionResult.visibility = View.VISIBLE
                         txtExecutionResult.text = msg
                         AccessibilityHelper.announce(txtExecutionResult, msg)
@@ -535,26 +537,26 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
         }
 
         val (keyCode, desc) = when (action) {
-            "power" -> Pair(RcuKey.POWER_TOGGLE, "پاور رسیور ارسال شد")
-            "ch_next" -> Pair(RcuKey.CH_NEXT, "کانال بعدی زده شد")
-            "ch_prev" -> Pair(RcuKey.CH_PREV, "کانال قبلی زده شد")
-            "recall" -> Pair(RcuKey.RECALL, "بازگشت به کانال قبلی زده شد")
-            "tv_mode", "radio_mode" -> Pair(RcuKey.TV_RADIO, "تغییر حالت بین تلویزیون و رادیو ارسال شد")
-            "vol_up" -> Pair(RcuKey.VOL_UP, "صدا افزایش یافت")
-            "vol_down" -> Pair(RcuKey.VOL_DOWN, "صدا کاهش یافت")
-            "mute" -> Pair(RcuKey.MUTE, "حالت بی‌صدا تغییر کرد")
-            "audio_track" -> Pair(RcuKey.AUDIO, "تغییر باند صدا ارسال شد")
-            "subtitle" -> Pair(RcuKey.SUBTITLE, "زیرنویس تغییر کرد")
-            "menu" -> Pair(RcuKey.MENU, "منوی رسیور باز شد")
-            "exit", "rcu_exit" -> Pair(RcuKey.EXIT, "خروج ارسال شد")
-            "ok" -> Pair(RcuKey.OK, "تأیید زده شد")
-            "epg" -> Pair(RcuKey.EPG, "جدول EPG باز شد")
-            "info" -> Pair(RcuKey.INFO, "اطلاعات شبکه باز شد")
-            "red_btn" -> Pair(RcuKey.RED, "دکمه قرمز ارسال شد")
-            "green_btn" -> Pair(RcuKey.GREEN, "دکمه سبز ارسال شد")
-            "yellow_btn" -> Pair(RcuKey.YELLOW, "دکمه زرد ارسال شد")
-            "blue_btn" -> Pair(RcuKey.BLUE, "دکمه آبی ارسال شد")
-            "rec_stb" -> Pair(RcuKey.RECORD, "دستور ضبط روی فلش رسیور ارسال شد")
+            "power" -> Pair(RcuKey.POWER_TOGGLE, I18n._("پاور رسیور ارسال شد"))
+            "ch_next" -> Pair(RcuKey.CH_NEXT, I18n._("کانال بعدی زده شد"))
+            "ch_prev" -> Pair(RcuKey.CH_PREV, I18n._("کانال قبلی زده شد"))
+            "recall" -> Pair(RcuKey.RECALL, I18n._("بازگشت به کانال قبلی زده شد"))
+            "tv_mode", "radio_mode" -> Pair(RcuKey.TV_RADIO, I18n._("تغییر حالت بین تلویزیون و رادیو ارسال شد"))
+            "vol_up" -> Pair(RcuKey.VOL_UP, I18n._("صدا افزایش یافت"))
+            "vol_down" -> Pair(RcuKey.VOL_DOWN, I18n._("صدا کاهش یافت"))
+            "mute" -> Pair(RcuKey.MUTE, I18n._("حالت بی‌صدا تغییر کرد"))
+            "audio_track" -> Pair(RcuKey.AUDIO, I18n._("تغییر باند صدا ارسال شد"))
+            "subtitle" -> Pair(RcuKey.SUBTITLE, I18n._("زیرنویس تغییر کرد"))
+            "menu" -> Pair(RcuKey.MENU, I18n._("منوی رسیور باز شد"))
+            "exit", "rcu_exit" -> Pair(RcuKey.EXIT, I18n._("خروج ارسال شد"))
+            "ok" -> Pair(RcuKey.OK, I18n._("تأیید زده شد"))
+            "epg" -> Pair(RcuKey.EPG, I18n._("جدول EPG باز شد"))
+            "info" -> Pair(RcuKey.INFO, I18n._("اطلاعات شبکه باز شد"))
+            "red_btn" -> Pair(RcuKey.RED, I18n._("دکمه قرمز ارسال شد"))
+            "green_btn" -> Pair(RcuKey.GREEN, I18n._("دکمه سبز ارسال شد"))
+            "yellow_btn" -> Pair(RcuKey.YELLOW, I18n._("دکمه زرد ارسال شد"))
+            "blue_btn" -> Pair(RcuKey.BLUE, I18n._("دکمه آبی ارسال شد"))
+            "rec_stb" -> Pair(RcuKey.RECORD, I18n._("دستور ضبط روی فلش رسیور ارسال شد"))
             else -> Pair(null, "")
         }
 

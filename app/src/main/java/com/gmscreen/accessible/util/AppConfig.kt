@@ -1,5 +1,6 @@
 package com.gmscreen.accessible.util
 
+import com.gmscreen.accessible.util.I18n
 import android.content.Context
 import android.content.SharedPreferences
 
@@ -62,6 +63,66 @@ class AppConfig(context: Context) {
         private const val KEY_STB_VOLUME = "stb_volume"
         private const val KEY_STB_VOLUME_STEP = "stb_volume_step"
         private const val KEY_SHOW_VOLUME_STEP_BUTTONS = "show_volume_step_buttons"
+        private const val KEY_APP_LANGUAGE = "app_language"
+        private const val KEY_APP_THEME = "app_theme"
+        private const val KEY_SHOW_PLAY_VIDEO_BTN = "show_play_video_in_channels"
+        private const val KEY_SHOW_PLAY_AUDIO_BTN = "show_play_audio_in_channels"
+        private const val KEY_SHOW_REC_VIDEO_BTN = "show_record_video_in_channels"
+        private const val KEY_SHOW_REC_AUDIO_BTN = "show_record_audio_in_channels"
+        private const val KEY_SHOW_EPG_BTN = "show_epg_in_channels"
+        private const val KEY_SHOW_INFO_BTN = "show_channel_info_in_channels"
+        private const val KEY_WAKE_WORD_EN = "wake_word_custom_en"
+        private const val KEY_WAKE_WORD_AR = "wake_word_custom_ar"
+        private const val KEY_WAKE_WORD_FA = "wake_word_custom_fa"
+    }
+
+    var appLanguage: String
+        get() = prefs.getString(KEY_APP_LANGUAGE, "en") ?: "en"
+        set(value) = prefs.edit().putString(KEY_APP_LANGUAGE, value).apply()
+
+    var appTheme: String
+        get() = prefs.getString(KEY_APP_THEME, "dark") ?: "dark"
+        set(value) = prefs.edit().putString(KEY_APP_THEME, value).apply()
+
+    var showPlayVideoInChannels: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_PLAY_VIDEO_BTN, true)
+        set(value) = prefs.edit().putBoolean(KEY_SHOW_PLAY_VIDEO_BTN, value).apply()
+
+    var showPlayAudioInChannels: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_PLAY_AUDIO_BTN, true)
+        set(value) = prefs.edit().putBoolean(KEY_SHOW_PLAY_AUDIO_BTN, value).apply()
+
+    var showRecordVideoInChannels: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_REC_VIDEO_BTN, true)
+        set(value) = prefs.edit().putBoolean(KEY_SHOW_REC_VIDEO_BTN, value).apply()
+
+    var showRecordAudioInChannels: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_REC_AUDIO_BTN, true)
+        set(value) = prefs.edit().putBoolean(KEY_SHOW_REC_AUDIO_BTN, value).apply()
+
+    var showEpgInChannels: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_EPG_BTN, true)
+        set(value) = prefs.edit().putBoolean(KEY_SHOW_EPG_BTN, value).apply()
+
+    var showChannelInfoInChannels: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_INFO_BTN, true)
+        set(value) = prefs.edit().putBoolean(KEY_SHOW_INFO_BTN, value).apply()
+
+    fun getCustomWakeWord(lang: String = appLanguage): String {
+        return when (lang) {
+            "en" -> prefs.getString(KEY_WAKE_WORD_EN, "hey device") ?: "hey device"
+            "ar" -> prefs.getString(KEY_WAKE_WORD_AR, I18n._("مرحبا جهاز")) ?: I18n._("مرحبا جهاز")
+            else -> prefs.getString(KEY_WAKE_WORD_FA, I18n._("های دیوایس")) ?: I18n._("های دیوایس")
+        }
+    }
+
+    fun setCustomWakeWord(value: String, lang: String = appLanguage) {
+        val k = when (lang) {
+            "en" -> KEY_WAKE_WORD_EN
+            "ar" -> KEY_WAKE_WORD_AR
+            else -> KEY_WAKE_WORD_FA
+        }
+        prefs.edit().putString(k, value).apply()
     }
 
     var gestureStatusEnabled: Boolean

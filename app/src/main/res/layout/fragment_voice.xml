@@ -38,7 +38,7 @@
             android:layout_height="128dp"
             android:layout_marginTop="4dp"
             android:layout_marginBottom="14dp"
-            android:text="شروع گفتار"
+            android:text="@string/xml_start_speaking"
             android:contentDescription="@string/voice_btn_tap_to_speak"
             android:textColor="@color/white"
             android:textSize="17sp"
@@ -58,7 +58,7 @@
             android:layout_height="50dp"
             android:layout_marginBottom="14dp"
             android:text="@string/voice_btn_help"
-            android:contentDescription="راهنمای کامل دستورات صوتی در مرورگر داخلی"
+            android:contentDescription="@string/xml_acc_voice_help_browser"
             android:textColor="@color/accent_yellow"
             app:strokeColor="@color/accent_yellow"
             app:strokeWidth="1dp"
@@ -84,7 +84,7 @@
                     android:id="@+id/txtVoiceStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="برای شروع فرمان صوتی، دکمه میکروفون بالا را لمس کنید"
+                    android:text="@string/xml_voice_tap_hint"
                     android:textColor="@color/accent_yellow"
                     android:textSize="16sp"
                     android:focusable="true" />
@@ -139,11 +139,12 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/txtVoiceExamples"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:lineSpacingExtra="4dp"
-                    android:text="• تعویض شبکه: «جم سریز»، «جم دراما»، «روبیکس»، «شبکه سه»، «کانال ورزش»، «آی فیلم»، «اینترنشنال»\n• شماره کانال: «کانال ۱»، «کانال ۲۵»، «صد و بیست»\n• تنظیمات صدا: «صدا زیاد»، «صدا کم»، «بی‌صدا» (Mute)\n• پیمایش کانال: «کانال بعدی»، «کانال قبلی»\n• کنترل رسیور: «منو»، «خروج»، «تأیید»، «پاور رسیور»"
+                    android:text="@string/xml_voice_examples"
                     android:textColor="@color/text_secondary"
                     android:textSize="14sp" />
             </LinearLayout>

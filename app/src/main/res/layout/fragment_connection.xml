@@ -61,7 +61,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="مدل رسیور: متصل نیست"
+                    android:text="@string/xml_receiver_model_none"
                     android:textColor="@color/text_secondary"
                     android:textSize="15sp"
                     android:focusable="true" />
@@ -116,7 +116,7 @@
                         android:id="@+id/txtNoDevices"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="هنوز رسیوری جست‌وجو نشده است. لطفاً دکمه جست‌وجو در پایین صفحه را بزنید."
+                        android:text="@string/xml_no_devices_yet"
                         android:textColor="@color/text_secondary"
                         android:textSize="15sp"
                         android:gravity="center"
@@ -146,7 +146,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="ورود دستی آدرس IP رسیور"
+                    android:text="@string/xml_enter_ip_manual"
                     android:textColor="@color/text_primary"
                     android:textSize="16sp"
                     android:textStyle="bold"
@@ -197,7 +197,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="58dp"
                 android:text="@string/btn_auto_discover"
-                android:contentDescription="دکمه جست‌وجوی خودکار رسیور در شبکه وای‌فای"
+                android:contentDescription="@string/xml_acc_auto_discover"
                 android:textColor="@color/white"
                 android:textSize="16sp"
                 android:textStyle="bold"
@@ -213,7 +213,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:layout_marginTop="8dp"
-                android:text="اتصال با آدرس IP رسیور (پیشرفته)"
+                android:text="@string/xml_manual_ip_advanced"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
         </LinearLayout>

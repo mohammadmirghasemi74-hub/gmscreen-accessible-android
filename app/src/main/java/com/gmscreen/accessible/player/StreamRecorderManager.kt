@@ -1,5 +1,6 @@
 package com.gmscreen.accessible.player
 
+import com.gmscreen.accessible.util.I18n
 import android.content.Context
 import android.util.Log
 import com.gmscreen.accessible.data.model.Channel
@@ -58,7 +59,7 @@ object StreamRecorderManager {
     fun formatDurationPersian(totalSeconds: Int): String {
         val mins = totalSeconds / 60
         val secs = totalSeconds % 60
-        return if (mins > 0) "$mins دقیقه و $secs ثانیه" else "$secs ثانیه"
+        return if (mins > 0) I18n.f("{0} دقیقه و {1} ثانیه", mins, secs) else I18n.f("{0} ثانیه", secs)
     }
 
     val recordingElapsedSeconds: Int
@@ -121,7 +122,7 @@ object StreamRecorderManager {
             // 2. Build SAT>IP Query
             val query = stbClient.buildSatIpQuery(channel)
             if (query.isNullOrBlank()) {
-                notifyError("اطلاعات فرکانس و ترنسپوندر کانال یافت نشد")
+                notifyError(I18n._("اطلاعات فرکانس و ترنسپوندر کانال یافت نشد"))
                 return@withContext null
             }
 
@@ -154,7 +155,7 @@ object StreamRecorderManager {
                 session.stop()
                 server.close()
                 udpSocket?.close()
-                notifyError("خطا در برقراری ارتباط استریم SAT>IP با رسیور")
+                notifyError(I18n._("خطا در برقراری ارتباط استریم SAT>IP با رسیور"))
                 return@withContext null
             }
             satIpSession = session
@@ -171,7 +172,7 @@ object StreamRecorderManager {
             return@withContext httpUrl
         } catch (e: Exception) {
             Log.e(TAG, "Error starting stream", e)
-            notifyError("خطا در راه‌اندازی استریم: ${e.message}")
+            notifyError(I18n.f("خطا در راه‌اندازی استریم: {0}", e.message))
             stopStream(keepRecording = false)
             return@withContext null
         }
@@ -303,7 +304,7 @@ object StreamRecorderManager {
             return@withContext file
         } catch (e: Exception) {
             Log.e(TAG, "Error starting recording", e)
-            notifyError("خطا در ایجاد فایل ضبط: ${e.message}")
+            notifyError(I18n.f("خطا در ایجاد فایل ضبط: {0}", e.message))
             return@withContext null
         }
     }

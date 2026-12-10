@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="62dp"
     android:layout_margin="4dp"
-    android:text="کانال بعدی"
+    android:text="@string/xml_ch_next_btn"
     android:textColor="@color/white"
     android:textSize="12sp"
     android:textStyle="bold"

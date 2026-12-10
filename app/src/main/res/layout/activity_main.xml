@@ -6,6 +6,126 @@
     android:orientation="vertical"
     android:background="@color/dark_bg">
 
+    <!-- Sighted Studio Hero & Live Telemetry Strip (NoFocus for clean TalkBack order) -->
+    <LinearLayout
+        android:id="@+id/heroStudioBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@color/header_bg"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="4dp"
+        android:importantForAccessibility="noHideDescendants">
+
+        <ImageView
+            android:id="@+id/imgStudioEmblem"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:src="@drawable/studio_emblem"
+            android:scaleType="centerInside"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginStart="8dp"
+            android:importantForAccessibility="no">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/studio_title"
+                android:textColor="@color/primary_light"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:maxLines="1" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/badge_hd_pill"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="1dp"
+                android:text="@string/studio_ver_badge"
+                android:textColor="@color/primary_light"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Live Connection Pill -->
+        <LinearLayout
+            android:id="@+id/pillConnStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/pill_status_idle"
+            android:paddingHorizontal="8dp"
+            android:layout_marginEnd="6dp">
+
+            <View
+                android:id="@+id/dotConnPulse"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:background="@drawable/badge_playing_pill" />
+
+            <TextView
+                android:id="@+id/txtConnPill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:text="Offline"
+                android:textColor="@color/text_secondary"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:maxLines="1" />
+        </LinearLayout>
+
+        <!-- Live Stream / REC Pill -->
+        <LinearLayout
+            android:id="@+id/pillMediaStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/pill_status_rec"
+            android:paddingHorizontal="8dp"
+            android:layout_marginEnd="6dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/txtMediaPill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="LIVE"
+                android:textColor="@color/accent_red"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Sighted Quick Theme Switcher Pill (importantForAccessibility=no -> use General Settings for screen readers) -->
+        <TextView
+            android:id="@+id/btnThemeCyclePill"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:gravity="center"
+            android:background="@drawable/pill_status_idle"
+            android:paddingHorizontal="9dp"
+            android:text="🌙 Dark"
+            android:textColor="@color/text_primary"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:clickable="true"
+            android:focusable="false"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
+
     <!-- Top Accessible Navigation & Status Bar -->
     <LinearLayout
         android:id="@+id/headerContainer"
@@ -13,42 +133,43 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:background="#0F1420"
+        android:background="@color/header_bg"
         android:paddingHorizontal="10dp"
-        android:paddingVertical="8dp">
+        android:paddingTop="4dp"
+        android:paddingBottom="8dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnActiveTab"
             android:layout_width="0dp"
-            android:layout_height="52dp"
+            android:layout_height="50dp"
             android:layout_weight="1"
-            android:text="سربرگ فعال: اتصال به رسیور (کلیک برای تغییر)"
-            android:contentDescription="سربرگ فعال: اتصال به رسیور. برای تغییر سربرگ دو بار ضربه بزنید. برای شنیدن گزارش وضعیت رسیور، لمس طولانی کنید."
-            android:textColor="@color/white"
+            android:text="@string/xml_active_tab_init"
+            android:contentDescription="@string/xml_acc_active_tab_init"
+            android:textColor="@color/card_btn_text"
             android:textSize="13sp"
             android:textStyle="bold"
             app:icon="@android:drawable/ic_menu_sort_by_size"
             app:iconGravity="textStart"
             app:iconTint="@color/accent_yellow"
-            app:backgroundTint="#192438"
-            app:strokeColor="#38517A"
+            app:backgroundTint="@color/header_btn_bg"
+            app:strokeColor="@color/header_btn_stroke"
             app:strokeWidth="1.5dp"
-            app:cornerRadius="16dp" />
+            app:cornerRadius="14dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnQuickAccess"
             android:layout_width="wrap_content"
-            android:layout_height="52dp"
+            android:layout_height="50dp"
             android:layout_marginStart="8dp"
-            android:text="⚡ دسترسی سریع"
-            android:contentDescription="پنل دسترسی سریع و کنترل فوری رسیور"
+            android:text="@string/xml_sym_quick_access"
+            android:contentDescription="@string/xml_acc_qa_panel"
             android:textColor="@color/white"
             android:textSize="12sp"
             android:textStyle="bold"
-            app:backgroundTint="#1D4ED8"
-            app:strokeColor="#3B82F6"
-            app:strokeWidth="1.5dp"
-            app:cornerRadius="16dp"
+            app:backgroundTint="@color/primary"
+            app:strokeColor="@color/primary_light"
+            app:strokeWidth="1dp"
+            app:cornerRadius="14dp"
             android:paddingHorizontal="12dp" />
 
     </LinearLayout>

@@ -1,5 +1,6 @@
 package com.gmscreen.accessible.ui.fragment
 
+import com.gmscreen.accessible.util.I18n
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -54,6 +55,7 @@ class SettingsFragment : Fragment() {
         containerSettingsList = view.findViewById(R.id.containerSettingsList)
 
         buildSettingsList()
+        com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(view)
 
         return view
     }
@@ -62,18 +64,19 @@ class SettingsFragment : Fragment() {
         containerSettingsList.removeAllViews()
 
         val categories = listOf(
-            Pair("۱. مشخصات و وضعیت سخت‌افزاری رسیور (STB Information)", ::openStbInfoDialog),
-            Pair("۲. تنظیمات رسیور (تایمر خواب، حالت پاور و کنترل والدین)", ::openStbSettingsDialog),
-            Pair("۳. تغییر رمز عبور رسیور (Parental PIN)", ::openChangePasswordDialog),
-            Pair("۴. تنظیمات جامع ضبط و ذخیره‌سازی در گوشی (Recordings)", ::openRecordingSettingsDialog),
-            Pair("۵. تنظیمات راهنمای برنامه‌ها و اعلام خودکار (EPG & Announcements)", ::openEpgSettingsDialog),
-            Pair("۶. تنظیمات کنترل صوتی (Voice Assistant)", ::openVoiceSettingsDialog),
-            Pair("۷. تنظیمات پنل دسترسی سریع رسیور (Quick Access)", ::openQuickAccessSettingsDialog),
-            Pair("۸. تنظیمات دسترس‌پذیری، ویبره و خروجی صدا (Accessibility)", ::openAccessibilitySettingsDialog),
-            Pair("۹. تنظیمات اعلان‌ها و هشدارها (Notifications)", ::openNotificationSettingsDialog),
-            Pair("۱۰. کتابچه راهنمای جامع کاربری نرم‌افزار", ::openHelpBrowser),
-            Pair("۱۱. راهنمای کامل فرامین صوتی", ::openVoiceHelpBrowser),
-            Pair("۱۲. درباره نرم‌افزار و مشخصات سازنده", ::openAboutBrowser)
+            Pair(I18n._("۰. تنظیمات عمومی برنامه (زبان برنامه و تم ظاهری)"), ::openGeneralSettingsDialog),
+            Pair(I18n._("۱. مشخصات و وضعیت سخت‌افزاری رسیور (STB Information)"), ::openStbInfoDialog),
+            Pair(I18n._("۲. تنظیمات رسیور (تایمر خواب، حالت پاور و کنترل والدین)"), ::openStbSettingsDialog),
+            Pair(I18n._("۳. تغییر رمز عبور رسیور (Parental PIN)"), ::openChangePasswordDialog),
+            Pair(I18n._("۴. تنظیمات جامع ضبط و ذخیره‌سازی در گوشی (Recordings)"), ::openRecordingSettingsDialog),
+            Pair(I18n._("۵. تنظیمات راهنمای برنامه‌ها و اعلام خودکار (EPG & Announcements)"), ::openEpgSettingsDialog),
+            Pair(I18n._("۶. تنظیمات کنترل صوتی (Voice Assistant)"), ::openVoiceSettingsDialog),
+            Pair(I18n._("۷. تنظیمات پنل دسترسی سریع رسیور (Quick Access)"), ::openQuickAccessSettingsDialog),
+            Pair(I18n._("۸. تنظیمات دسترس‌پذیری، ویبره و خروجی صدا (Accessibility)"), ::openAccessibilitySettingsDialog),
+            Pair(I18n._("۹. تنظیمات اعلان‌ها و هشدارها (Notifications)"), ::openNotificationSettingsDialog),
+            Pair(I18n._("۱۰. کتابچه راهنمای جامع کاربری نرم‌افزار"), ::openHelpBrowser),
+            Pair(I18n._("۱۱. راهنمای کامل فرامین صوتی"), ::openVoiceHelpBrowser),
+            Pair(I18n._("۱۲. درباره نرم‌افزار و مشخصات سازنده"), ::openAboutBrowser)
         )
 
         for ((title, handler) in categories) {
@@ -90,7 +93,7 @@ class SettingsFragment : Fragment() {
                 strokeWidth = 1
                 isClickable = true
                 isFocusable = true
-                contentDescription = "$title. برای ورود دو بار ضربه بزنید."
+                contentDescription = I18n.f("{0}. برای ورود دو بار ضربه بزنید.", title)
                 setOnClickListener { handler() }
             }
 
@@ -147,7 +150,7 @@ class SettingsFragment : Fragment() {
         }
         row.addView(txtTitle)
         row.addView(txtVal)
-        row.contentDescription = "$title: $initialValueText. برای تغییر ضربه بزنید."
+        row.contentDescription = I18n.f("{0}: {1}. برای تغییر ضربه بزنید.", title, initialValueText)
         row.setOnClickListener {
             onClick(txtVal, row)
         }
@@ -159,8 +162,8 @@ class SettingsFragment : Fragment() {
         contentLayout: LinearLayout,
         title: String,
         initialState: Boolean,
-        onText: String = "روشن (فعال)",
-        offText: String = "خاموش (غیرفعال)",
+        onText: String = I18n._("روشن (فعال)"),
+        offText: String = I18n._("خاموش (غیرفعال)"),
         onToggle: (Boolean) -> Unit
     ): Pair<LinearLayout, TextView> {
         var state = initialState
@@ -190,7 +193,7 @@ class SettingsFragment : Fragment() {
             val status = if (state) onText else offText
             txtVal.text = status
             txtVal.setTextColor(resources.getColor(if (state) R.color.accent_green else R.color.accent_yellow, null))
-            row.contentDescription = "$title: $status. برای تغییر وضعیت دو بار ضربه بزنید."
+            row.contentDescription = I18n.f("{0}: {1}. برای تغییر وضعیت دو بار ضربه بزنید.", title, status)
         }
 
         updateUi()
@@ -210,19 +213,19 @@ class SettingsFragment : Fragment() {
     private fun openStbInfoDialog() {
         val isConnected = repository.isConnected.value && repository.connectedIp.value.isNotBlank()
         if (!isConnected) {
-            val msg = "وضعیت اتصال رسیور: رسیور در حال حاضر متصل نیست (قطع ارتباط).\n\nنکته: برای مشاهده مشخصات زنده، مدل، شماره سریال و ساعت رسیور، ابتدا در برگه اول به رسیور متصل شوید."
+            val msg = I18n._("وضعیت اتصال رسیور: رسیور در حال حاضر متصل نیست (قطع ارتباط).\n\nنکته: برای مشاهده مشخصات زنده، مدل، شماره سریال و ساعت رسیور، ابتدا در برگه اول به رسیور متصل شوید.")
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("مشخصات و وضعیت سخت‌افزاری رسیور")
+                .setTitle(I18n._("مشخصات و وضعیت سخت‌افزاری رسیور"))
                 .setMessage(msg)
-                .setPositiveButton("بستن", null)
+                .setPositiveButton(I18n._("بستن"), null)
                 .show()
             return
         }
 
         val ip = repository.connectedIp.value
         val loadingDialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle("مشخصات و وضعیت سخت‌افزاری رسیور")
-            .setMessage("در حال استعلام مشخصات زنده از رسیور...")
+            .setTitle(I18n._("مشخصات و وضعیت سخت‌افزاری رسیور"))
+            .setMessage(I18n._("در حال استعلام مشخصات زنده از رسیور..."))
             .setCancelable(false)
             .create()
         loadingDialog.show()
@@ -235,12 +238,12 @@ class SettingsFragment : Fragment() {
             withContext(Dispatchers.Main) {
                 loadingDialog.dismiss()
                 val rawModel = info?.get("ProductName")?.toString()?.takeIf { it.isNotBlank() }
-                    ?: repository.deviceModel.value.takeIf { it.isNotBlank() } ?: "نامشخص"
-                val sw = info?.get("SoftwareVersion")?.toString()?.takeIf { it.isNotBlank() } ?: "نامشخص"
-                val hw = info?.get("HardWareVersion")?.toString()?.takeIf { it.isNotBlank() } ?: "نامشخص"
-                val sn = info?.get("SerialNumber")?.toString()?.takeIf { it.isNotBlank() } ?: "نامشخص"
-                val modeText = if (isRadio) "رادیو (Radio)" else "تلویزیون (TV)"
-                val chText = "$channelCount شبکه ذخیره شده"
+                    ?: repository.deviceModel.value.takeIf { it.isNotBlank() } ?: I18n._("نامشخص")
+                val sw = info?.get("SoftwareVersion")?.toString()?.takeIf { it.isNotBlank() } ?: I18n._("نامشخص")
+                val hw = info?.get("HardWareVersion")?.toString()?.takeIf { it.isNotBlank() } ?: I18n._("نامشخص")
+                val sn = info?.get("SerialNumber")?.toString()?.takeIf { it.isNotBlank() } ?: I18n._("نامشخص")
+                val modeText = if (isRadio) I18n._("رادیو (Radio)") else I18n._("تلویزیون (TV)")
+                val chText = I18n.f("{0} شبکه ذخیره شده", channelCount)
 
                 val timeStr = if (info != null && (info.containsKey("StbYear") || info.containsKey("Year"))) {
                     val y = (info["StbYear"] ?: info["Year"])?.toString() ?: ""
@@ -251,19 +254,19 @@ class SettingsFragment : Fragment() {
                     val sec = (info["StbSec"] ?: info["Sec"])?.toString()?.toIntOrNull() ?: 0
                     String.format(Locale.US, "%s/%s/%s - %02d:%02d:%02d", y, m, d, h, min, sec)
                 } else {
-                    "نامشخص"
+                    I18n._("نامشخص")
                 }
 
                 val specs = listOf(
-                    "نام دستگاه (Product Name)" to rawModel,
-                    "وضعیت کارکرد (Working Mode)" to modeText,
-                    "نسخه نرم‌افزار (Software Version)" to sw,
-                    "نسخه سخت‌افزار (Hardware Version)" to hw,
-                    "شماره سریال (Serial Number)" to sn,
-                    "کانال‌های ذخیره‌شده (Channels)" to chText,
-                    "ساعت داخلی رسیور (STB Clock)" to timeStr,
-                    "آدرس IP رسیور" to ip,
-                    "پورت‌های ارتباطی" to "پورت کنترل: 20000 | پورت استریم: 554"
+                    I18n._("نام دستگاه (Product Name)") to rawModel,
+                    I18n._("وضعیت کارکرد (Working Mode)") to modeText,
+                    I18n._("نسخه نرم‌افزار (Software Version)") to sw,
+                    I18n._("نسخه سخت‌افزار (Hardware Version)") to hw,
+                    I18n._("شماره سریال (Serial Number)") to sn,
+                    I18n._("کانال‌های ذخیره‌شده (Channels)") to chText,
+                    I18n._("ساعت داخلی رسیور (STB Clock)") to timeStr,
+                    I18n._("آدرس IP رسیور") to ip,
+                    I18n._("پورت‌های ارتباطی") to I18n._("پورت کنترل: 20000 | پورت استریم: 554")
                 )
 
                 val scroll = ScrollView(requireContext()).apply {
@@ -285,13 +288,13 @@ class SettingsFragment : Fragment() {
                         setBackgroundResource(android.R.drawable.list_selector_background)
                         isFocusable = true
                         isClickable = true
-                        contentDescription = "$title: $value. برای کپی این مورد دوبار ضربه بزنید."
+                        contentDescription = I18n.f("{0}: {1}. برای کپی این مورد دوبار ضربه بزنید.", title, value)
                         setOnClickListener {
                             val cm = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             cm.setPrimaryClip(ClipData.newPlainText(title, value))
-                            val cMsg = "$title کپی شد: $value"
+                            val cMsg = I18n.f("{0} کپی شد: {1}", title, value)
                             Toast.makeText(requireContext(), cMsg, Toast.LENGTH_SHORT).show()
-                            AccessibilityHelper.announce(this, "$title کپی شد")
+                            AccessibilityHelper.announce(this, I18n.f("{0} کپی شد", title))
                         }
                     }
 
@@ -322,16 +325,16 @@ class SettingsFragment : Fragment() {
                 }
 
                 val btnCopyAll = com.google.android.material.button.MaterialButton(requireContext()).apply {
-                    text = "📋 کپی کامل تمامی مشخصات رسیور"
-                    contentDescription = "کپی کردن تمام مشخصات و اطلاعات رسیور به حافظه موقت کلیپ‌بورد"
+                    text = I18n._("📋 کپی کامل تمامی مشخصات رسیور")
+                    contentDescription = I18n._("کپی کردن تمام مشخصات و اطلاعات رسیور به حافظه موقت کلیپ‌بورد")
                     layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                         setMargins(0, 14, 0, 8)
                     }
                     cornerRadius = 16
                     setOnClickListener {
                         val cm = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.setPrimaryClip(ClipData.newPlainText("مشخصات رسیور", sbFull.toString().trim()))
-                        val cMsg = "تمامی مشخصات رسیور در کلیپ‌بورد کپی شد"
+                        cm.setPrimaryClip(ClipData.newPlainText(I18n._("مشخصات رسیور"), sbFull.toString().trim()))
+                        val cMsg = I18n._("تمامی مشخصات رسیور در کلیپ‌بورد کپی شد")
                         Toast.makeText(requireContext(), cMsg, Toast.LENGTH_SHORT).show()
                         AccessibilityHelper.announce(this, cMsg)
                     }
@@ -339,9 +342,9 @@ class SettingsFragment : Fragment() {
                 layout.addView(btnCopyAll)
 
                 MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("مشخصات و وضعیت زنده رسیور (STB Info)")
+                    .setTitle(I18n._("مشخصات و وضعیت زنده رسیور (STB Info)"))
                     .setView(scroll)
-                    .setPositiveButton("بستن", null)
+                    .setPositiveButton(I18n._("بستن"), null)
                     .show()
             }
         }
@@ -349,7 +352,7 @@ class SettingsFragment : Fragment() {
 
     private fun openStbSettingsDialog() {
         if (repository.isConnected.value) {
-            Toast.makeText(requireContext(), "در حال دریافت تنظیمات زنده رسیور...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), I18n._("در حال دریافت تنظیمات زنده رسیور..."), Toast.LENGTH_SHORT).show()
             viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                 val live = repository.getControlSettings()
                 withContext(Dispatchers.Main) {
@@ -394,32 +397,32 @@ class SettingsFragment : Fragment() {
 
         // 1. Sleep Timer
         val getSleepTitle: (Int) -> String = { mins ->
-            if (mins <= 0) "غیرفعال (خاموش)" else "$mins دقیقه"
+            if (mins <= 0) I18n._("غیرفعال (خاموش)") else I18n.f("{0} دقیقه", mins)
         }
-        addSettingRow(contentLayout, "۱. تایمر خاموشی خودکار رسیور (Sleep Timer)", getSleepTitle(draftSleep)) { txtVal, row ->
-            val timers = arrayOf("تایمر خاموش: غیرفعال", "۱۰ دقیقه", "۲۰ دقیقه", "۳۰ دقیقه", "۶۰ دقیقه (۱ ساعت)", "۹۰ دقیقه", "۱۲۰ دقیقه (۲ ساعت)")
+        addSettingRow(contentLayout, I18n._("۱. تایمر خاموشی خودکار رسیور (Sleep Timer)"), getSleepTitle(draftSleep)) { txtVal, row ->
+            val timers = arrayOf(I18n._("تایمر خاموش: غیرفعال"), I18n._("۱۰ دقیقه"), I18n._("۲۰ دقیقه"), I18n._("۳۰ دقیقه"), I18n._("۶۰ دقیقه (۱ ساعت)"), I18n._("۹۰ دقیقه"), I18n._("۱۲۰ دقیقه (۲ ساعت)"))
             val values = arrayOf(0, 10, 20, 30, 60, 90, 120)
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("انتخاب زمان تایمر خواب رسیور")
+                .setTitle(I18n._("انتخاب زمان تایمر خواب رسیور"))
                 .setItems(timers) { dlg, which ->
                     draftSleep = values[which]
                     val label = getSleepTitle(draftSleep)
                     txtVal.text = label
-                    row.contentDescription = "تایمر خواب: $label"
+                    row.contentDescription = I18n.f("تایمر خواب: {0}", label)
                     AccessibilityHelper.announce(row, label)
                     dlg.dismiss()
                 }
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton(I18n._("انصراف"), null)
                 .show()
         }
 
         // 2. Power Mode (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            "۲. حالت آماده‌به‌کار رسیور (Power Mode)",
+            I18n._("۲. حالت آماده‌به‌کار رسیور (Power Mode)"),
             draftPower == 1,
-            onText = "استندبای معمولی (روشن شدن فوری و حفظ اتصال)",
-            offText = "حالت ذخیره انرژی (خاموشی عمیق، مصرف زیر ۰.۵ وات)"
+            onText = I18n._("استندبای معمولی (روشن شدن فوری و حفظ اتصال)"),
+            offText = I18n._("حالت ذخیره انرژی (خاموشی عمیق، مصرف زیر ۰.۵ وات)")
         ) { isNormal ->
             draftPower = if (isNormal) 1 else 0
         }
@@ -427,10 +430,10 @@ class SettingsFragment : Fragment() {
         // 3. Parental Control & Locks (PIN protected)
         val getLocksSummary = {
             val count = draftScreenLock + draftSettingsLock + draftEditChannelLock + draftInstallationLock
-            val ageStr = if (draftAgeRating > 0) "، رده سنی فعال" else ""
-            if (count == 0 && draftAgeRating == 0) "بدون قفل فعال (برای تغییر کلیک کنید)" else "$count قفل فعال$ageStr (برای تغییر کلیک کنید)"
+            val ageStr = if (draftAgeRating > 0) I18n._("، رده سنی فعال") else ""
+            if (count == 0 && draftAgeRating == 0) I18n._("بدون قفل فعال (برای تغییر کلیک کنید)") else I18n.f("{0} قفل فعال{1} (برای تغییر کلیک کنید)", count, ageStr)
         }
-        addSettingRow(contentLayout, "۳. کنترل والدین و قفل‌های رسیور (Parental Control)", getLocksSummary()) { txtVal, row ->
+        addSettingRow(contentLayout, I18n._("۳. کنترل والدین و قفل‌های رسیور (Parental Control)"), getLocksSummary()) { txtVal, row ->
             openParentalControlPinDialog(
                 draftScreenLock,
                 draftSettingsLock,
@@ -445,14 +448,14 @@ class SettingsFragment : Fragment() {
                 draftAgeRating = newAge
                 val summary = getLocksSummary()
                 txtVal.text = summary
-                row.contentDescription = "کنترل والدین و قفل‌ها: $summary"
+                row.contentDescription = I18n.f("کنترل والدین و قفل‌ها: {0}", summary)
             }
         }
 
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("تنظیمات سخت‌افزاری رسیور")
+            .setTitle(I18n._("تنظیمات سخت‌افزاری رسیور"))
             .setView(scrollView)
-            .setPositiveButton("ذخیره در رسیور") { _, _ ->
+            .setPositiveButton(I18n._("ذخیره در رسیور")) { _, _ ->
                 appConfig.sleepTimerMinutes = draftSleep
                 appConfig.powerMode = draftPower
                 appConfig.screenLock = (draftScreenLock == 1)
@@ -479,23 +482,23 @@ class SettingsFragment : Fragment() {
                         val ok = repository.saveStbSettings(payload)
                         withContext(Dispatchers.Main) {
                             if (ok) {
-                                val msg = "تنظیمات با موفقیت در سخت‌افزار رسیور اعمال شد"
+                                val msg = I18n._("تنظیمات با موفقیت در سخت‌افزار رسیور اعمال شد")
                                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                                 AccessibilityHelper.announce(containerSettingsList, msg)
                             } else {
-                                val msg = "خطا در ارسال تنظیمات به رسیور؛ اطلاعات در گوشی ذخیره شد"
+                                val msg = I18n._("خطا در ارسال تنظیمات به رسیور؛ اطلاعات در گوشی ذخیره شد")
                                 Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show()
                                 AccessibilityHelper.announce(containerSettingsList, msg)
                             }
                         }
                     }
                 } else {
-                    val msg = "تنظیمات ذخیره شد. پس از اتصال به رسیور به صورت خودکار اعمال خواهد شد"
+                    val msg = I18n._("تنظیمات ذخیره شد. پس از اتصال به رسیور به صورت خودکار اعمال خواهد شد")
                     Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                     AccessibilityHelper.announce(containerSettingsList, msg)
                 }
             }
-            .setNegativeButton("انصراف", null)
+            .setNegativeButton(I18n._("انصراف"), null)
             .show()
     }
 
@@ -509,18 +512,18 @@ class SettingsFragment : Fragment() {
     ) {
         val input = EditText(requireContext()).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            hint = "رمز عبور ۴ رقمی (پیش‌فرض: 0000)"
+            hint = I18n._("رمز عبور ۴ رقمی (پیش‌فرض: 0000)")
             gravity = Gravity.CENTER
             setPadding(40, 30, 40, 30)
         }
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("ورود رمز کنترل والدین")
-            .setMessage("برای دسترسی به تنظیمات قفل‌ها و محدودیت‌های رسیور، رمز ۴ رقمی والدین را وارد کنید.")
+            .setTitle(I18n._("ورود رمز کنترل والدین"))
+            .setMessage(I18n._("برای دسترسی به تنظیمات قفل‌ها و محدودیت‌های رسیور، رمز ۴ رقمی والدین را وارد کنید."))
             .setView(input)
-            .setPositiveButton("ورود") { _, _ ->
+            .setPositiveButton(I18n._("ورود")) { _, _ ->
                 val entered = input.text.toString().trim()
                 if (entered.length != 4) {
-                    val msg = "رمز عبور باید ۴ رقم باشد"
+                    val msg = I18n._("رمز عبور باید ۴ رقم باشد")
                     Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                     AccessibilityHelper.announce(containerSettingsList, msg)
                     return@setPositiveButton
@@ -543,7 +546,7 @@ class SettingsFragment : Fragment() {
                                     onLocksUpdated
                                 )
                             } else {
-                                val msg = "رمز عبور در رسیور نادرست است"
+                                val msg = I18n._("رمز عبور در رسیور نادرست است")
                                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                                 AccessibilityHelper.announce(containerSettingsList, msg)
                             }
@@ -561,13 +564,13 @@ class SettingsFragment : Fragment() {
                             onLocksUpdated
                         )
                     } else {
-                        val msg = "رمز عبور نادرست است"
+                        val msg = I18n._("رمز عبور نادرست است")
                         Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                         AccessibilityHelper.announce(containerSettingsList, msg)
                     }
                 }
             }
-            .setNegativeButton("انصراف", null)
+            .setNegativeButton(I18n._("انصراف"), null)
             .show()
     }
 
@@ -595,93 +598,93 @@ class SettingsFragment : Fragment() {
         scrollView.addView(contentLayout)
 
         // 1. Screen Lock (Direct 1-tap Toggle)
-        addToggleSettingRow(contentLayout, "۱. قفل تصویر تلویزیون (Screen Lock)", subScreenLock == 1, "فعال", "غیرفعال (پیش‌فرض)") { on ->
+        addToggleSettingRow(contentLayout, I18n._("۱. قفل تصویر تلویزیون (Screen Lock)"), subScreenLock == 1, I18n._("فعال"), I18n._("غیرفعال (پیش‌فرض)")) { on ->
             subScreenLock = if (on) 1 else 0
         }
 
         // 2. Settings Lock (Direct 1-tap Toggle)
-        addToggleSettingRow(contentLayout, "۲. قفل منوی تنظیمات رسیور (Settings Lock)", subSettingsLock == 1, "فعال", "غیرفعال (پیش‌فرض)") { on ->
+        addToggleSettingRow(contentLayout, I18n._("۲. قفل منوی تنظیمات رسیور (Settings Lock)"), subSettingsLock == 1, I18n._("فعال"), I18n._("غیرفعال (پیش‌فرض)")) { on ->
             subSettingsLock = if (on) 1 else 0
         }
 
         // 3. Edit Channel Lock (Direct 1-tap Toggle)
-        addToggleSettingRow(contentLayout, "۳. قفل ویرایش و حذف کانال‌ها (Edit Channel Lock)", subEditLock == 1, "فعال", "غیرفعال (پیش‌فرض)") { on ->
+        addToggleSettingRow(contentLayout, I18n._("۳. قفل ویرایش و حذف کانال‌ها (Edit Channel Lock)"), subEditLock == 1, I18n._("فعال"), I18n._("غیرفعال (پیش‌فرض)")) { on ->
             subEditLock = if (on) 1 else 0
         }
 
         // 4. Installation Lock (Direct 1-tap Toggle)
-        addToggleSettingRow(contentLayout, "۴. قفل منوی نصب و جستجوی فرکانس (Installation Lock)", subInstallLock == 1, "فعال", "غیرفعال (پیش‌فرض)") { on ->
+        addToggleSettingRow(contentLayout, I18n._("۴. قفل منوی نصب و جستجوی فرکانس (Installation Lock)"), subInstallLock == 1, I18n._("فعال"), I18n._("غیرفعال (پیش‌فرض)")) { on ->
             subInstallLock = if (on) 1 else 0
         }
 
         // 5. Age Rating
         val ageLabels = arrayOf(
-            "خاموش (بدون محدودیت سنی) [پیش‌فرض]",
-            "+۴ سال",
-            "+۸ سال",
-            "+۱۲ سال",
-            "+۱۶ سال",
-            "+۱۸ سال (مخصوص بزرگسالان)"
+            I18n._("خاموش (بدون محدودیت سنی) [پیش‌فرض]"),
+            I18n._("+۴ سال"),
+            I18n._("+۸ سال"),
+            I18n._("+۱۲ سال"),
+            I18n._("+۱۶ سال"),
+            I18n._("+۱۸ سال (مخصوص بزرگسالان)")
         )
         val getAgeTitle: (Int) -> String = { r ->
-            if (r in ageLabels.indices) ageLabels[r] else "خاموش"
+            if (r in ageLabels.indices) ageLabels[r] else I18n._("خاموش")
         }
-        addSettingRow(contentLayout, "۵. رده‌بندی سنی برنامه‌ها (Age Rating)", getAgeTitle(subAgeRating)) { txtVal, row ->
+        addSettingRow(contentLayout, I18n._("۵. رده‌بندی سنی برنامه‌ها (Age Rating)"), getAgeTitle(subAgeRating)) { txtVal, row ->
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("رده‌بندی سنی رسیور")
+                .setTitle(I18n._("رده‌بندی سنی رسیور"))
                 .setItems(ageLabels) { dlg, which ->
                     subAgeRating = which
                     val label = getAgeTitle(subAgeRating)
                     txtVal.text = label
-                    row.contentDescription = "رده‌بندی سنی: $label"
+                    row.contentDescription = I18n.f("رده‌بندی سنی: {0}", label)
                     AccessibilityHelper.announce(row, label)
                     dlg.dismiss()
                 }
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton(I18n._("انصراف"), null)
                 .show()
         }
 
         // 6. Change PIN
-        addSettingRow(contentLayout, "۶. تغییر رمز عبور کنترل والدین (PIN)", "تغییر رمز ۴ رقمی") { _, _ ->
+        addSettingRow(contentLayout, I18n._("۶. تغییر رمز عبور کنترل والدین (PIN)"), I18n._("تغییر رمز ۴ رقمی")) { _, _ ->
             showChangeParentalPinDialog()
         }
 
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("کنترل والدین و قفل‌های رسیور")
+            .setTitle(I18n._("کنترل والدین و قفل‌های رسیور"))
             .setView(scrollView)
-            .setPositiveButton("تأیید قفل‌ها") { _, _ ->
+            .setPositiveButton(I18n._("تأیید قفل‌ها")) { _, _ ->
                 onLocksUpdated(subScreenLock, subSettingsLock, subEditLock, subInstallLock, subAgeRating)
-                val msg = "تنظیمات قفل‌ها ذخیره شد"
+                val msg = I18n._("تنظیمات قفل‌ها ذخیره شد")
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                 AccessibilityHelper.announce(containerSettingsList, msg)
             }
-            .setNegativeButton("انصراف", null)
+            .setNegativeButton(I18n._("انصراف"), null)
             .show()
     }
 
     private fun showChangeParentalPinDialog() {
         val input = EditText(requireContext()).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            hint = "رمز ۴ رقمی جدید"
+            hint = I18n._("رمز ۴ رقمی جدید")
             gravity = Gravity.CENTER
             setPadding(40, 30, 40, 30)
         }
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("تغییر رمز کنترل والدین")
-            .setMessage("رمز ۴ رقمی جدید را وارد نمایید:")
+            .setTitle(I18n._("تغییر رمز کنترل والدین"))
+            .setMessage(I18n._("رمز ۴ رقمی جدید را وارد نمایید:"))
             .setView(input)
-            .setPositiveButton("ذخیره رمز") { _, _ ->
+            .setPositiveButton(I18n._("ذخیره رمز")) { _, _ ->
                 val p = input.text.toString().trim()
                 if (p.length == 4 && p.all { it.isDigit() }) {
                     appConfig.parentalPin = p
-                    val msg = "رمز کنترل والدین با موفقیت تغییر کرد"
+                    val msg = I18n._("رمز کنترل والدین با موفقیت تغییر کرد")
                     Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                     AccessibilityHelper.announce(containerSettingsList, msg)
                 } else {
-                    Toast.makeText(requireContext(), "رمز باید دقیقاً ۴ رقم باشد", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), I18n._("رمز باید دقیقاً ۴ رقم باشد"), Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton("انصراف", null)
+            .setNegativeButton(I18n._("انصراف"), null)
             .show()
     }
 
@@ -724,14 +727,14 @@ class SettingsFragment : Fragment() {
                 transformationMethod = PasswordTransformationMethod.getInstance()
                 filters = arrayOf(InputFilter.LengthFilter(4))
                 textSize = 16f
-                contentDescription = "$accLabel، ۴ رقم عددی"
+                contentDescription = I18n.f("{0}، ۴ رقم عددی", accLabel)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             inputRow.addView(edt)
 
             val btnToggle = com.google.android.material.button.MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                text = "نمایش"
-                contentDescription = "نمایش یا مخفی‌سازی $label"
+                text = I18n._("نمایش")
+                contentDescription = I18n.f("نمایش یا مخفی‌سازی {0}", label)
                 textSize = 12f
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                     setMargins(8, 0, 0, 0)
@@ -740,8 +743,8 @@ class SettingsFragment : Fragment() {
                     isVisible = !isVisible
                     edt.transformationMethod = if (isVisible) null else PasswordTransformationMethod.getInstance()
                     edt.setSelection(edt.text.length)
-                    text = if (isVisible) "مخفی" else "نمایش"
-                    val stateStr = if (isVisible) "آشکار شد" else "مخفی شد"
+                    text = if (isVisible) I18n._("مخفی") else I18n._("نمایش")
+                    val stateStr = if (isVisible) I18n._("آشکار شد") else I18n._("مخفی شد")
                     AccessibilityHelper.announce(this, "$label $stateStr")
                 }
             }
@@ -751,30 +754,30 @@ class SettingsFragment : Fragment() {
             return Triple(edt, btnToggle, row)
         }
 
-        val (edtOld, _, rowOld) = createPasswordRow("۱. رمز فعلی رسیور:", "رمز ۴ رقمی فعلی", "رمز فعلی")
-        val (edtNew, _, rowNew) = createPasswordRow("۲. رمز جدید رسیور:", "رمز ۴ رقمی جدید", "رمز جدید")
-        val (edtVerify, _, rowVerify) = createPasswordRow("۳. تکرار رمز جدید:", "تکرار رمز ۴ رقمی جدید", "تکرار رمز جدید")
+        val (edtOld, _, rowOld) = createPasswordRow(I18n._("۱. رمز فعلی رسیور:"), I18n._("رمز ۴ رقمی فعلی"), I18n._("رمز فعلی"))
+        val (edtNew, _, rowNew) = createPasswordRow(I18n._("۲. رمز جدید رسیور:"), I18n._("رمز ۴ رقمی جدید"), I18n._("رمز جدید"))
+        val (edtVerify, _, rowVerify) = createPasswordRow(I18n._("۳. تکرار رمز جدید:"), I18n._("تکرار رمز ۴ رقمی جدید"), I18n._("تکرار رمز جدید"))
 
         layout.addView(rowOld)
         layout.addView(rowNew)
         layout.addView(rowVerify)
 
         MaterialAlertDialogBuilder(ctx)
-            .setTitle("تغییر رمز عبور رسیور (Parental PIN)")
+            .setTitle(I18n._("تغییر رمز عبور رسیور (Parental PIN)"))
             .setView(scrollView)
-            .setPositiveButton("تأیید و ذخیره رمز") { _, _ ->
+            .setPositiveButton(I18n._("تأیید و ذخیره رمز")) { _, _ ->
                 val oldVal = edtOld.text.toString().trim()
                 val newVal = edtNew.text.toString().trim()
                 val verVal = edtVerify.text.toString().trim()
 
                 if (newVal.length != 4) {
-                    Toast.makeText(ctx, "رمز جدید باید دقیقاً ۴ رقم عددی باشد", Toast.LENGTH_LONG).show()
-                    AccessibilityHelper.announce(containerSettingsList, "رمز جدید باید دقیقاً ۴ رقم عددی باشد")
+                    Toast.makeText(ctx, I18n._("رمز جدید باید دقیقاً ۴ رقم عددی باشد"), Toast.LENGTH_LONG).show()
+                    AccessibilityHelper.announce(containerSettingsList, I18n._("رمز جدید باید دقیقاً ۴ رقم عددی باشد"))
                     return@setPositiveButton
                 }
                 if (newVal != verVal) {
-                    Toast.makeText(ctx, "رمز جدید با تکرار آن یکسان نیست", Toast.LENGTH_LONG).show()
-                    AccessibilityHelper.announce(containerSettingsList, "رمز جدید با تکرار آن یکسان نیست")
+                    Toast.makeText(ctx, I18n._("رمز جدید با تکرار آن یکسان نیست"), Toast.LENGTH_LONG).show()
+                    AccessibilityHelper.announce(containerSettingsList, I18n._("رمز جدید با تکرار آن یکسان نیست"))
                     return@setPositiveButton
                 }
 
@@ -785,11 +788,11 @@ class SettingsFragment : Fragment() {
                             if (!isAdded) return@withContext
                             if (ok) {
                                 appConfig.parentalPin = newVal
-                                val msg = "رمز عبور رسیور در سخت‌افزار دستگاه با موفقیت به $newVal تغییر یافت."
+                                val msg = I18n.f("رمز عبور رسیور در سخت‌افزار دستگاه با موفقیت به {0} تغییر یافت.", newVal)
                                 Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
                                 AccessibilityHelper.announce(containerSettingsList, msg)
                             } else {
-                                val msg = "خطا در تغییر رمز: رمز فعلی اشتباه است یا رسیور تغییر را نپذیرفت"
+                                val msg = I18n._("خطا در تغییر رمز: رمز فعلی اشتباه است یا رسیور تغییر را نپذیرفت")
                                 Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
                                 AccessibilityHelper.announce(containerSettingsList, msg)
                             }
@@ -798,17 +801,17 @@ class SettingsFragment : Fragment() {
                 } else {
                     val curPin = appConfig.parentalPin
                     if (oldVal != curPin && !(oldVal == "0000" && curPin.isBlank())) {
-                        Toast.makeText(ctx, "رمز فعلی وارد شده نادرست است", Toast.LENGTH_LONG).show()
-                        AccessibilityHelper.announce(containerSettingsList, "رمز فعلی وارد شده نادرست است")
+                        Toast.makeText(ctx, I18n._("رمز فعلی وارد شده نادرست است"), Toast.LENGTH_LONG).show()
+                        AccessibilityHelper.announce(containerSettingsList, I18n._("رمز فعلی وارد شده نادرست است"))
                         return@setPositiveButton
                     }
                     appConfig.parentalPin = newVal
-                    val msg = "رسیور متصل نیست؛ رمز محلی ذخیره شد (برای تغییر در سخت‌افزار رسیور هنگام اتصال تغییر دهید)."
+                    val msg = I18n._("رسیور متصل نیست؛ رمز محلی ذخیره شد (برای تغییر در سخت‌افزار رسیور هنگام اتصال تغییر دهید).")
                     Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
                     AccessibilityHelper.announce(containerSettingsList, msg)
                 }
             }
-            .setNegativeButton("انصراف", null)
+            .setNegativeButton(I18n._("انصراف"), null)
             .show()
     }
 
@@ -835,10 +838,10 @@ class SettingsFragment : Fragment() {
         // 1. Show button in channels (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            "۱. نمایش دکمه فایل‌های ضبط‌شده در بخش کانال‌ها",
+            I18n._("۱. نمایش دکمه فایل‌های ضبط‌شده در بخش کانال‌ها"),
             draftShowInChannels,
-            onText = "روشن (نمایش دکمه)",
-            offText = "خاموش (مخفی)"
+            onText = I18n._("روشن (نمایش دکمه)"),
+            offText = I18n._("خاموش (مخفی)")
         ) { newState ->
             draftShowInChannels = newState
         }
@@ -846,42 +849,42 @@ class SettingsFragment : Fragment() {
         // 2. Custom storage directory
         val getDirDisplay: (String) -> String = { dir ->
             when {
-                dir.isBlank() -> "پوشه پیش‌فرض برنامه (/sdcard/GMScreen/recordings)"
-                dir.contains("Download") -> "پوشه دانلودها ($dir)"
-                dir.contains("Movies") -> "پوشه فیلم‌ها ($dir)"
-                else -> "پوشه سفارشی: $dir"
+                dir.isBlank() -> I18n._("پوشه پیش‌فرض برنامه (/sdcard/GMScreen/recordings)")
+                dir.contains("Download") -> I18n.f("پوشه دانلودها ({0})", dir)
+                dir.contains("Movies") -> I18n.f("پوشه فیلم‌ها ({0})", dir)
+                else -> I18n.f("پوشه سفارشی: {0}", dir)
             }
         }
-        addSettingRow(contentLayout, "۲. پوشه ذخیره فایل‌های ضبط", getDirDisplay(draftCustomDir)) { txtVal, row ->
+        addSettingRow(contentLayout, I18n._("۲. پوشه ذخیره فایل‌های ضبط"), getDirDisplay(draftCustomDir)) { txtVal, row ->
             val dirs = arrayOf(
-                "پوشه پیش‌فرض برنامه (/sdcard/GMScreen/recordings)",
-                "پوشه دانلودهای گوشی (/sdcard/Download/GMScreen)",
-                "پوشه فیلم‌ها و ویدیوها (/sdcard/Movies/GMScreen)",
-                "ورود مسیر پوشه دلخواه دستی..."
+                I18n._("پوشه پیش‌فرض برنامه (/sdcard/GMScreen/recordings)"),
+                I18n._("پوشه دانلودهای گوشی (/sdcard/Download/GMScreen)"),
+                I18n._("پوشه فیلم‌ها و ویدیوها (/sdcard/Movies/GMScreen)"),
+                I18n._("ورود مسیر پوشه دلخواه دستی...")
             )
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("انتخاب پوشه ذخیره فایل‌های ضبط")
+                .setTitle(I18n._("انتخاب پوشه ذخیره فایل‌های ضبط"))
                 .setItems(dirs) { _, which ->
                     when (which) {
                         0 -> {
                             draftCustomDir = ""
                             val label = getDirDisplay(draftCustomDir)
                             txtVal.text = label
-                            row.contentDescription = "پوشه ذخیره: $label"
+                            row.contentDescription = I18n.f("پوشه ذخیره: {0}", label)
                             AccessibilityHelper.announce(row, label)
                         }
                         1 -> {
                             draftCustomDir = File(Environment.getExternalStorageDirectory(), "Download/GMScreen").absolutePath
                             val label = getDirDisplay(draftCustomDir)
                             txtVal.text = label
-                            row.contentDescription = "پوشه ذخیره: $label"
+                            row.contentDescription = I18n.f("پوشه ذخیره: {0}", label)
                             AccessibilityHelper.announce(row, label)
                         }
                         2 -> {
                             draftCustomDir = File(Environment.getExternalStorageDirectory(), "Movies/GMScreen").absolutePath
                             val label = getDirDisplay(draftCustomDir)
                             txtVal.text = label
-                            row.contentDescription = "پوشه ذخیره: $label"
+                            row.contentDescription = I18n.f("پوشه ذخیره: {0}", label)
                             AccessibilityHelper.announce(row, label)
                         }
                         3 -> {
@@ -890,190 +893,190 @@ class SettingsFragment : Fragment() {
                                 setText(draftCustomDir.ifBlank { "/sdcard/GMScreen/recordings" })
                             }
                             MaterialAlertDialogBuilder(requireContext())
-                                .setTitle("ورود مسیر پوشه دلخواه")
+                                .setTitle(I18n._("ورود مسیر پوشه دلخواه"))
                                 .setView(input)
-                                .setPositiveButton("تأیید") { _, _ ->
+                                .setPositiveButton(I18n._("تأیید")) { _, _ ->
                                     val custom = input.text.toString().trim()
                                     if (custom.isNotBlank()) {
                                         draftCustomDir = custom
                                         val label = getDirDisplay(draftCustomDir)
                                         txtVal.text = label
-                                        row.contentDescription = "پوشه ذخیره: $label"
+                                        row.contentDescription = I18n.f("پوشه ذخیره: {0}", label)
                                         AccessibilityHelper.announce(row, label)
                                     }
                                 }
-                                .setNegativeButton("انصراف", null)
+                                .setNegativeButton(I18n._("انصراف"), null)
                                 .show()
                         }
                     }
                 }
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton(I18n._("انصراف"), null)
                 .show()
         }
 
         // 3. Video recording format
-        addSettingRow(contentLayout, "۳. فرمت ضبط تصویری (ویدیو)", draftVideoFormat.uppercase()) { txtVal, row ->
-            val formats = arrayOf("MP4 (پیش‌فرض - سازگار با همه دستگاه‌ها)", "MKV (کیفیت چندرسانه‌ای)", "TS (جریان اصلی بدون تغییر کانتینر)")
+        addSettingRow(contentLayout, I18n._("۳. فرمت ضبط تصویری (ویدیو)"), draftVideoFormat.uppercase()) { txtVal, row ->
+            val formats = arrayOf(I18n._("MP4 (پیش‌فرض - سازگار با همه دستگاه‌ها)"), I18n._("MKV (کیفیت چندرسانه‌ای)"), I18n._("TS (جریان اصلی بدون تغییر کانتینر)"))
             val values = arrayOf("mp4", "mkv", "ts")
             val cur = values.indexOf(draftVideoFormat).let { if (it >= 0) it else 0 }
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("انتخاب فرمت ضبط تصویری")
+                .setTitle(I18n._("انتخاب فرمت ضبط تصویری"))
                 .setSingleChoiceItems(formats, cur) { dlg, which ->
                     draftVideoFormat = values[which]
                     txtVal.text = draftVideoFormat.uppercase()
-                    row.contentDescription = "فرمت ویدیو: ${draftVideoFormat.uppercase()}"
+                    row.contentDescription = I18n.f("فرمت ویدیو: {0}", draftVideoFormat.uppercase())
                     AccessibilityHelper.announce(row, draftVideoFormat.uppercase())
                     dlg.dismiss()
                 }
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton(I18n._("انصراف"), null)
                 .show()
         }
 
         // 4. Video quality
-        addSettingRow(contentLayout, "۴. کیفیت و نحوه ذخیره ویدیو", getVideoQualityTitle(draftVideoQuality)) { txtVal, row ->
+        addSettingRow(contentLayout, I18n._("۴. کیفیت و نحوه ذخیره ویدیو"), getVideoQualityTitle(draftVideoQuality)) { txtVal, row ->
             val qualities = arrayOf(
-                "کیفیت اصلی شبکه (کپی مستقیم - بدون افت کیفیت و بدون مصرف پردازنده - پیش‌فرض)",
-                "فشرده‌سازی بسیار بالا (H.264 - CRF 18)",
-                "فشرده‌سازی متعادل (H.264 - CRF 23)",
-                "فشرده‌سازی کم‌حجم و سبک (H.264 - 720p - CRF 28)"
+                I18n._("کیفیت اصلی شبکه (کپی مستقیم - بدون افت کیفیت و بدون مصرف پردازنده - پیش‌فرض)"),
+                I18n._("فشرده‌سازی بسیار بالا (H.264 - CRF 18)"),
+                I18n._("فشرده‌سازی متعادل (H.264 - CRF 23)"),
+                I18n._("فشرده‌سازی کم‌حجم و سبک (H.264 - 720p - CRF 28)")
             )
             val values = arrayOf("copy", "high", "medium", "low")
             val cur = values.indexOf(draftVideoQuality).let { if (it >= 0) it else 0 }
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("کیفیت ذخیره ویدیو")
+                .setTitle(I18n._("کیفیت ذخیره ویدیو"))
                 .setSingleChoiceItems(qualities, cur) { dlg, which ->
                     draftVideoQuality = values[which]
                     val label = getVideoQualityTitle(draftVideoQuality)
                     txtVal.text = label
-                    row.contentDescription = "کیفیت ویدیو: $label"
+                    row.contentDescription = I18n.f("کیفیت ویدیو: {0}", label)
                     AccessibilityHelper.announce(row, label)
                     dlg.dismiss()
                 }
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton(I18n._("انصراف"), null)
                 .show()
         }
 
         // 5. Naming pattern
-        addSettingRow(contentLayout, "۵. الگوی نام‌گذاری فایل‌های ضبط", getNamingPatternTitle(draftNamingPattern)) { txtVal, row ->
+        addSettingRow(contentLayout, I18n._("۵. الگوی نام‌گذاری فایل‌های ضبط"), getNamingPatternTitle(draftNamingPattern)) { txtVal, row ->
             val patterns = arrayOf(
-                "شمسی عددی استاندارد (مثال: 1405-08-27) [پیش‌فرض]",
-                "شمسی با نام ماه و سال (مثال: 27 آبان 1405)",
-                "شمسی با نام ماه بدون سال (مثال: 27 آبان)",
-                "تاریخ و زمان میلادی (مثال: 2026-11-17)"
+                I18n._("شمسی عددی استاندارد (مثال: 1405-08-27) [پیش‌فرض]"),
+                I18n._("شمسی با نام ماه و سال (مثال: 27 آبان 1405)"),
+                I18n._("شمسی با نام ماه بدون سال (مثال: 27 آبان)"),
+                I18n._("تاریخ و زمان میلادی (مثال: 2026-11-17)")
             )
             val values = arrayOf("jalali_numeric", "jalali_month_year", "jalali_month", "gregorian")
             val cur = values.indexOf(draftNamingPattern).let { if (it >= 0) it else 0 }
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("الگوی نام‌گذاری فایل‌های ضبط")
+                .setTitle(I18n._("الگوی نام‌گذاری فایل‌های ضبط"))
                 .setSingleChoiceItems(patterns, cur) { dlg, which ->
                     draftNamingPattern = values[which]
                     val label = getNamingPatternTitle(draftNamingPattern)
                     txtVal.text = label
-                    row.contentDescription = "الگوی نام‌گذاری: $label"
+                    row.contentDescription = I18n.f("الگوی نام‌گذاری: {0}", label)
                     AccessibilityHelper.announce(row, label)
                     dlg.dismiss()
                 }
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton(I18n._("انصراف"), null)
                 .show()
         }
 
         // 6. Audio recording format
-        addSettingRow(contentLayout, "۶. فرمت ضبط صوتی (صدا)", draftAudioFormat.uppercase()) { txtVal, row ->
-            val formats = arrayOf("MP3 (پیش‌فرض - سازگار با همه دستگاه‌ها)", "M4A (کدک مدرن AAC با شفافیت بالا)", "WAV (کیفیت خام استودیویی)")
+        addSettingRow(contentLayout, I18n._("۶. فرمت ضبط صوتی (صدا)"), draftAudioFormat.uppercase()) { txtVal, row ->
+            val formats = arrayOf(I18n._("MP3 (پیش‌فرض - سازگار با همه دستگاه‌ها)"), I18n._("M4A (کدک مدرن AAC با شفافیت بالا)"), I18n._("WAV (کیفیت خام استودیویی)"))
             val values = arrayOf("mp3", "m4a", "wav")
             val cur = values.indexOf(draftAudioFormat).let { if (it >= 0) it else 0 }
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("انتخاب فرمت ضبط صوتی")
+                .setTitle(I18n._("انتخاب فرمت ضبط صوتی"))
                 .setSingleChoiceItems(formats, cur) { dlg, which ->
                     draftAudioFormat = values[which]
                     txtVal.text = draftAudioFormat.uppercase()
-                    row.contentDescription = "فرمت صوتی: ${draftAudioFormat.uppercase()}"
+                    row.contentDescription = I18n.f("فرمت صوتی: {0}", draftAudioFormat.uppercase())
                     AccessibilityHelper.announce(row, draftAudioFormat.uppercase())
                     dlg.dismiss()
                 }
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton(I18n._("انصراف"), null)
                 .show()
         }
 
         // 7. Audio bitrate
-        addSettingRow(contentLayout, "۷. بیت‌ریت صدای ضبط", draftAudioBitrate) { txtVal, row ->
-            val bitrates = arrayOf("96 kbps (کم‌حجم)", "128 kbps (استاندارد - پیش‌فرض)", "192 kbps (کیفیت عالی)", "256 kbps (بسیار بالا)", "320 kbps (حداکثر)")
+        addSettingRow(contentLayout, I18n._("۷. بیت‌ریت صدای ضبط"), draftAudioBitrate) { txtVal, row ->
+            val bitrates = arrayOf(I18n._("96 kbps (کم‌حجم)"), I18n._("128 kbps (استاندارد - پیش‌فرض)"), I18n._("192 kbps (کیفیت عالی)"), I18n._("256 kbps (بسیار بالا)"), I18n._("320 kbps (حداکثر)"))
             val values = arrayOf("96k", "128k", "192k", "256k", "320k")
             val cur = values.indexOf(draftAudioBitrate).let { if (it >= 0) it else 1 }
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("انتخاب بیت‌ریت صدای ضبط")
+                .setTitle(I18n._("انتخاب بیت‌ریت صدای ضبط"))
                 .setSingleChoiceItems(bitrates, cur) { dlg, which ->
                     draftAudioBitrate = values[which]
                     txtVal.text = draftAudioBitrate
-                    row.contentDescription = "بیت‌ریت صدا: $draftAudioBitrate"
+                    row.contentDescription = I18n.f("بیت‌ریت صدا: {0}", draftAudioBitrate)
                     AccessibilityHelper.announce(row, draftAudioBitrate)
                     dlg.dismiss()
                 }
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton(I18n._("انصراف"), null)
                 .show()
         }
 
         // 8. Audio sample rate
-        addSettingRow(contentLayout, "۸. نرخ نمونه‌برداری صدا (Sample Rate)", getSampleRateTitle(draftAudioSampleRate)) { txtVal, row ->
-            val rates = arrayOf("خودکار (نرخ شبکه رسیور - پیش‌فرض)", "44100 هرتز (کیفیت صوتی CD)", "48000 هرتز (استاندارد شبکه‌های تلویزیونی)")
+        addSettingRow(contentLayout, I18n._("۸. نرخ نمونه‌برداری صدا (Sample Rate)"), getSampleRateTitle(draftAudioSampleRate)) { txtVal, row ->
+            val rates = arrayOf(I18n._("خودکار (نرخ شبکه رسیور - پیش‌فرض)"), I18n._("44100 هرتز (کیفیت صوتی CD)"), I18n._("48000 هرتز (استاندارد شبکه‌های تلویزیونی)"))
             val values = arrayOf("auto", "44100", "48000")
             val cur = values.indexOf(draftAudioSampleRate).let { if (it >= 0) it else 0 }
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("نرخ نمونه‌برداری صدا")
+                .setTitle(I18n._("نرخ نمونه‌برداری صدا"))
                 .setSingleChoiceItems(rates, cur) { dlg, which ->
                     draftAudioSampleRate = values[which]
                     val label = getSampleRateTitle(draftAudioSampleRate)
                     txtVal.text = label
-                    row.contentDescription = "نرخ نمونه‌برداری: $label"
+                    row.contentDescription = I18n.f("نرخ نمونه‌برداری: {0}", label)
                     AccessibilityHelper.announce(row, label)
                     dlg.dismiss()
                 }
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton(I18n._("انصراف"), null)
                 .show()
         }
 
         // 9. Audio channels
-        addSettingRow(contentLayout, "۹. کانال صدای ضبط", if (draftAudioChannels == "mono") "مونو (تک کاناله)" else "استریو (دو کاناله - پیش‌فرض)") { txtVal, row ->
-            val channels = arrayOf("استریو (دو کاناله - تفکیک کامل صدا - پیش‌فرض)", "مونو (تک کاناله - نصف شدن حجم فایل)")
+        addSettingRow(contentLayout, I18n._("۹. کانال صدای ضبط"), if (draftAudioChannels == "mono") I18n._("مونو (تک کاناله)") else I18n._("استریو (دو کاناله - پیش‌فرض)")) { txtVal, row ->
+            val channels = arrayOf(I18n._("استریو (دو کاناله - تفکیک کامل صدا - پیش‌فرض)"), I18n._("مونو (تک کاناله - نصف شدن حجم فایل)"))
             val values = arrayOf("stereo", "mono")
             val cur = values.indexOf(draftAudioChannels).let { if (it >= 0) it else 0 }
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("کانال صدای ضبط")
+                .setTitle(I18n._("کانال صدای ضبط"))
                 .setSingleChoiceItems(channels, cur) { dlg, which ->
                     draftAudioChannels = values[which]
-                    val label = if (draftAudioChannels == "mono") "مونو (تک کاناله)" else "استریو (دو کاناله - پیش‌فرض)"
+                    val label = if (draftAudioChannels == "mono") I18n._("مونو (تک کاناله)") else I18n._("استریو (دو کاناله - پیش‌فرض)")
                     txtVal.text = label
-                    row.contentDescription = "کانال صدا: $label"
+                    row.contentDescription = I18n.f("کانال صدا: {0}", label)
                     AccessibilityHelper.announce(row, label)
                     dlg.dismiss()
                 }
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton(I18n._("انصراف"), null)
                 .show()
         }
 
         // 10. Reset recording counter
-        val counterText = if (appConfig.recordingCounter == 0) "۰ (ضبط بعدی: ۰۱)" else "${appConfig.recordingCounter} (ضبط بعدی: %02d)".format(appConfig.recordingCounter + 1)
-        addSettingRow(contentLayout, "۱۰. صفر کردن شمارنده شماره‌گذاری فایل‌ها (شروع مجدد از ۰۱)", counterText) { txtVal, row ->
+        val counterText = if (appConfig.recordingCounter == 0) I18n._("۰ (ضبط بعدی: ۰۱)") else I18n.f("{0} (ضبط بعدی: %02d)", appConfig.recordingCounter).format(appConfig.recordingCounter + 1)
+        addSettingRow(contentLayout, I18n._("۱۰. صفر کردن شمارنده شماره‌گذاری فایل‌ها (شروع مجدد از ۰۱)"), counterText) { txtVal, row ->
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("صفر کردن شمارنده شماره فایل‌ها")
-                .setMessage("آیا می‌خواهید شمارنده شماره‌گذاری فایل‌های ضبط صفر شود؟ با این کار نام اولین فایل ضبط بعدی از شماره ۰۱ شروع خواهد شد.")
-                .setPositiveButton("بله، صفر کن") { _, _ ->
+                .setTitle(I18n._("صفر کردن شمارنده شماره فایل‌ها"))
+                .setMessage(I18n._("آیا می‌خواهید شمارنده شماره‌گذاری فایل‌های ضبط صفر شود؟ با این کار نام اولین فایل ضبط بعدی از شماره ۰۱ شروع خواهد شد."))
+                .setPositiveButton(I18n._("بله، صفر کن")) { _, _ ->
                     appConfig.resetRecordingCounter()
-                    val label = "۰ (ضبط بعدی: ۰۱)"
+                    val label = I18n._("۰ (ضبط بعدی: ۰۱)")
                     txtVal.text = label
-                    row.contentDescription = "شمارنده فایل‌های ضبط: $label"
-                    val msg = "شمارنده فایل‌های ضبط با موفقیت صفر شد. ضبط بعدی با شماره ۰۱ ذخیره می‌شود."
+                    row.contentDescription = I18n.f("شمارنده فایل‌های ضبط: {0}", label)
+                    val msg = I18n._("شمارنده فایل‌های ضبط با موفقیت صفر شد. ضبط بعدی با شماره ۰۱ ذخیره می‌شود.")
                     AccessibilityHelper.announce(row, msg)
                     Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show()
                 }
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton(I18n._("انصراف"), null)
                 .show()
         }
 
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("تنظیمات جامع ضبط و ذخیره‌سازی")
+            .setTitle(I18n._("تنظیمات جامع ضبط و ذخیره‌سازی"))
             .setView(scrollView)
-            .setPositiveButton("ذخیره تنظیمات") { _, _ ->
+            .setPositiveButton(I18n._("ذخیره تنظیمات")) { _, _ ->
                 appConfig.showRecordingsInChannels = draftShowInChannels
                 appConfig.customRecordingsDir = draftCustomDir
                 appConfig.videoRecFormat = draftVideoFormat
@@ -1084,42 +1087,42 @@ class SettingsFragment : Fragment() {
                 appConfig.audioRecSampleRate = draftAudioSampleRate
                 appConfig.audioRecChannels = draftAudioChannels
 
-                val msg = "تنظیمات ضبط با موفقیت ذخیره شد"
+                val msg = I18n._("تنظیمات ضبط با موفقیت ذخیره شد")
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             }
-            .setNeutralButton("📁 مشاهده فایل‌ها") { _, _ ->
+            .setNeutralButton(I18n._("📁 مشاهده فایل‌ها")) { _, _ ->
                 com.gmscreen.accessible.util.RecordingsDialogHelper.showRecordingsDialog(requireContext())
             }
-            .setNegativeButton("انصراف", null)
+            .setNegativeButton(I18n._("انصراف"), null)
             .show()
     }
 
     private fun getVideoQualityTitle(quality: String): String {
         return when (quality.lowercase()) {
-            "copy" -> "کیفیت اصلی شبکه (کپی مستقیم - پیش‌فرض)"
-            "high" -> "فشرده‌سازی بسیار بالا (H.264 - CRF 18)"
-            "medium" -> "فشرده‌سازی متعادل (H.264 - CRF 23)"
-            "low" -> "فشرده‌سازی کم‌حجم (H.264 - 720p - CRF 28)"
+            "copy" -> I18n._("کیفیت اصلی شبکه (کپی مستقیم - پیش‌فرض)")
+            "high" -> I18n._("فشرده‌سازی بسیار بالا (H.264 - CRF 18)")
+            "medium" -> I18n._("فشرده‌سازی متعادل (H.264 - CRF 23)")
+            "low" -> I18n._("فشرده‌سازی کم‌حجم (H.264 - 720p - CRF 28)")
             else -> quality
         }
     }
 
     private fun getNamingPatternTitle(pattern: String): String {
         return when (pattern.lowercase()) {
-            "jalali_numeric" -> "شمسی عددی (1405-08-27) [پیش‌فرض]"
-            "jalali_month_year" -> "شمسی با ماه و سال (27 آبان 1405)"
-            "jalali_month" -> "شمسی با ماه (27 آبان)"
-            "gregorian" -> "میلادی (2026-11-17)"
+            "jalali_numeric" -> I18n._("شمسی عددی (1405-08-27) [پیش‌فرض]")
+            "jalali_month_year" -> I18n._("شمسی با ماه و سال (27 آبان 1405)")
+            "jalali_month" -> I18n._("شمسی با ماه (27 آبان)")
+            "gregorian" -> I18n._("میلادی (2026-11-17)")
             else -> pattern
         }
     }
 
     private fun getSampleRateTitle(rate: String): String {
         return when (rate.lowercase()) {
-            "auto" -> "خودکار (نرخ شبکه رسیور - پیش‌فرض)"
-            "44100" -> "44100 هرتز (CD)"
-            "48000" -> "48000 هرتز (تلویزیون)"
-            else -> "$rate هرتز"
+            "auto" -> I18n._("خودکار (نرخ شبکه رسیور - پیش‌فرض)")
+            "44100" -> I18n._("44100 هرتز (CD)")
+            "48000" -> I18n._("48000 هرتز (تلویزیون)")
+            else -> I18n.f("{0} هرتز", rate)
         }
     }
 
@@ -1141,10 +1144,10 @@ class SettingsFragment : Fragment() {
         // 1. Auto announce channel (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            "۱. اعلام صوتی خودکار نام شبکه پس از تعویض",
+            I18n._("۱. اعلام صوتی خودکار نام شبکه پس از تعویض"),
             draftAutoChannel,
-            onText = "روشن (اعلام خودکار نام و شماره)",
-            offText = "خاموش (غیرفعال)"
+            onText = I18n._("روشن (اعلام خودکار نام و شماره)"),
+            offText = I18n._("خاموش (غیرفعال)")
         ) { newState ->
             draftAutoChannel = newState
         }
@@ -1152,62 +1155,62 @@ class SettingsFragment : Fragment() {
         // 2. EPG mode (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            "۲. نحوه اعلام جدول زمان‌بندی برنامه (EPG)",
+            I18n._("۲. نحوه اعلام جدول زمان‌بندی برنامه (EPG)"),
             draftAutoEpg,
-            onText = "خواندن خودکار پس از تعویض کانال",
-            offText = "خواندن دستی از طریق منوی کانال (پیش‌فرض)"
+            onText = I18n._("خواندن خودکار پس از تعویض کانال"),
+            offText = I18n._("خواندن دستی از طریق منوی کانال (پیش‌فرض)")
         ) { newState ->
             draftAutoEpg = newState
         }
 
         // 3. EPG details
         val detailOptions = arrayOf(
-            "فقط عنوان برنامه در حال پخش (پیش‌فرض)",
-            "عنوان برنامه به همراه ساعت شروع و پایان",
-            "عنوان و ساعت برنامه فعلی + عنوان برنامه بعدی"
+            I18n._("فقط عنوان برنامه در حال پخش (پیش‌فرض)"),
+            I18n._("عنوان برنامه به همراه ساعت شروع و پایان"),
+            I18n._("عنوان و ساعت برنامه فعلی + عنوان برنامه بعدی")
         )
         val getDetailTitle: (Int) -> String = { d ->
             if (d in detailOptions.indices) detailOptions[d] else detailOptions[0]
         }
-        addSettingRow(contentLayout, "۳. جزئیات اطلاعات اعلامی EPG", getDetailTitle(draftEpgDetail)) { txtVal, row ->
+        addSettingRow(contentLayout, I18n._("۳. جزئیات اطلاعات اعلامی EPG"), getDetailTitle(draftEpgDetail)) { txtVal, row ->
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("جزئیات اطلاعات اعلامی EPG")
+                .setTitle(I18n._("جزئیات اطلاعات اعلامی EPG"))
                 .setSingleChoiceItems(detailOptions, draftEpgDetail.coerceIn(0, 2)) { dlg, which ->
                     draftEpgDetail = which
                     val label = getDetailTitle(draftEpgDetail)
                     txtVal.text = label
-                    row.contentDescription = "جزئیات EPG: $label"
+                    row.contentDescription = I18n.f("جزئیات EPG: {0}", label)
                     AccessibilityHelper.announce(row, label)
                     dlg.dismiss()
                 }
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton(I18n._("انصراف"), null)
                 .show()
         }
 
         // 4. Background EPG Announcement (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            "۴. اعلام جدول پخش برنامه (EPG) در پس‌زمینه",
+            I18n._("۴. اعلام جدول پخش برنامه (EPG) در پس‌زمینه"),
             draftBackgroundEpg,
-            onText = "روشن (اعلام خودکار هنگام کار با ریموت فیزیکی)",
-            offText = "خاموش (غیرفعال - پیش‌فرض)"
+            onText = I18n._("روشن (اعلام خودکار هنگام کار با ریموت فیزیکی)"),
+            offText = I18n._("خاموش (غیرفعال - پیش‌فرض)")
         ) { newState ->
             draftBackgroundEpg = newState
         }
 
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("تنظیمات راهنمای برنامه‌ها و اعلام خودکار")
+            .setTitle(I18n._("تنظیمات راهنمای برنامه‌ها و اعلام خودکار"))
             .setView(scrollView)
-            .setPositiveButton("ذخیره تنظیمات") { _, _ ->
+            .setPositiveButton(I18n._("ذخیره تنظیمات")) { _, _ ->
                 appConfig.autoAnnounceChannel = draftAutoChannel
                 appConfig.autoAnnounceEpg = draftAutoEpg
                 appConfig.epgAnnounceDetail = draftEpgDetail
                 appConfig.backgroundAnnounceEpg = draftBackgroundEpg
 
-                val msg = "تنظیمات راهنمای برنامه‌ها با موفقیت ذخیره شد"
+                val msg = I18n._("تنظیمات راهنمای برنامه‌ها با موفقیت ذخیره شد")
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("انصراف", null)
+            .setNegativeButton(I18n._("انصراف"), null)
             .show()
     }
 
@@ -1226,28 +1229,28 @@ class SettingsFragment : Fragment() {
         // 1. Sound cues (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            "۱. پخش افکت‌های صوتی و بوق فرامین",
+            I18n._("۱. پخش افکت‌های صوتی و بوق فرامین"),
             draftSound,
-            onText = "روشن (پخش بوق فرامین)",
-            offText = "خاموش"
+            onText = I18n._("روشن (پخش بوق فرامین)"),
+            offText = I18n._("خاموش")
         ) { newState ->
             draftSound = newState
         }
 
         // 2. Voice Commands Customization & Management
-        addSettingRow(contentLayout, "۲. مدیریت و شخصی‌سازی فرامین صوتی رسیور", "مشاهده، ویرایش، افزودن، همگام‌سازی و بازنشانی فرامین") { _, _ ->
+        addSettingRow(contentLayout, I18n._("۲. مدیریت و شخصی‌سازی فرامین صوتی رسیور"), I18n._("مشاهده، ویرایش، افزودن، همگام‌سازی و بازنشانی فرامین")) { _, _ ->
             VoiceCustomizationDialogHelper.showVoiceCustomizationMenu(requireContext(), repository)
         }
 
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("تنظیمات کنترل صوتی و فرامین")
+            .setTitle(I18n._("تنظیمات کنترل صوتی و فرامین"))
             .setView(scrollView)
-            .setPositiveButton("ذخیره تنظیمات") { _, _ ->
+            .setPositiveButton(I18n._("ذخیره تنظیمات")) { _, _ ->
                 appConfig.soundCuesEnabled = draftSound
-                val msg = "تنظیمات صوتی با موفقیت ذخیره شد"
+                val msg = I18n._("تنظیمات صوتی با موفقیت ذخیره شد")
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("انصراف", null)
+            .setNegativeButton(I18n._("انصراف"), null)
             .show()
     }
 
@@ -1267,10 +1270,10 @@ class SettingsFragment : Fragment() {
         // 1. Quick access button visibility (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            "۱. نمایش کلید دسترسی سریع بالای صفحه",
+            I18n._("۱. نمایش کلید دسترسی سریع بالای صفحه"),
             draftQuickAccess,
-            onText = "روشن (نمایش در بالای برنامه)",
-            offText = "خاموش (مخفی)"
+            onText = I18n._("روشن (نمایش در بالای برنامه)"),
+            offText = I18n._("خاموش (مخفی)")
         ) { newState ->
             draftQuickAccess = newState
         }
@@ -1278,10 +1281,10 @@ class SettingsFragment : Fragment() {
         // 2. Volume step buttons (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            "۲. نمایش دکمه‌های کم و زیاد ولوم در پنل",
+            I18n._("۲. نمایش دکمه‌های کم و زیاد ولوم در پنل"),
             draftShowVolumeStepButtons,
-            onText = "روشن (نمایش دکمه‌های کاهش و افزایش)",
-            offText = "خاموش (مخفی - پیش‌فرض)"
+            onText = I18n._("روشن (نمایش دکمه‌های کاهش و افزایش)"),
+            offText = I18n._("خاموش (مخفی - پیش‌فرض)")
         ) { newState ->
             draftShowVolumeStepButtons = newState
         }
@@ -1290,20 +1293,20 @@ class SettingsFragment : Fragment() {
         var draftVolumeStepInQuick = appConfig.volumeStep
         val getStepTitle: (Int) -> String = { step ->
             when (step) {
-                1 -> "۱ درصد (تک‌تک و دقیق)"
-                10 -> "۱۰ درصد"
-                else -> "۵ درصد (پیش‌فرض)"
+                1 -> I18n._("۱ درصد (تک‌تک و دقیق)")
+                10 -> I18n._("۱۰ درصد")
+                else -> I18n._("۵ درصد (پیش‌فرض)")
             }
         }
-        addSettingRow(contentLayout, "۳. مقدار حرکت نوار لغزنده صدا (گام ولوم)", getStepTitle(draftVolumeStepInQuick)) { txtVal, row ->
-            val opts = arrayOf("۱ درصد (تک‌تک و دقیق)", "۵ درصد (پیش‌فرض)", "۱۰ درصد")
+        addSettingRow(contentLayout, I18n._("۳. مقدار حرکت نوار لغزنده صدا (گام ولوم)"), getStepTitle(draftVolumeStepInQuick)) { txtVal, row ->
+            val opts = arrayOf(I18n._("۱ درصد (تک‌تک و دقیق)"), I18n._("۵ درصد (پیش‌فرض)"), I18n._("۱۰ درصد"))
             val currentIdx = when (draftVolumeStepInQuick) {
                 1 -> 0
                 10 -> 2
                 else -> 1
             }
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("انتخاب مقدار حرکت نوار لغزنده صدا")
+                .setTitle(I18n._("انتخاب مقدار حرکت نوار لغزنده صدا"))
                 .setSingleChoiceItems(opts, currentIdx) { dlg, which ->
                     draftVolumeStepInQuick = when (which) {
                         0 -> 1
@@ -1312,47 +1315,47 @@ class SettingsFragment : Fragment() {
                     }
                     val label = getStepTitle(draftVolumeStepInQuick)
                     txtVal.text = label
-                    row.contentDescription = "مقدار حرکت صدا: $label"
+                    row.contentDescription = I18n.f("مقدار حرکت صدا: {0}", label)
                     AccessibilityHelper.announce(row, label)
                     dlg.dismiss()
                 }
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton(I18n._("انصراف"), null)
                 .show()
         }
 
         // 4. Customize quick access items
         val getQuickItemsSummary: () -> String = {
             val count = appConfig.quickAccessItems.size
-            "$count کلید انتخاب شده (کلیک برای ویرایش)"
+            I18n.f("{0} کلید انتخاب شده (کلیک برای ویرایش)", count)
         }
-        addSettingRow(contentLayout, "۴. سفارشی‌سازی کلیدها و چینش پنل دسترسی سریع", getQuickItemsSummary()) { txtVal, row ->
+        addSettingRow(contentLayout, I18n._("۴. سفارشی‌سازی کلیدها و چینش پنل دسترسی سریع"), getQuickItemsSummary()) { txtVal, row ->
             QuickAccessDialog.showCustomizeKeysDialog(requireContext(), appConfig) {
                 val summary = getQuickItemsSummary()
                 txtVal.text = summary
-                row.contentDescription = "سفارشی‌سازی کلیدها: $summary"
+                row.contentDescription = I18n.f("سفارشی‌سازی کلیدها: {0}", summary)
             }
         }
 
         // 5. Test and open Quick Access Dialog directly
-        addSettingRow(contentLayout, "۵. آزمایش و باز کردن پنل دسترسی سریع", "برای مشاهده پنل لمس کنید") { _, _ ->
+        addSettingRow(contentLayout, I18n._("۵. آزمایش و باز کردن پنل دسترسی سریع"), I18n._("برای مشاهده پنل لمس کنید")) { _, _ ->
             QuickAccessDialog.show(requireActivity())
         }
 
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("تنظیمات پنل دسترسی سریع رسیور")
+            .setTitle(I18n._("تنظیمات پنل دسترسی سریع رسیور"))
             .setView(scrollView)
-            .setPositiveButton("ذخیره تنظیمات") { _, _ ->
+            .setPositiveButton(I18n._("ذخیره تنظیمات")) { _, _ ->
                 appConfig.quickAccessEnabled = draftQuickAccess
                 appConfig.showVolumeStepButtons = draftShowVolumeStepButtons
                 appConfig.volumeStep = draftVolumeStepInQuick
 
                 (activity as? com.gmscreen.accessible.ui.MainActivity)?.updateQuickAccessVisibility()
 
-                val msg = "تنظیمات پنل دسترسی سریع ذخیره شد"
+                val msg = I18n._("تنظیمات پنل دسترسی سریع ذخیره شد")
                 AccessibilityHelper.announce(null, msg)
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("انصراف", null)
+            .setNegativeButton(I18n._("انصراف"), null)
             .show()
     }
 
@@ -1368,6 +1371,12 @@ class SettingsFragment : Fragment() {
         var draftShowMic = appConfig.showMicInChannels
         var draftVolumeStep = appConfig.volumeStep
         var draftAutoSelectSat = appConfig.autoSelectCurrentSatellite
+        var draftDockPlayVideo = appConfig.showPlayVideoInChannels
+        var draftDockPlayAudio = appConfig.showPlayAudioInChannels
+        var draftDockRecVideo = appConfig.showRecordVideoInChannels
+        var draftDockRecAudio = appConfig.showRecordAudioInChannels
+        var draftDockEpg = appConfig.showEpgInChannels
+        var draftDockInfo = appConfig.showChannelInfoInChannels
 
         val scrollView = ScrollView(requireContext()).apply {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -1381,10 +1390,10 @@ class SettingsFragment : Fragment() {
         // 1. Haptic feedback (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            "۱. ویبره و بازخورد لمسی (Haptic Feedback)",
+            I18n._("۱. ویبره و بازخورد لمسی (Haptic Feedback)"),
             draftHaptic,
-            onText = "روشن (لرزش هنگام لمس کلیدها)",
-            offText = "خاموش"
+            onText = I18n._("روشن (لرزش هنگام لمس کلیدها)"),
+            offText = I18n._("خاموش")
         ) { newState ->
             draftHaptic = newState
         }
@@ -1392,10 +1401,10 @@ class SettingsFragment : Fragment() {
         // 2. Keep global channel number (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            "۲. حفظ شماره سراسری کانال‌ها در فیلترها",
+            I18n._("۲. حفظ شماره سراسری کانال‌ها در فیلترها"),
             draftKeepGlobal,
-            onText = "روشن (حفظ شماره اصلی شبکه در کل رسیور)",
-            offText = "خاموش (شماره‌گذاری از ۱ در فیلتر)"
+            onText = I18n._("روشن (حفظ شماره اصلی شبکه در کل رسیور)"),
+            offText = I18n._("خاموش (شماره‌گذاری از ۱ در فیلتر)")
         ) { newState ->
             draftKeepGlobal = newState
         }
@@ -1403,10 +1412,10 @@ class SettingsFragment : Fragment() {
         // 3. Video orientation (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            "۳. جهت صفحه در پخش زنده ویدیویی",
+            I18n._("۳. جهت صفحه در پخش زنده ویدیویی"),
             draftLandscape,
-            onText = "افقی (Landscape - مناسب افراد بینا)",
-            offText = "عمودی (Portrait - پیش‌فرض نابینایان)"
+            onText = I18n._("افقی (Landscape - مناسب افراد بینا)"),
+            offText = I18n._("عمودی (Portrait - پیش‌فرض نابینایان)")
         ) { newState ->
             draftLandscape = newState
         }
@@ -1414,10 +1423,10 @@ class SettingsFragment : Fragment() {
         // 4. Show recordings button in channels tab (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            "۴. نمایش دکمه مشاهده فایل‌های ضبطی در کانال‌ها",
+            I18n._("۴. نمایش دکمه مشاهده فایل‌های ضبطی در کانال‌ها"),
             draftShowRecordings,
-            onText = "روشن (نمایش در نوار پایین)",
-            offText = "خاموش (مخفی)"
+            onText = I18n._("روشن (نمایش در نوار پایین)"),
+            offText = I18n._("خاموش (مخفی)")
         ) { newState ->
             draftShowRecordings = newState
         }
@@ -1425,10 +1434,10 @@ class SettingsFragment : Fragment() {
         // 5. Show refresh button in channels tab (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            "۵. نمایش دکمه به‌روزرسانی کانال‌ها در سربرگ کانال‌ها",
+            I18n._("۵. نمایش دکمه به‌روزرسانی کانال‌ها در سربرگ کانال‌ها"),
             draftShowRefresh,
-            onText = "روشن (نمایش در نوار پایین)",
-            offText = "خاموش (مخفی)"
+            onText = I18n._("روشن (نمایش در نوار پایین)"),
+            offText = I18n._("خاموش (مخفی)")
         ) { newState ->
             draftShowRefresh = newState
         }
@@ -1436,10 +1445,10 @@ class SettingsFragment : Fragment() {
         // 6. Show voice assistant button in channels tab (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            "۶. نمایش دکمه دستیار صوتی (شنیدن مستقیم) در پایین سربرگ کانال‌ها",
+            I18n._("۶. نمایش دکمه دستیار صوتی (شنیدن مستقیم) در پایین سربرگ کانال‌ها"),
             draftShowMic,
-            onText = "روشن (نمایش دکمه شنیدن)",
-            offText = "خاموش (مخفی)"
+            onText = I18n._("روشن (نمایش دکمه شنیدن)"),
+            offText = I18n._("خاموش (مخفی)")
         ) { newState ->
             draftShowMic = newState
         }
@@ -1447,10 +1456,10 @@ class SettingsFragment : Fragment() {
         // 7. Jump to first channel button (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            "۷. نمایش دکمه رفتن به اولین کانال (کانال ۱)",
+            I18n._("۷. نمایش دکمه رفتن به اولین کانال (کانال ۱)"),
             draftJumpFirst,
-            onText = "روشن (نمایش در بالای لیست)",
-            offText = "خاموش (مخفی)"
+            onText = I18n._("روشن (نمایش در بالای لیست)"),
+            offText = I18n._("خاموش (مخفی)")
         ) { newState ->
             draftJumpFirst = newState
         }
@@ -1458,40 +1467,40 @@ class SettingsFragment : Fragment() {
         // 8. Jump to last channel button (Direct 1-tap Toggle)
         addToggleSettingRow(
             contentLayout,
-            "۸. نمایش دکمه رفتن به آخرین کانال",
+            I18n._("۸. نمایش دکمه رفتن به آخرین کانال"),
             draftJumpLast,
-            onText = "روشن (نمایش در بالای لیست)",
-            offText = "خاموش (مخفی)"
+            onText = I18n._("روشن (نمایش در بالای لیست)"),
+            offText = I18n._("خاموش (مخفی)")
         ) { newState ->
             draftJumpLast = newState
         }
 
         // 9. Separate audio output to Bluetooth
         val getAudioRouteTitle: (Boolean) -> String = { enabled ->
-            if (enabled) "هدایت به هندزفری بلوتوث (جداسازی از اسپیکر گوشی و تاک‌بک)" else "پیش‌فرض سیستم (پخش معمول گوشی)"
+            if (enabled) I18n._("هدایت به هندزفری بلوتوث (جداسازی از اسپیکر گوشی و تاک‌بک)") else I18n._("پیش‌فرض سیستم (پخش معمول گوشی)")
         }
-        addSettingRow(contentLayout, "۹. تفکیک خروجی صدای شبکه و تاک‌بک", getAudioRouteTitle(draftSeparateAudio)) { txtVal, row ->
+        addSettingRow(contentLayout, I18n._("۹. تفکیک خروجی صدای شبکه و تاک‌بک"), getAudioRouteTitle(draftSeparateAudio)) { txtVal, row ->
             val opts = arrayOf(
-                "پیش‌فرض سیستم (پخش عادی بدون تفکیک)",
-                "هدایت مستقیم صدای برنامه به هندزفری بلوتوث",
-                "⚙️ باز کردن تنظیمات صدای جداگانه سامسونگ (Separate App Sound)"
+                I18n._("پیش‌فرض سیستم (پخش عادی بدون تفکیک)"),
+                I18n._("هدایت مستقیم صدای برنامه به هندزفری بلوتوث"),
+                I18n._("⚙️ باز کردن تنظیمات صدای جداگانه سامسونگ (Separate App Sound)")
             )
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("تنظیم خروجی صدای برنامه و تاک‌بک")
+                .setTitle(I18n._("تنظیم خروجی صدای برنامه و تاک‌بک"))
                 .setItems(opts) { dlg, which ->
                     when (which) {
                         0 -> {
                             draftSeparateAudio = false
                             val label = getAudioRouteTitle(draftSeparateAudio)
                             txtVal.text = label
-                            row.contentDescription = "تفکیک خروجی صدا: $label"
+                            row.contentDescription = I18n.f("تفکیک خروجی صدا: {0}", label)
                             AccessibilityHelper.announce(row, label)
                         }
                         1 -> {
                             draftSeparateAudio = true
                             val label = getAudioRouteTitle(draftSeparateAudio)
                             txtVal.text = label
-                            row.contentDescription = "تفکیک خروجی صدا: $label"
+                            row.contentDescription = I18n.f("تفکیک خروجی صدا: {0}", label)
                             AccessibilityHelper.announce(row, label)
                         }
                         2 -> {
@@ -1502,33 +1511,33 @@ class SettingsFragment : Fragment() {
                                 try {
                                     startActivity(Intent(android.provider.Settings.ACTION_SOUND_SETTINGS))
                                 } catch (_: Exception) {
-                                    Toast.makeText(requireContext(), "تنظیمات صوتی در این دستگاه باز نشد", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(requireContext(), I18n._("تنظیمات صوتی در این دستگاه باز نشد"), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         }
                     }
                 }
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton(I18n._("انصراف"), null)
                 .show()
         }
 
         // 10. Volume slider step
         val getVolumeStepTitle: (Int) -> String = { step ->
             when (step) {
-                1 -> "۱ درصد (تک‌تک و دقیق)"
-                10 -> "۱۰ درصد"
-                else -> "۵ درصد (پیش‌فرض)"
+                1 -> I18n._("۱ درصد (تک‌تک و دقیق)")
+                10 -> I18n._("۱۰ درصد")
+                else -> I18n._("۵ درصد (پیش‌فرض)")
             }
         }
-        addSettingRow(contentLayout, "۱۰. گام تغییر ولوم لغزنده رسیور (اسلایدر دسترسی سریع)", getVolumeStepTitle(draftVolumeStep)) { txtVal, row ->
-            val opts = arrayOf("۱ درصد (تک‌تک و دقیق)", "۵ درصد (پیش‌فرض)", "۱۰ درصد")
+        addSettingRow(contentLayout, I18n._("۱۰. گام تغییر ولوم لغزنده رسیور (اسلایدر دسترسی سریع)"), getVolumeStepTitle(draftVolumeStep)) { txtVal, row ->
+            val opts = arrayOf(I18n._("۱ درصد (تک‌تک و دقیق)"), I18n._("۵ درصد (پیش‌فرض)"), I18n._("۱۰ درصد"))
             val currentIdx = when (draftVolumeStep) {
                 1 -> 0
                 10 -> 2
                 else -> 1
             }
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("گام تغییر ولوم صدای رسیور")
+                .setTitle(I18n._("گام تغییر ولوم صدای رسیور"))
                 .setSingleChoiceItems(opts, currentIdx) { dlg, which ->
                     draftVolumeStep = when (which) {
                         0 -> 1
@@ -1537,29 +1546,78 @@ class SettingsFragment : Fragment() {
                     }
                     val label = getVolumeStepTitle(draftVolumeStep)
                     txtVal.text = label
-                    row.contentDescription = "گام تغییر ولوم: $label"
+                    row.contentDescription = I18n.f("گام تغییر ولوم: {0}", label)
                     AccessibilityHelper.announce(row, label)
                     dlg.dismiss()
                 }
-                .setNegativeButton("انصراف", null)
+                .setNegativeButton(I18n._("انصراف"), null)
                 .show()
         }
 
         // 11. Auto-select current channel's satellite on connect
         addToggleSettingRow(
             contentLayout,
-            "۱۱. انتخاب خودکار ماهواره کانال فعلی هنگام اتصال",
+            I18n._("۱۱. انتخاب خودکار ماهواره کانال فعلی هنگام اتصال"),
             draftAutoSelectSat,
-            onText = "روشن (فیلتر خودکار روی ماهواره کانال فعلی با شماره رسیور)",
-            offText = "خاموش (نمایش همه ماهواره‌ها)"
+            onText = I18n._("روشن (فیلتر خودکار روی ماهواره کانال فعلی با شماره رسیور)"),
+            offText = I18n._("خاموش (نمایش همه ماهواره‌ها)")
         ) { newState ->
             draftAutoSelectSat = newState
         }
 
+        // 12-17. Studio Dock Individual Button Visibility Toggles (for screen-reader users)
+        addToggleSettingRow(
+            contentLayout,
+            I18n._("۱۲. نمایش دکمه پخش ویدیو در نوار بالای فهرست کانال‌ها"),
+            draftDockPlayVideo,
+            onText = I18n._("نمایش داده شود"),
+            offText = I18n._("مخفی باشد")
+        ) { draftDockPlayVideo = it }
+
+        addToggleSettingRow(
+            contentLayout,
+            I18n._("۱۳. نمایش دکمه پخش صوتی در نوار فهرست کانال‌ها"),
+            draftDockPlayAudio,
+            onText = I18n._("نمایش داده شود"),
+            offText = I18n._("مخفی باشد")
+        ) { draftDockPlayAudio = it }
+
+        addToggleSettingRow(
+            contentLayout,
+            I18n._("۱۴. نمایش دکمه ضبط ویدیویی در نوار فهرست کانال‌ها"),
+            draftDockRecVideo,
+            onText = I18n._("نمایش داده شود"),
+            offText = I18n._("مخفی باشد")
+        ) { draftDockRecVideo = it }
+
+        addToggleSettingRow(
+            contentLayout,
+            I18n._("۱۵. نمایش دکمه ضبط صوتی در نوار فهرست کانال‌ها"),
+            draftDockRecAudio,
+            onText = I18n._("نمایش داده شود"),
+            offText = I18n._("مخفی باشد")
+        ) { draftDockRecAudio = it }
+
+        addToggleSettingRow(
+            contentLayout,
+            I18n._("۱۶. نمایش دکمه جدول پخش (EPG) در نوار فهرست کانال‌ها"),
+            draftDockEpg,
+            onText = I18n._("نمایش داده شود"),
+            offText = I18n._("مخفی باشد")
+        ) { draftDockEpg = it }
+
+        addToggleSettingRow(
+            contentLayout,
+            I18n._("۱۷. نمایش دکمه مشخصات شبکه در نوار فهرست کانال‌ها"),
+            draftDockInfo,
+            onText = I18n._("نمایش داده شود"),
+            offText = I18n._("مخفی باشد")
+        ) { draftDockInfo = it }
+
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("تنظیمات دسترس‌پذیری، ویبره و خروجی صدا")
+            .setTitle(I18n._("تنظیمات دسترس‌پذیری، ویبره و خروجی صدا"))
             .setView(scrollView)
-            .setPositiveButton("ذخیره تنظیمات") { _, _ ->
+            .setPositiveButton(I18n._("ذخیره تنظیمات")) { _, _ ->
                 appConfig.hapticFeedbackEnabled = draftHaptic
                 appConfig.keepGlobalChannelNum = draftKeepGlobal
                 appConfig.videoLandscapeOrientation = draftLandscape
@@ -1571,12 +1629,110 @@ class SettingsFragment : Fragment() {
                 appConfig.separateAudioToBluetooth = draftSeparateAudio
                 appConfig.volumeStep = draftVolumeStep
                 appConfig.autoSelectCurrentSatellite = draftAutoSelectSat
+                appConfig.showPlayVideoInChannels = draftDockPlayVideo
+                appConfig.showPlayAudioInChannels = draftDockPlayAudio
+                appConfig.showRecordVideoInChannels = draftDockRecVideo
+                appConfig.showRecordAudioInChannels = draftDockRecAudio
+                appConfig.showEpgInChannels = draftDockEpg
+                appConfig.showChannelInfoInChannels = draftDockInfo
 
-                val msg = "تنظیمات دسترس‌پذیری با موفقیت ذخیره شد"
+                val msg = I18n._("تنظیمات دسترس‌پذیری با موفقیت ذخیره شد")
                 AccessibilityHelper.announce(null, msg)
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("انصراف", null)
+            .setNegativeButton(I18n._("انصراف"), null)
+            .show()
+    }
+
+    private fun openGeneralSettingsDialog() {
+        val oldLang = appConfig.appLanguage
+        val oldTheme = appConfig.appTheme
+        var draftLang = oldLang
+        var draftTheme = oldTheme
+
+        val langTitle: (String) -> String = { code ->
+            when (code) {
+                "en" -> I18n._("English (پیش‌فرض جهانی)")
+                "ar" -> I18n._("العربية (RTL)")
+                else -> I18n._("فارسی (RTL)")
+            }
+        }
+        val themeTitle: (String) -> String = { th ->
+            when (th) {
+                "light" -> I18n._("تم روشن (Daylight Light)")
+                "oled" -> I18n._("تم تمام‌مشکی OLED (Pure Black)")
+                else -> I18n._("تم تاریک استودیویی (Dark Studio)")
+            }
+        }
+
+        val scrollView = ScrollView(requireContext()).apply {
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        val contentLayout = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 20, 32, 20)
+        }
+        scrollView.addView(contentLayout)
+
+        addSettingRow(contentLayout, I18n._("۱. زبان برنامه (App Language)"), langTitle(draftLang)) { txtVal, row ->
+            val codes = arrayOf("en", "ar", "fa")
+            val labels = arrayOf(I18n._("English (پیش‌فرض جهانی)"), I18n._("العربية"), I18n._("فارسی"))
+            val curIdx = codes.indexOf(draftLang).coerceAtLeast(0)
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(I18n._("انتخاب زبان برنامه"))
+                .setSingleChoiceItems(labels, curIdx) { dlg, which ->
+                    draftLang = codes[which]
+                    val lbl = langTitle(draftLang)
+                    txtVal.text = lbl
+                    row.contentDescription = I18n.f("زبان برنامه: {0}", lbl)
+                    AccessibilityHelper.announce(row, lbl)
+                    dlg.dismiss()
+                }
+                .setNegativeButton(I18n._("انصراف"), null)
+                .show()
+        }
+
+        addSettingRow(contentLayout, I18n._("۲. تم ظاهری برنامه (Visual Theme)"), themeTitle(draftTheme)) { txtVal, row ->
+            val codes = arrayOf("dark", "light", "oled")
+            val labels = arrayOf(
+                I18n._("تم تاریک استودیویی (Dark Studio)"),
+                I18n._("تم روشن (Daylight Light)"),
+                I18n._("تم تمام‌مشکی OLED (Pure Black)")
+            )
+            val curIdx = codes.indexOf(draftTheme).coerceAtLeast(0)
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(I18n._("انتخاب تم ظاهری"))
+                .setSingleChoiceItems(labels, curIdx) { dlg, which ->
+                    draftTheme = codes[which]
+                    val lbl = themeTitle(draftTheme)
+                    txtVal.text = lbl
+                    row.contentDescription = I18n.f("تم ظاهری: {0}", lbl)
+                    AccessibilityHelper.announce(row, lbl)
+                    dlg.dismiss()
+                }
+                .setNegativeButton(I18n._("انصراف"), null)
+                .show()
+        }
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(I18n._("تنظیمات عمومی برنامه (زبان و تم ظاهری)"))
+            .setView(scrollView)
+            .setPositiveButton(I18n._("ذخیره تنظیمات")) { _, _ ->
+                val langChanged = draftLang != oldLang
+                val themeChanged = draftTheme != oldTheme
+                appConfig.appTheme = draftTheme
+                com.gmscreen.accessible.util.ThemeHelper.applyNightMode(draftTheme)
+                if (langChanged) {
+                    com.gmscreen.accessible.voice.VoiceCustomizationManager.reloadForLanguage(requireContext(), draftLang)
+                    com.gmscreen.accessible.util.I18n.setLanguageAndApply(activity, draftLang)
+                } else if (themeChanged) {
+                    activity?.recreate()
+                }
+                val msg = I18n._("تنظیمات عمومی با موفقیت اعمال شد")
+                AccessibilityHelper.announce(null, msg)
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(I18n._("انصراف"), null)
             .show()
     }
 
@@ -1605,88 +1761,88 @@ class SettingsFragment : Fragment() {
 
         addToggleSettingRow(
             contentLayout,
-            "۱. فعال‌سازی کلی اعلان‌های برنامه (Master)",
+            I18n._("۱. فعال‌سازی کلی اعلان‌های برنامه (Master)"),
             draftMaster,
-            onText = "روشن (اعلان‌ها طبق تنظیمات زیر ارسال می‌شوند)",
-            offText = "خاموش (کلیه اعلان‌های ضبط و کنترل صوتی غیرفعال)"
+            onText = I18n._("روشن (اعلان‌ها طبق تنظیمات زیر ارسال می‌شوند)"),
+            offText = I18n._("خاموش (کلیه اعلان‌های ضبط و کنترل صوتی غیرفعال)")
         ) { newState ->
             draftMaster = newState
         }
 
         addToggleSettingRow(
             contentLayout,
-            "۲. اعلان حین ضبط صوتی گوشی (با زمان و دکمه توقف)",
+            I18n._("۲. اعلان حین ضبط صوتی گوشی (با زمان و دکمه توقف)"),
             draftAudioStart,
-            onText = "روشن",
-            offText = "خاموش"
+            onText = I18n._("روشن"),
+            offText = I18n._("خاموش")
         ) { newState ->
             draftAudioStart = newState
         }
 
         addToggleSettingRow(
             contentLayout,
-            "۳. اعلان پایان ضبط صوتی گوشی",
+            I18n._("۳. اعلان پایان ضبط صوتی گوشی"),
             draftAudioEnd,
-            onText = "روشن",
-            offText = "خاموش"
+            onText = I18n._("روشن"),
+            offText = I18n._("خاموش")
         ) { newState ->
             draftAudioEnd = newState
         }
 
         addToggleSettingRow(
             contentLayout,
-            "۴. اعلان حین ضبط تصویری گوشی (با زمان و دکمه توقف)",
+            I18n._("۴. اعلان حین ضبط تصویری گوشی (با زمان و دکمه توقف)"),
             draftVideoStart,
-            onText = "روشن",
-            offText = "خاموش"
+            onText = I18n._("روشن"),
+            offText = I18n._("خاموش")
         ) { newState ->
             draftVideoStart = newState
         }
 
         addToggleSettingRow(
             contentLayout,
-            "۵. اعلان پایان ضبط تصویری گوشی",
+            I18n._("۵. اعلان پایان ضبط تصویری گوشی"),
             draftVideoEnd,
-            onText = "روشن",
-            offText = "خاموش"
+            onText = I18n._("روشن"),
+            offText = I18n._("خاموش")
         ) { newState ->
             draftVideoEnd = newState
         }
 
         addToggleSettingRow(
             contentLayout,
-            "۶. اعلان حین ضبط روی فلش رسیور (با زمان و دکمه توقف)",
+            I18n._("۶. اعلان حین ضبط روی فلش رسیور (با زمان و دکمه توقف)"),
             draftStbStart,
-            onText = "روشن",
-            offText = "خاموش"
+            onText = I18n._("روشن"),
+            offText = I18n._("خاموش")
         ) { newState ->
             draftStbStart = newState
         }
 
         addToggleSettingRow(
             contentLayout,
-            "۷. اعلان پایان ضبط روی فلش رسیور",
+            I18n._("۷. اعلان پایان ضبط روی فلش رسیور"),
             draftStbEnd,
-            onText = "روشن",
-            offText = "خاموش"
+            onText = I18n._("روشن"),
+            offText = I18n._("خاموش")
         ) { newState ->
             draftStbEnd = newState
         }
 
         addToggleSettingRow(
             contentLayout,
-            "۸. نمایش دکمه‌های پخش صوتی در اعلان پس‌زمینه",
+            I18n._("۸. نمایش دکمه‌های پخش صوتی در اعلان پس‌زمینه"),
             draftBgAudioControls,
-            onText = "روشن (نمایش توقف موقت و بستن هنگام پخش در پس‌زمینه)",
-            offText = "خاموش (عدم نمایش کنترل‌های پخش صوتی در اعلان)"
+            onText = I18n._("روشن (نمایش توقف موقت و بستن هنگام پخش در پس‌زمینه)"),
+            offText = I18n._("خاموش (عدم نمایش کنترل‌های پخش صوتی در اعلان)")
         ) { newState ->
             draftBgAudioControls = newState
         }
 
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("تنظیمات اعلان‌ها و هشدارها")
+            .setTitle(I18n._("تنظیمات اعلان‌ها و هشدارها"))
             .setView(scrollView)
-            .setPositiveButton("ذخیره تنظیمات") { _, _ ->
+            .setPositiveButton(I18n._("ذخیره تنظیمات")) { _, _ ->
                 appConfig.notificationsMasterEnabled = draftMaster
                 appConfig.notifPhoneAudioStartEnabled = draftAudioStart
                 appConfig.notifPhoneAudioEndEnabled = draftAudioEnd
@@ -1698,23 +1854,23 @@ class SettingsFragment : Fragment() {
 
                 com.gmscreen.accessible.service.GMScreenBackgroundService.updateServiceNotificationIfRunning()
 
-                val msg = "تنظیمات اعلان‌ها با موفقیت ذخیره شد"
+                val msg = I18n._("تنظیمات اعلان‌ها با موفقیت ذخیره شد")
                 AccessibilityHelper.announce(containerSettingsList, msg)
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("انصراف", null)
+            .setNegativeButton(I18n._("انصراف"), null)
             .show()
     }
 
     private fun openHelpBrowser() {
-        InternalBrowserActivity.open(requireContext(), "help.htm", "کتابچه راهنمای جامع کاربری")
+        InternalBrowserActivity.open(requireContext(), com.gmscreen.accessible.util.I18n.helpAsset("help"), I18n._("کتابچه راهنمای جامع کاربری"))
     }
 
     private fun openVoiceHelpBrowser() {
-        InternalBrowserActivity.open(requireContext(), "voice_help.htm", "راهنمای کامل فرامین صوتی")
+        InternalBrowserActivity.open(requireContext(), com.gmscreen.accessible.util.I18n.helpAsset("voice_help"), I18n._("راهنمای کامل فرامین صوتی"))
     }
 
     private fun openAboutBrowser() {
-        InternalBrowserActivity.open(requireContext(), "about.htm", "درباره GM Screen و مشخصات سازنده")
+        InternalBrowserActivity.open(requireContext(), com.gmscreen.accessible.util.I18n.helpAsset("about"), I18n._("درباره GM Screen و مشخصات سازنده"))
     }
 }

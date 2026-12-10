@@ -13,7 +13,7 @@
         android:background="@color/card_bg"
         app:titleTextColor="@color/text_primary"
         app:navigationIcon="@android:drawable/ic_menu_revert"
-        app:navigationContentDescription="بازگشت به برنامه" />
+        app:navigationContentDescription="@string/xml_nav_back" />
 
     <WebView
         android:id="@+id/webViewContent"
