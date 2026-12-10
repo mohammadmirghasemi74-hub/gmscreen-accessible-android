@@ -1409,6 +1409,22 @@ class ChannelsFragment : Fragment() {
     }
 
     private var channelVoiceController: com.gmscreen.accessible.voice.VoiceController? = null
+    private var lastChannelMicListener: com.gmscreen.accessible.voice.VoiceController.VoiceListener? = null
+
+    private val channelSpeechDialogLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (::btnBottomMic.isInitialized) {
+            btnBottomMic.text = I18n.t("🎙 دستیار صوتی")
+            btnBottomMic.contentDescription = I18n.t("دستیار صوتی: برای شنیدن و گفتن دستور صوتی ضربه بزنید")
+        }
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val matches = result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
+            if (!matches.isNullOrEmpty()) {
+                lastChannelMicListener?.onResults(matches)
+            }
+        }
+    }
 
     private fun setupVoiceAssistantButton() {
         btnBottomMic.setOnClickListener {
@@ -1486,7 +1502,20 @@ class ChannelsFragment : Fragment() {
                             AccessibilityHelper.announce(btnBottomMic, errorMessage)
                             Toast.makeText(requireContext(), errorMessage, Toast.LENGTH_SHORT).show()
                         }
-                    }
+
+                        override fun onFallbackSpeechDialog(localeTag: String) {
+                            if (!isAdded) return
+                            try {
+                                val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, localeTag)
+                                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, localeTag)
+                                    putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 10)
+                                }
+                                channelSpeechDialogLauncher.launch(intent)
+                            } catch (_: Exception) {}
+                        }
+                    }.also { lastChannelMicListener = it }
                 )
             }
 

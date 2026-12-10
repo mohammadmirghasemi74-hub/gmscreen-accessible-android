@@ -686,11 +686,16 @@ class StbClient {
     }
 
     suspend fun togglePowerMode(): Int? = withContext(Dispatchers.IO) {
-        val res = sendCmd(1053, expectReply = true, timeoutMs = 3000) ?: return@withContext null
-        kotlinx.coroutines.delay(350)
+        val beforePm = sendCmd(13, timeoutMs = 2500)?.firstOrNull()?.get("PowerMode")?.toString()?.toIntOrNull()
+        var res = sendCmd(1053, expectReply = true, timeoutMs = 3000)
+        if (res == null) {
+            // Some ALi/MediaStar firmwares toggle PowerMode silently without sending a 1053 reply packet
+            sendCmd(1053, expectReply = false, timeoutMs = 1500)
+        }
+        kotlinx.coroutines.delay(500)
         val res13 = sendCmd(13, timeoutMs = 3000)
         val pm = res13?.firstOrNull()?.get("PowerMode")?.toString()?.toIntOrNull()
-        pm ?: if (res13 != null) 1 else null
+        pm ?: if (beforePm != null) (if (beforePm == 1) 0 else 1) else if (res != null || res13 != null) 1 else null
     }
 
     suspend fun verifyStbPassword(password: String): Boolean? = withContext(Dispatchers.IO) {

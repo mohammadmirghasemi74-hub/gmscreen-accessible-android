@@ -523,6 +523,17 @@ class RecordFragment : Fragment() {
         val ctx = requireContext()
         val calNow = Calendar.getInstance()
         val curGy = calNow.get(Calendar.YEAR)
+        val curGm = calNow.get(Calendar.MONTH) + 1
+        val curGd = calNow.get(Calendar.DAY_OF_MONTH)
+        val (curJy, curJm, curJd) = com.gmscreen.accessible.util.JalaliCalendar.gregorianToJalali(curGy, curGm, curGd)
+        val (initJy, initJm, initJd) = com.gmscreen.accessible.util.JalaliCalendar.gregorianToJalali(initGy, initGm, initGd)
+
+        val initY = if (useJalali) initJy else initGy
+        val initM = if (useJalali) initJm else initGm
+        val initD = if (useJalali) initJd else initGd
+        val curY = if (useJalali) curJy else curGy
+        val curM = if (useJalali) curJm else curGm
+        val curD = if (useJalali) curJd else curGd
 
         fun pickDay(jyOrGy: Int, jmOrGm: Int) {
             val maxD = if (useJalali) {
@@ -531,12 +542,28 @@ class RecordFragment : Fragment() {
                 com.gmscreen.accessible.util.JalaliCalendar.daysInGregorianMonth(jyOrGy, jmOrGm)
             }
             val dayLabels = (1..maxD).map { d ->
-                I18n.tr("روز $d", "Day $d", "يوم $d")
+                val todayTag = if (jyOrGy == curY && jmOrGm == curM && d == curD) {
+                    I18n.tr(" (امروز)", " (Today)", " (اليوم)")
+                } else ""
+                I18n.tr("روز $d$todayTag", "Day $d$todayTag", "يوم $d$todayTag")
             }.toTypedArray()
+            val defDayIdx = (if (jyOrGy == initY && jmOrGm == initM) initD else if (jyOrGy == curY && jmOrGm == curM) curD else 1).coerceIn(1, maxD) - 1
+            var selDayIdx = defDayIdx
             MaterialAlertDialogBuilder(ctx)
                 .setTitle(I18n.tr("انتخاب روز ماه", "Select Day of Month", "اختر يوم الشهر"))
-                .setItems(dayLabels) { _, dIdx ->
-                    val pickedDay = dIdx + 1
+                .setSingleChoiceItems(dayLabels, defDayIdx) { dlg, dIdx ->
+                    selDayIdx = dIdx
+                    val pickedDay = selDayIdx + 1
+                    dlg.dismiss()
+                    if (useJalali) {
+                        val (gy, gm, gd) = com.gmscreen.accessible.util.JalaliCalendar.jalaliToGregorian(jyOrGy, jmOrGm, pickedDay)
+                        onPicked(gy, gm, gd)
+                    } else {
+                        onPicked(jyOrGy, jmOrGm, pickedDay)
+                    }
+                }
+                .setPositiveButton(I18n.tr("تأیید", "Confirm", "تأكيد")) { _, _ ->
+                    val pickedDay = selDayIdx + 1
                     if (useJalali) {
                         val (gy, gm, gd) = com.gmscreen.accessible.util.JalaliCalendar.jalaliToGregorian(jyOrGy, jmOrGm, pickedDay)
                         onPicked(gy, gm, gd)
@@ -552,18 +579,27 @@ class RecordFragment : Fragment() {
             val monthNames = if (useJalali) {
                 (1..12).map { m ->
                     val faName = com.gmscreen.accessible.util.JalaliCalendar.JALALI_MONTH_NAMES[m]
-                    I18n.tr("$m - $faName", "$m - Jalali Month $m", "$m - شهر $m")
+                    val thisM = if (yearVal == curY && m == curM) I18n.tr(" (این ماه)", " (Current Month)", " (هذا الشهر)") else ""
+                    I18n.tr("$m - $faName$thisM", "$m - Jalali Month $m$thisM", "$m - شهر $m$thisM")
                 }.toTypedArray()
             } else {
                 val enMonths = arrayOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
                 (1..12).map { m ->
-                    "${"%02d".format(m)} - ${enMonths[m - 1]}"
+                    val thisM = if (yearVal == curY && m == curM) I18n.tr(" (این ماه)", " (Current Month)", " (هذا الشهر)") else ""
+                    "${"%02d".format(m)} - ${enMonths[m - 1]}$thisM"
                 }.toTypedArray()
             }
+            val defMonthIdx = (if (yearVal == initY) initM else curM).coerceIn(1, 12) - 1
+            var selMonthIdx = defMonthIdx
             MaterialAlertDialogBuilder(ctx)
                 .setTitle(title)
-                .setItems(monthNames) { _, mIdx ->
-                    pickDay(yearVal, mIdx + 1)
+                .setSingleChoiceItems(monthNames, defMonthIdx) { dlg, mIdx ->
+                    selMonthIdx = mIdx
+                    dlg.dismiss()
+                    pickDay(yearVal, selMonthIdx + 1)
+                }
+                .setPositiveButton(I18n.tr("تأیید", "Confirm", "تأكيد")) { _, _ ->
+                    pickDay(yearVal, selMonthIdx + 1)
                 }
                 .setNegativeButton(I18n.t("انصراف"), null)
                 .show()
@@ -574,22 +610,21 @@ class RecordFragment : Fragment() {
             return
         }
 
-        val baseYear = if (useJalali) {
-            com.gmscreen.accessible.util.JalaliCalendar.gregorianToJalali(initGy, initGm, initGd).first
-        } else {
-            initGy
-        }
-        val curCalYear = if (useJalali) {
-            com.gmscreen.accessible.util.JalaliCalendar.gregorianToJalali(curGy, calNow.get(Calendar.MONTH) + 1, calNow.get(Calendar.DAY_OF_MONTH)).first
-        } else {
-            curGy
-        }
-        val years = listOf(curCalYear, curCalYear + 1).distinct()
-        val yearLabels = years.map { it.toString() }.toTypedArray()
+        val years = listOf(curY, curY + 1).distinct()
+        val yearLabels = years.map { y ->
+            if (y == curY) I18n.tr("$y (امسال)", "$y (Current Year)", "$y (السنة الحالية)") else y.toString()
+        }.toTypedArray()
+        val defYearIdx = years.indexOf(initY).takeIf { it >= 0 } ?: 0
+        var selYearIdx = defYearIdx
         MaterialAlertDialogBuilder(ctx)
             .setTitle(I18n.tr("انتخاب سال", "Select Year", "اختر السنة"))
-            .setItems(yearLabels) { _, yIdx ->
-                pickMonth(years[yIdx])
+            .setSingleChoiceItems(yearLabels, defYearIdx) { dlg, yIdx ->
+                selYearIdx = yIdx
+                dlg.dismiss()
+                pickMonth(years[selYearIdx])
+            }
+            .setPositiveButton(I18n.tr("تأیید", "Confirm", "تأكيد")) { _, _ ->
+                pickMonth(years[selYearIdx])
             }
             .setNegativeButton(I18n.t("انصراف"), null)
             .show()
@@ -617,10 +652,10 @@ class RecordFragment : Fragment() {
         val curGy = cal.get(Calendar.YEAR)
         var targetMonth = existingTimer?.targetMonth?.takeIf { it in 1..12 } ?: (cal.get(Calendar.MONTH) + 1)
         var targetDay = existingTimer?.targetDay?.takeIf { it in 1..31 } ?: cal.get(Calendar.DAY_OF_MONTH)
-        var startH = existingTimer?.startHour ?: ((cal.get(Calendar.HOUR_OF_DAY) + if (cal.get(Calendar.MINUTE) >= 55) 1 else 0) % 24)
-        var startM = existingTimer?.startMinute ?: (((cal.get(Calendar.MINUTE) / 5) * 5 + 5) % 60)
+        var startH = existingTimer?.startHour ?: ((cal.get(Calendar.HOUR_OF_DAY) + 1) % 24)
+        var startM = existingTimer?.startMinute ?: 0
         var endH = existingTimer?.endHour ?: ((startH + 1) % 24)
-        var endM = existingTimer?.endMinute ?: startM
+        var endM = existingTimer?.endMinute ?: 0
         var repeatMode = existingTimer?.repeatMode ?: 0
         var autoWake = existingTimer?.autoWake ?: false
         var autoPowerOff = existingTimer?.autoPowerOff ?: false
@@ -1322,10 +1357,10 @@ class RecordFragment : Fragment() {
         var targetYear = existingTimer?.targetYear?.takeIf { it > 2000 } ?: cal.get(Calendar.YEAR)
         var targetMonth = existingTimer?.targetMonth?.takeIf { it in 1..12 } ?: (cal.get(Calendar.MONTH) + 1)
         var targetDay = existingTimer?.targetDay?.takeIf { it in 1..31 } ?: cal.get(Calendar.DAY_OF_MONTH)
-        var startH = existingTimer?.startHour ?: ((cal.get(Calendar.HOUR_OF_DAY) + if (cal.get(Calendar.MINUTE) >= 55) 1 else 0) % 24)
-        var startM = existingTimer?.startMinute ?: (((cal.get(Calendar.MINUTE) / 5) * 5 + 5) % 60)
+        var startH = existingTimer?.startHour ?: ((cal.get(Calendar.HOUR_OF_DAY) + 1) % 24)
+        var startM = existingTimer?.startMinute ?: 0
         var endH = existingTimer?.endHour ?: ((startH + 1) % 24)
-        var endM = existingTimer?.endMinute ?: startM
+        var endM = existingTimer?.endMinute ?: 0
         var isAudioOnly = existingTimer?.isAudioOnly ?: targetChannel.isRadio
         var repeatMode = existingTimer?.repeatMode ?: 0
         var autoWake = existingTimer?.autoWake ?: false

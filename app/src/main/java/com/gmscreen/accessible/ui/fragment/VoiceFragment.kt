@@ -126,6 +126,9 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
     }
 
     private fun startSpeech() {
+        if (voiceController == null) {
+            voiceController = VoiceController(requireContext(), this)
+        }
         if (voiceController?.isCurrentlyListening() == true) {
             voiceController?.stopListening()
             btnMic.text = I18n.t("شروع گفتار")
@@ -214,9 +217,20 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
     }
 
     override fun onError(errorMessage: String) {
+        if (!isAdded) return
         btnMic.text = I18n.t("شروع گفتار")
         txtVoiceStatus.text = errorMessage
-        AccessibilityHelper.announce(txtVoiceStatus, errorMessage)
+        AccessibilityHelper.announce(btnMic, errorMessage)
+        android.widget.Toast.makeText(requireContext(), errorMessage, android.widget.Toast.LENGTH_SHORT).show()
+        if (appConfig.hapticFeedbackEnabled) {
+            AccessibilityHelper.vibrateError(requireContext())
+        }
+    }
+
+    override fun onDestroyView() {
+        voiceController?.destroy()
+        voiceController = null
+        super.onDestroyView()
     }
 
     private fun processVoiceCommand(text: String) {

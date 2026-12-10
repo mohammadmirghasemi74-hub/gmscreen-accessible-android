@@ -111,6 +111,7 @@ class MainActivity : AppCompatActivity() {
             }
             updateThemeLabel()
             btn.setOnClickListener {
+                GMScreenApplication.instance.isUiRecreating = true
                 GMScreenApplication.instance.pendingTabAfterRecreate = viewPager.currentItem
                 ThemeHelper.cycleTheme()
                 recreate()

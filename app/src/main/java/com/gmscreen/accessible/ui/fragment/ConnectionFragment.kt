@@ -67,7 +67,7 @@ class ConnectionFragment : Fragment() {
         btnAutoDiscover.text = I18n.t("جستجوی مجدد رسیور")
         btnAutoDiscover.contentDescription = I18n.t("جستجوی مجدد رسیورهای موجود در شبکه وای‌فای")
 
-        if (!repository.isConnected.value) {
+        if (!repository.isConnected.value && !GMScreenApplication.instance.isUiRecreating) {
             startDiscovery()
         }
 
@@ -131,6 +131,7 @@ class ConnectionFragment : Fragment() {
             }
         }
 
+        var suppressInitialConnectedEmit = repository.isConnected.value
         viewLifecycleOwner.lifecycleScope.launch {
             repository.isConnected.collect { connected ->
                 if (connected) {
@@ -140,6 +141,11 @@ class ConnectionFragment : Fragment() {
                     txtStatus.setTextColor(resources.getColor(R.color.accent_green, null))
                     txtStbModel.text = I18n.f("مدل رسیور: {0}", model)
                     btnDisconnect.visibility = View.VISIBLE
+
+                    if (suppressInitialConnectedEmit) {
+                        suppressInitialConnectedEmit = false
+                        return@collect
+                    }
 
                     val successMsg = I18n.f("اتصال موفقیت‌آمیز به رسیور {0} با آیپی {1}. انتقال به سربرگ کانال‌ها...", model, ip)
                     AccessibilityHelper.announce(txtStatus, successMsg)
@@ -154,6 +160,7 @@ class ConnectionFragment : Fragment() {
                     // Auto switch to Tab 2 (Channels)
                     (activity as? MainActivity)?.switchToTab(1)
                 } else {
+                    suppressInitialConnectedEmit = false
                     txtStatus.text = getString(R.string.stb_status_disconnected)
                     txtStatus.setTextColor(resources.getColor(R.color.accent_yellow, null))
                     txtStbModel.text = I18n.t("مدل رسیور: متصل نیست")

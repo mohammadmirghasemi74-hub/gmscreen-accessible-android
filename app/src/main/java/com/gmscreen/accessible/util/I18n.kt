@@ -107,9 +107,11 @@ object I18n {
 
     fun setLanguageAndApply(activity: Activity?, newLang: String, targetTabIndex: Int = -1) {
         val clean = if (newLang in setOf(LANG_EN, LANG_AR, LANG_FA)) newLang else LANG_EN
-        GMScreenApplication.instance.appConfig.appLanguage = clean
+        val app = GMScreenApplication.instance
+        app.appConfig.appLanguage = clean
+        app.isUiRecreating = true
         if (targetTabIndex >= 0) {
-            GMScreenApplication.instance.pendingTabAfterRecreate = targetTabIndex
+            app.pendingTabAfterRecreate = targetTabIndex
         }
         TtsHelper.updateLanguage(clean)
         applyAppLocales(clean)

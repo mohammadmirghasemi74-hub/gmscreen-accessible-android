@@ -19,8 +19,10 @@ class GMScreenApplication : Application() {
         private set
 
     var isBackgroundModePinned: Boolean = false
+    var isUiRecreating: Boolean = false
     var hasAnnouncedChannelsIntroInSession: Boolean = false
     var hasAutoSelectedSatInSession: Boolean = false
+    var hasAnnouncedConnectionInSession: Boolean = false
     var pendingTabAfterRecreate: Int = -1
 
     override fun onCreate() {
@@ -33,6 +35,10 @@ class GMScreenApplication : Application() {
                 resumedActivities++
                 val wasForeground = isAppInForeground
                 isAppInForeground = true
+                if (isUiRecreating) {
+                    isUiRecreating = false
+                    return
+                }
                 if (!wasForeground) {
                     isBackgroundModePinned = false
                     val isRec = com.gmscreen.accessible.player.StreamRecorderManager.isRecording ||
@@ -48,6 +54,9 @@ class GMScreenApplication : Application() {
                 resumedActivities--
                 if (resumedActivities <= 0) {
                     resumedActivities = 0
+                    if (isUiRecreating) {
+                        return
+                    }
                     if (isAppInForeground) {
                         isAppInForeground = false
                         val needBgService = isBackgroundModePinned ||

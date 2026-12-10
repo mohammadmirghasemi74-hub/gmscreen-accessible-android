@@ -503,7 +503,7 @@ class SettingsFragment : Fragment() {
                 .show()
         }
 
-        // 2. Power Mode (Direct 1-tap Toggle)
+        // 2. Power Mode (Direct 1-tap Toggle + Live Request 1053 Info)
         addToggleSettingRow(
             contentLayout,
             I18n.t("۲. حالت آماده‌به‌کار رسیور (Power Mode)"),
@@ -512,6 +512,46 @@ class SettingsFragment : Fragment() {
             offText = I18n.t("حالت ذخیره انرژی (خاموشی عمیق، مصرف زیر ۰.۵ وات)")
         ) { isNormal ->
             draftPower = if (isNormal) 1 else 0
+        }
+
+        if (repository.isConnected.value) {
+            addSettingRow(
+                contentLayout,
+                I18n.tr(
+                    "ارسال مستقیم فرمان تغییر حالت پاور به رسیور (Request 1053)",
+                    "Send Direct PowerMode Toggle Command to STB (1053)",
+                    "إرسال أمر تبديل وضع الطاقة مباشرة للرسيفر (1053)"
+                ),
+                if (draftPower == 1) I18n.tr("وضعیت خوانده‌شده: معمولی (1)", "Live state: Normal (1)", "الحالة الحالية: عادي (1)")
+                else I18n.tr("وضعیت خوانده‌شده: خواب عمیق (0)", "Live state: Deep Saving (0)", "الحالة الحالية: توفير الطاقة (0)")
+            ) { txtVal, row ->
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    val newPm = repository.client.togglePowerMode()
+                    withContext(Dispatchers.Main) {
+                        if (!isAdded) return@withContext
+                        if (newPm != null) {
+                            draftPower = newPm
+                            appConfig.powerMode = newPm
+                            val stLabel = if (newPm == 1) {
+                                I18n.tr("استندبای معمولی (1) فعال شد", "Normal Standby (1) enabled", "تم تفعيل الاستعداد العادي (1)")
+                            } else {
+                                I18n.tr("حالت خواب عمیق (0) فعال شد", "Deep Power Saving (0) enabled", "تم تفعيل توفير الطاقة العميق (0)")
+                            }
+                            txtVal.text = stLabel
+                            AccessibilityHelper.announce(row, stLabel)
+                            Toast.makeText(requireContext(), stLabel, Toast.LENGTH_SHORT).show()
+                        } else {
+                            val err = I18n.tr(
+                                "رسیور پاسخ نداد؛ از منوی خود رسیور بخش تنظیمات سیستم ← Standby Mode را بررسی کنید",
+                                "Receiver did not respond; check STB System Settings -> Standby Mode",
+                                "لم يستجب الرسيفر؛ تحقق من إعدادات النظام في الرسيفر"
+                            )
+                            AccessibilityHelper.announce(row, err)
+                            Toast.makeText(requireContext(), err, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
         }
 
         // 3. Parental Control & Locks (PIN protected)
@@ -1814,6 +1854,7 @@ class SettingsFragment : Fragment() {
                     com.gmscreen.accessible.voice.VoiceCustomizationManager.reloadForLanguage(requireContext())
                     com.gmscreen.accessible.util.I18n.setLanguageAndApply(activity, draftLang, 5)
                 } else if (themeChanged) {
+                    GMScreenApplication.instance.isUiRecreating = true
                     GMScreenApplication.instance.pendingTabAfterRecreate = 5
                     activity?.recreate()
                 }
