@@ -1519,11 +1519,32 @@ class ChannelsFragment : Fragment() {
                 )
             }
 
-            if (appConfig.soundCuesEnabled) {
-                AccessibilityHelper.playSoundCue()
+            val startChannelListening = {
+                if (isAdded) {
+                    if (appConfig.soundCuesEnabled) {
+                        AccessibilityHelper.playSoundCue()
+                    }
+                    btnBottomMic.text = I18n.t("🎙 در حال گوش دادن...")
+                    channelVoiceController?.startListening()
+                }
             }
-            btnBottomMic.text = I18n.t("🎙 در حال گوش دادن...")
-            channelVoiceController?.startListening()
+            if (I18n.isAr() &&
+                !com.gmscreen.accessible.voice.VoiceController.hasDeclinedArabicInstallPrompt &&
+                !com.gmscreen.accessible.voice.VoiceController.hasPromptedArabicInstallThisSession
+            ) {
+                com.gmscreen.accessible.voice.VoiceController.isArabicPackMissingAsync(requireContext()) { isMissing ->
+                    if (!isAdded) return@isArabicPackMissingAsync
+                    if (isMissing) {
+                        com.gmscreen.accessible.voice.VoiceController.promptInstallArabicSpeechPack(requireContext()) {
+                            startChannelListening()
+                        }
+                    } else {
+                        startChannelListening()
+                    }
+                }
+            } else {
+                startChannelListening()
+            }
         }
     }
 

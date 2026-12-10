@@ -105,6 +105,16 @@ object I18n {
         activity.window.decorView.layoutDirection = dir
     }
 
+    fun applyDirection(dialog: android.app.Dialog?) {
+        val dir = if (isRtl()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        dialog?.window?.decorView?.layoutDirection = dir
+    }
+
+    fun applyDirection(view: View?) {
+        val dir = if (isRtl()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        view?.layoutDirection = dir
+    }
+
     fun setLanguageAndApply(activity: Activity?, newLang: String, targetTabIndex: Int = -1) {
         val clean = if (newLang in setOf(LANG_EN, LANG_AR, LANG_FA)) newLang else LANG_EN
         val app = GMScreenApplication.instance

@@ -84,24 +84,25 @@ class BackupFragment : Fragment() {
         val btnHeader3 = view.findViewById<MaterialButton>(R.id.btnHeaderSection3)
         val layoutContent3 = view.findViewById<View>(R.id.layoutSection3Content)
 
+        val collapsedArrow = if (I18n.isRtl()) "◀" else "▶"
         btnHeader1.setOnClickListener {
             val isExpanded = layoutContent1.visibility == View.VISIBLE
             layoutContent1.visibility = if (isExpanded) View.GONE else View.VISIBLE
-            btnHeader1.text = I18n.t("۱. پشتیبان‌گیری روی فلش رسیور (USB)  ") + if (isExpanded) "▶" else "▼"
+            btnHeader1.text = I18n.t("۱. پشتیبان‌گیری روی فلش رسیور (USB)  ") + if (isExpanded) collapsedArrow else "▼"
             AccessibilityHelper.announce(btnHeader1, if (isExpanded) I18n.t("بخش ۱ بسته شد") else I18n.t("بخش ۱ باز شد"))
         }
 
         btnHeader2.setOnClickListener {
             val isExpanded = layoutContent2.visibility == View.VISIBLE
             layoutContent2.visibility = if (isExpanded) View.GONE else View.VISIBLE
-            btnHeader2.text = I18n.t("۲. ساخت و مشاهده پلی‌لیست‌های M3U  ") + if (isExpanded) "▶" else "▼"
+            btnHeader2.text = I18n.t("۲. ساخت و مشاهده پلی‌لیست‌های M3U  ") + if (isExpanded) collapsedArrow else "▼"
             AccessibilityHelper.announce(btnHeader2, if (isExpanded) I18n.t("بخش ۲ بسته شد") else I18n.t("بخش ۲ باز شد"))
         }
 
         btnHeader3.setOnClickListener {
             val isExpanded = layoutContent3.visibility == View.VISIBLE
             layoutContent3.visibility = if (isExpanded) View.GONE else View.VISIBLE
-            btnHeader3.text = I18n.t("۳. ذخیره‌سازی کانال‌ها در گوشی (Word, TXT, ...)  ") + if (isExpanded) "▶" else "▼"
+            btnHeader3.text = I18n.t("۳. ذخیره‌سازی کانال‌ها در گوشی (Word, TXT, ...)  ") + if (isExpanded) collapsedArrow else "▼"
             AccessibilityHelper.announce(btnHeader3, if (isExpanded) I18n.t("بخش ۳ بسته شد") else I18n.t("بخش ۳ باز شد"))
         }
 

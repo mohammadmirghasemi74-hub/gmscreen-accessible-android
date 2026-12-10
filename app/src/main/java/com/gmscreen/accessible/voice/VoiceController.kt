@@ -48,6 +48,152 @@ class VoiceController(
 
     companion object {
         private const val TAG = "VoiceController"
+
+        @Volatile
+        var hasDeclinedArabicInstallPrompt: Boolean = false
+
+        @Volatile
+        var hasPromptedArabicInstallThisSession: Boolean = false
+
+        fun isArabicPackMissingAsync(context: Context, onResult: (isMissing: Boolean) -> Unit) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                onResult(false)
+                return
+            }
+            var tempRecognizer: SpeechRecognizer? = null
+            try {
+                val appCtx = context.applicationContext
+                tempRecognizer = SpeechRecognizer.createSpeechRecognizer(appCtx)
+                val checkIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA")
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                }
+                var finished = false
+                val handler = Handler(Looper.getMainLooper())
+                handler.postDelayed({
+                    if (!finished) {
+                        finished = true
+                        try { tempRecognizer?.destroy() } catch (_: Exception) {}
+                        onResult(false)
+                    }
+                }, 1200L)
+
+                tempRecognizer.checkRecognitionSupport(
+                    checkIntent,
+                    androidx.core.content.ContextCompat.getMainExecutor(appCtx),
+                    object : android.speech.RecognitionSupportCallback {
+                        override fun onSupportResult(recognitionSupport: android.speech.RecognitionSupport) {
+                            if (finished) return
+                            finished = true
+                            try { tempRecognizer?.destroy() } catch (_: Exception) {}
+                            val installed = recognitionSupport.installedOnDeviceLanguages
+                            val pending = recognitionSupport.pendingOnDeviceLanguages
+                            val hasArabic = (installed + pending).any { it.lowercase().startsWith("ar") }
+                            onResult(!hasArabic)
+                        }
+
+                        override fun onError(error: Int) {
+                            if (finished) return
+                            finished = true
+                            try { tempRecognizer?.destroy() } catch (_: Exception) {}
+                            onResult(error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)
+                        }
+                    }
+                )
+            } catch (_: Exception) {
+                try { tempRecognizer?.destroy() } catch (_: Exception) {}
+                onResult(false)
+            }
+        }
+
+        fun promptInstallArabicSpeechPack(
+            context: Context,
+            onContinueWithoutInstall: () -> Unit
+        ) {
+            hasPromptedArabicInstallThisSession = true
+            val dlg = com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
+                .setTitle(
+                    I18n.tr(
+                        "نصب بسته زبان عربی گفتار",
+                        "Install Arabic Speech Pack",
+                        "تثبيت حزمة اللغة العربية للصوت"
+                    )
+                )
+                .setMessage(
+                    I18n.tr(
+                        "بسته زبان عربی روی سرویس گفتار گوگل (Google Speech) گوشی شما نصب نیست یا کامل نشده است. برای عملکرد دقیق و سریع دستورات صوتی عربی، آیا مایلید صفحه دانلود و نصب زبان عربی باز شود؟",
+                        "The Arabic speech recognition pack is not installed in Google Speech Services on this device. Would you like to open Google Speech language download to install Arabic now?",
+                        "حزمة التعرف الصوتي للغة العربية غير مثبتة في خدمة Google Speech على هذا الجهاز. هل ترغب في فتح صفحة تنزيل اللغات لتثبيت اللغة العربية الآن؟"
+                    )
+                )
+                .setPositiveButton(
+                    I18n.tr(
+                        "بله، نصب زبان عربی",
+                        "Yes, Install Arabic",
+                        "نعم، تثبيت العربية"
+                    )
+                ) { _, _ ->
+                    openGoogleSpeechLanguageInstaller(context)
+                }
+                .setNegativeButton(
+                    I18n.tr(
+                        "ادامه بدون نصب",
+                        "Continue Anyway",
+                        "المتابعة بدون تثبيت"
+                    )
+                ) { _, _ ->
+                    hasDeclinedArabicInstallPrompt = true
+                    onContinueWithoutInstall()
+                }
+                .setOnCancelListener {
+                    hasDeclinedArabicInstallPrompt = true
+                    onContinueWithoutInstall()
+                }
+                .show()
+            I18n.applyDirection(dlg)
+        }
+
+        fun openGoogleSpeechLanguageInstaller(context: Context) {
+            val candidates = listOf(
+                Intent("com.google.recognition.action.DOWNLOAD_LANGUAGE").apply {
+                    setPackage("com.google.android.tts")
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                },
+                Intent().apply {
+                    setClassName(
+                        "com.google.android.tts",
+                        "com.google.android.libraries.speech.modelmanager.languagepack.settings.AddLanguagesActivity"
+                    )
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                },
+                Intent().apply {
+                    setClassName(
+                        "com.google.android.tts",
+                        "com.google.android.libraries.speech.modelmanager.languagepack.settings.SettingsActivity"
+                    )
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                },
+                Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            )
+            for (intent in candidates) {
+                try {
+                    context.startActivity(intent)
+                    return
+                } catch (_: Exception) {}
+            }
+            android.widget.Toast.makeText(
+                context,
+                I18n.tr(
+                    "لطفاً از تنظیمات گوشی بخش Google Speech زبان عربی را دانلود کنید",
+                    "Please download Arabic in device Google Speech settings",
+                    "يرجى تنزيل اللغة العربية من إعدادات Google Speech في الجهاز"
+                ),
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     private var latestPartialMatch: String? = null
@@ -159,8 +305,6 @@ class VoiceController(
     }
 
     override fun onBeginningOfSpeech() {
-        hasReceivedReadyOrError = true
-        mainHandler.removeCallbacks(readyWatchdog)
         listener.onListening()
     }
 
@@ -186,18 +330,16 @@ class VoiceController(
             listener.onResults(listOf(partial))
             return
         }
-        val elapsedMs = android.os.SystemClock.elapsedRealtime() - listenStartElapsedMs
-        val fastFailureInForeignLocale =
-            (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) &&
-                I18n.currentLang() != I18n.LANG_FA &&
-                elapsedMs < 1500L
-        // For service/client/network/unsupported language errors (or rapid EN/AR failure), fall back to Google speech dialog
-        if (fastFailureInForeignLocale ||
+        val shouldUseDialogFallback =
+            (I18n.currentLang() != I18n.LANG_FA &&
+                error != SpeechRecognizer.ERROR_AUDIO &&
+                error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) ||
             (error != SpeechRecognizer.ERROR_NO_MATCH &&
                 error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT &&
                 error != SpeechRecognizer.ERROR_AUDIO &&
                 error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)
-        ) {
+        // Fall back to Google speech dialog automatically when headless recognizer fails in EN/AR or hits service/language errors
+        if (shouldUseDialogFallback) {
             listener.onFallbackSpeechDialog(speechLocaleTag())
             return
         }

@@ -170,7 +170,7 @@
     <string name="xml_acc_toggle_stb_rec">بدء أو إيقاف تسجيل القناة على فلاشة الرسيفر</string>
     <string name="xml_vol_plus">صوت +</string>
     <string name="xml_vol_minus">صوت -</string>
-    <string name="xml_next_page">التالي ▶</string>
+    <string name="xml_next_page">التالي ◀</string>
     <string name="xml_page_1_of_2">الصفحة 1 من 2 (اسحب بإصبعين)</string>
     <string name="xml_phone_rec_audio_btn">صوت بالهاتف (MP3)</string>
     <string name="xml_rec_audio_short">تسجيل صوتي</string>
@@ -215,10 +215,10 @@
     <string name="xml_0_of_0">0 من 0</string>
     <string name="xml_backup_auto_opt">1. كشف ذكي تلقائي (موصى به)</string>
     <string name="xml_rec_sec1_title">1. التسجيل المباشر الفوري</string>
-    <string name="xml_backup_sec1_btn">1. النسخ الاحتياطي على فلاشة الرسيفر (USB)  ▶</string>
+    <string name="xml_backup_sec1_btn">1. النسخ الاحتياطي على فلاشة الرسيفر (USB)  ◀</string>
     <string name="xml_rec_sec2_title">2. جدولة التسجيل على فلاشة الرسيفر (STB PVR)</string>
-    <string name="xml_backup_sec2_btn">2. إنشاء وعرض قوائم التشغيل M3U  ▶</string>
-    <string name="xml_backup_sec3_btn">3. تصدير القنوات للهاتف (Word, TXT, …)  ▶</string>
+    <string name="xml_backup_sec2_btn">2. إنشاء وعرض قوائم التشغيل M3U  ◀</string>
+    <string name="xml_backup_sec3_btn">3. تصدير القنوات للهاتف (Word, TXT, …)  ◀</string>
     <string name="xml_rec_sec3_title">3. جدولة التسجيل على ذاكرة الهاتف (Phone Scheduler)</string>
     <string name="xml_rec_sec4_title">4. التسجيلات المحفوظة على فلاشة الرسيفر (PVR):</string>
     <string name="xml_fifty_percent">50%</string>
@@ -231,7 +231,7 @@
     <string name="xml_sym_play">▶ تشغيل</string>
     <string name="xml_sym_down">▼ أسفل</string>
     <string name="xml_sym_jump_last">▼ الانتقال لآخر قناة</string>
-    <string name="xml_sym_prev_page">◀ السابق</string>
+    <string name="xml_sym_prev_page">▶ السابق</string>
     <string name="xml_sym_left">◄ يسار</string>
     <string name="xml_sym_rec">● تسجيل</string>
     <string name="xml_sym_settings">⚙️ الإعدادات</string>

@@ -170,7 +170,7 @@
     <string name="xml_acc_toggle_stb_rec">شروع یا توقف ضبط کانال روی حافظه فلش متصل به رسیور</string>
     <string name="xml_vol_plus">صدا +</string>
     <string name="xml_vol_minus">صدا -</string>
-    <string name="xml_next_page">صفحه بعد ▶</string>
+    <string name="xml_next_page">صفحه بعد ◀</string>
     <string name="xml_page_1_of_2">صفحه ۱ از ۲ (کشیدن با ۲ انگشت)</string>
     <string name="xml_phone_rec_audio_btn">صوتی گوشی (MP3)</string>
     <string name="xml_rec_audio_short">ضبط صوتی</string>
@@ -215,10 +215,10 @@
     <string name="xml_0_of_0">۰ از ۰</string>
     <string name="xml_backup_auto_opt">۱. تشخیص خودکار هوشمند (توصیه‌شده)</string>
     <string name="xml_rec_sec1_title">۱. ضبط آنی در لحظه</string>
-    <string name="xml_backup_sec1_btn">۱. پشتیبان‌گیری روی فلش رسیور (USB)  ▶</string>
+    <string name="xml_backup_sec1_btn">۱. پشتیبان‌گیری روی فلش رسیور (USB)  ◀</string>
     <string name="xml_rec_sec2_title">۲. زمان‌بندی ضبط روی فلش مموری رسیور (STB PVR)</string>
-    <string name="xml_backup_sec2_btn">۲. ساخت و مشاهده پلی‌لیست‌های M3U  ▶</string>
-    <string name="xml_backup_sec3_btn">۳. ذخیره‌سازی کانال‌ها در گوشی (Word, TXT, ...)  ▶</string>
+    <string name="xml_backup_sec2_btn">۲. ساخت و مشاهده پلی‌لیست‌های M3U  ◀</string>
+    <string name="xml_backup_sec3_btn">۳. ذخیره‌سازی کانال‌ها در گوشی (Word, TXT, ...)  ◀</string>
     <string name="xml_rec_sec3_title">۳. زمان‌بندی ضبط روی حافظه گوشی (Phone Scheduler)</string>
     <string name="xml_rec_sec4_title">۴. فایل‌های ضبط‌شده روی فلش مموری رسیور (PVR):</string>
     <string name="xml_fifty_percent">۵۰٪</string>
@@ -231,7 +231,7 @@
     <string name="xml_sym_play">▶ پخش</string>
     <string name="xml_sym_down">▼ پایین</string>
     <string name="xml_sym_jump_last">▼ پرش به آخرین کانال</string>
-    <string name="xml_sym_prev_page">◀ صفحه قبل</string>
+    <string name="xml_sym_prev_page">▶ صفحه قبل</string>
     <string name="xml_sym_left">◄ چپ</string>
     <string name="xml_sym_rec">● ضبط</string>
     <string name="xml_sym_settings">⚙️ تنظیمات</string>

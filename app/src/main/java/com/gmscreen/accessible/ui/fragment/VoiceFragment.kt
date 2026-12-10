@@ -56,7 +56,10 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
     private val speechDialogLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        btnMic.text = I18n.t("شروع گفتار")
+        if (::btnMic.isInitialized) {
+            btnMic.text = I18n.t("شروع گفتار")
+            btnMic.contentDescription = getString(R.string.voice_btn_tap_to_speak)
+        }
         if (result.resultCode == Activity.RESULT_OK) {
             val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
             if (!matches.isNullOrEmpty()) {
@@ -64,7 +67,9 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                 return@registerForActivityResult
             }
         }
-        txtVoiceStatus.text = I18n.t("شنیدن صدا متوقف شد")
+        if (::txtVoiceStatus.isInitialized) {
+            txtVoiceStatus.text = I18n.t("شنیدن صدا متوقف شد")
+        }
     }
 
     override fun onFallbackSpeechDialog(localeTag: String) {
@@ -75,7 +80,6 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, localeTag)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, localeTag)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 10)
-                putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_listening))
             }
             speechDialogLauncher.launch(intent)
         } catch (_: Exception) {
@@ -100,8 +104,6 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
         txtVoiceStatus = view.findViewById(R.id.txtVoiceStatus)
         txtRecognizedQuery = view.findViewById(R.id.txtRecognizedQuery)
         txtExecutionResult = view.findViewById(R.id.txtExecutionResult)
-
-        voiceController = VoiceController(requireContext(), this)
 
         setupListeners()
         com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(view)
@@ -132,31 +134,58 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
         if (voiceController?.isCurrentlyListening() == true) {
             voiceController?.stopListening()
             btnMic.text = I18n.t("شروع گفتار")
+            btnMic.contentDescription = getString(R.string.voice_btn_tap_to_speak)
             txtVoiceStatus.text = I18n.t("شنیدن صدا متوقف شد")
-            AccessibilityHelper.announce(txtVoiceStatus, I18n.t("شنیدن صدا متوقف شد"))
-        } else {
-            btnMic.text = I18n.t("در حال گوش دادن…")
-            txtVoiceStatus.text = getString(R.string.voice_listening)
-            txtRecognizedQuery.visibility = View.GONE
-            txtExecutionResult.visibility = View.GONE
-            // Do not speak announcement here so mic doesn't record TalkBack
-            if (appConfig.soundCuesEnabled) {
-                AccessibilityHelper.playSoundCue()
+            AccessibilityHelper.announce(btnMic, I18n.t("شنیدن صدا متوقف شد"))
+            return
+        }
+
+        if (I18n.isAr() && !VoiceController.hasDeclinedArabicInstallPrompt && !VoiceController.hasPromptedArabicInstallThisSession) {
+            VoiceController.isArabicPackMissingAsync(requireContext()) { isMissing ->
+                if (!isAdded) return@isArabicPackMissingAsync
+                if (isMissing) {
+                    VoiceController.promptInstallArabicSpeechPack(requireContext()) {
+                        if (isAdded) beginActualVoiceListening()
+                    }
+                } else {
+                    beginActualVoiceListening()
+                }
             }
-            voiceController?.startListening()
+        } else {
+            beginActualVoiceListening()
         }
     }
 
+    private fun beginActualVoiceListening() {
+        if (!isAdded) return
+        if (voiceController == null) {
+            voiceController = VoiceController(requireContext(), this)
+        }
+        if (appConfig.soundCuesEnabled) {
+            AccessibilityHelper.playSoundCue()
+        }
+        btnMic.text = I18n.t("در حال گوش دادن…")
+        btnMic.contentDescription = I18n.t("در حال گوش دادن به فرمان شما... برای توقف ضربه بزنید")
+        voiceController?.startListening()
+    }
+
     override fun onReady() {
+        if (!isAdded) return
+        btnMic.text = I18n.t("در حال گوش دادن…")
+        btnMic.contentDescription = I18n.t("در حال گوش دادن به فرمان شما... برای توقف ضربه بزنید")
         txtVoiceStatus.text = I18n.t("میکروفون فعال شد، اکنون صحبت کنید…")
     }
 
     override fun onListening() {
+        if (!isAdded) return
+        btnMic.text = I18n.t("در حال گوش دادن…")
         txtVoiceStatus.text = I18n.t("در حال دریافت صدا…")
     }
 
     override fun onResults(candidates: List<String>) {
+        if (!isAdded) return
         btnMic.text = I18n.t("شروع گفتار")
+        btnMic.contentDescription = getString(R.string.voice_btn_tap_to_speak)
         txtVoiceStatus.text = I18n.t("صدا دریافت شد، در حال پردازش…")
 
         val channels = repository.channels.value
@@ -219,6 +248,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
     override fun onError(errorMessage: String) {
         if (!isAdded) return
         btnMic.text = I18n.t("شروع گفتار")
+        btnMic.contentDescription = getString(R.string.voice_btn_tap_to_speak)
         txtVoiceStatus.text = errorMessage
         AccessibilityHelper.announce(btnMic, errorMessage)
         android.widget.Toast.makeText(requireContext(), errorMessage, android.widget.Toast.LENGTH_SHORT).show()
