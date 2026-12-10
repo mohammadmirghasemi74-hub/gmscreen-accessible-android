@@ -67,10 +67,28 @@ class MainActivity : AppCompatActivity() {
         super.attachBaseContext(I18n.wrapContext(newBase))
     }
 
+    private fun applyRotationPolicy() {
+        val sysAutoRotate = try {
+            Settings.System.getInt(contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
+        } catch (_: Exception) {
+            false
+        }
+        val targetOrientation = if (sysAutoRotate) {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER
+        } else {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+        if (requestedOrientation != targetOrientation) {
+            requestedOrientation = targetOrientation
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeHelper.applyNightMode()
         super.onCreate(savedInstanceState)
+        applyRotationPolicy()
         activeInstance = this
+        I18n.applyAppLocales()
         I18n.applyDirection(this)
         setTitle(getString(R.string.app_name))
         setContentView(R.layout.activity_main)
@@ -269,6 +287,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyRotationPolicy()
+        I18n.applyAppLocales()
+        I18n.applyDirection(this)
         updateQuickAccessVisibility()
         if (com.gmscreen.accessible.util.RecordingsDialogHelper.shouldReopenOnResume) {
             com.gmscreen.accessible.util.RecordingsDialogHelper.shouldReopenOnResume = false

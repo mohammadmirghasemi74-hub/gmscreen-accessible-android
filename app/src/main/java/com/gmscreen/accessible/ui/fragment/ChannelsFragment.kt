@@ -1451,7 +1451,6 @@ class ChannelsFragment : Fragment() {
                     object : com.gmscreen.accessible.voice.VoiceController.VoiceListener {
                         override fun onReady() {
                             btnBottomMic.text = I18n.t("🎙 در حال گوش دادن...")
-                            btnBottomMic.contentDescription = I18n.t("در حال گوش دادن به فرمان شما... برای توقف ضربه بزنید")
                         }
 
                         override fun onListening() {
@@ -1497,6 +1496,7 @@ class ChannelsFragment : Fragment() {
                                         return@withContext
                                     }
 
+                                    com.gmscreen.accessible.player.AudioStreamPlayer.resumeAfterVoice()
                                     val heard = candidates.firstOrNull() ?: ""
                                     val notFound = if (heard.isNotBlank()) I18n.f("کانال یا دستوری برای «{0}» پیدا نشد", heard) else I18n.t("دستوری تشخیص داده نشد")
                                     AccessibilityHelper.announce(btnBottomMic, notFound)
@@ -1533,11 +1533,15 @@ class ChannelsFragment : Fragment() {
 
             val startChannelListening = {
                 if (isAdded) {
-                    if (appConfig.soundCuesEnabled) {
+                    btnBottomMic.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
+                    val cueDelayMs = if (appConfig.soundCuesEnabled) {
                         AccessibilityHelper.playSoundCue()
+                        280L
+                    } else {
+                        120L
                     }
                     btnBottomMic.text = I18n.t("🎙 در حال گوش دادن...")
-                    channelVoiceController?.startListening()
+                    channelVoiceController?.startListening(delayBeforeStartMs = cueDelayMs)
                 }
             }
             if (I18n.isAr() &&

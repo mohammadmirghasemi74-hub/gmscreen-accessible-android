@@ -511,13 +511,25 @@ class SettingsFragment : Fragment() {
                 .show()
         }
 
-        // 2. Power Mode (Direct 1-tap Toggle + Live Request 1053 Info)
+        // 2. Power Mode (Standby On/Off via Request 1041 per official GM Screen protocol)
         addToggleSettingRow(
             contentLayout,
-            I18n.t("۲. حالت آماده‌به‌کار رسیور (Power Mode)"),
+            I18n.tr(
+                "۲. وضعیت برق / استندبای رسیور (Power Mode)",
+                "2. Receiver Power / Standby State",
+                "٢. وضع التشغيل / الاستعداد للرسيفر (Power Mode)"
+            ),
             draftPower == 1,
-            onText = I18n.t("استندبای معمولی (روشن شدن فوری و حفظ اتصال)"),
-            offText = I18n.t("حالت ذخیره انرژی (خاموشی عمیق، مصرف زیر ۰.۵ وات)")
+            onText = I18n.tr(
+                "روشن / فعال (Power On - 1)",
+                "Powered On / Active (1)",
+                "قيد التشغيل / نشط (1)"
+            ),
+            offText = I18n.tr(
+                "آماده‌به‌کار / استندبای (Standby - 0)",
+                "Standby / Off (0)",
+                "وضع الاستعداد / إيقاف (0)"
+            )
         ) { isNormal ->
             draftPower = if (isNormal) 1 else 0
         }
@@ -526,12 +538,12 @@ class SettingsFragment : Fragment() {
             addSettingRow(
                 contentLayout,
                 I18n.tr(
-                    "ارسال مستقیم فرمان تغییر حالت پاور به رسیور (Request 1053)",
-                    "Send Direct PowerMode Toggle Command to STB (1053)",
-                    "إرسال أمر تبديل وضع الطاقة مباشرة للرسيفر (1053)"
+                    "ارسال مستقیم فرمان تغییر وضعیت پاور/استندبای (Request 1041)",
+                    "Send Direct Power / Standby Toggle to STB (1041)",
+                    "إرسال أمر تبديل التشغيل/الاستعداد مباشرة للرسيفر (1041)"
                 ),
-                if (draftPower == 1) I18n.tr("وضعیت خوانده‌شده: معمولی (1)", "Live state: Normal (1)", "الحالة الحالية: عادي (1)")
-                else I18n.tr("وضعیت خوانده‌شده: خواب عمیق (0)", "Live state: Deep Saving (0)", "الحالة الحالية: توفير الطاقة (0)")
+                if (draftPower == 1) I18n.tr("وضعیت خوانده‌شده: روشن (1)", "Live state: Active / On (1)", "الحالة الحالية: قيد التشغيل (1)")
+                else I18n.tr("وضعیت خوانده‌شده: استندبای (0)", "Live state: Standby (0)", "الحالة الحالية: وضع الاستعداد (0)")
             ) { txtVal, row ->
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                     val newPm = repository.client.togglePowerMode()
@@ -541,18 +553,18 @@ class SettingsFragment : Fragment() {
                             draftPower = newPm
                             appConfig.powerMode = newPm
                             val stLabel = if (newPm == 1) {
-                                I18n.tr("استندبای معمولی (1) فعال شد", "Normal Standby (1) enabled", "تم تفعيل الاستعداد العادي (1)")
+                                I18n.tr("رسیور روشن شد (1)", "Receiver powered ON (1)", "تم تشغيل الرسيفر (1)")
                             } else {
-                                I18n.tr("حالت خواب عمیق (0) فعال شد", "Deep Power Saving (0) enabled", "تم تفعيل توفير الطاقة العميق (0)")
+                                I18n.tr("رسیور به حالت استندبای رفت (0)", "Receiver entered Standby (0)", "دخل الرسيفر وضع الاستعداد (0)")
                             }
                             txtVal.text = stLabel
                             AccessibilityHelper.announce(row, stLabel)
                             Toast.makeText(requireContext(), stLabel, Toast.LENGTH_SHORT).show()
                         } else {
                             val err = I18n.tr(
-                                "رسیور پاسخ نداد؛ از منوی خود رسیور بخش تنظیمات سیستم ← Standby Mode را بررسی کنید",
-                                "Receiver did not respond; check STB System Settings -> Standby Mode",
-                                "لم يستجب الرسيفر؛ تحقق من إعدادات النظام في الرسيفر"
+                                "وضعیت استندبای تغییر نکرد؛ احتمالاً HDMI-CEC تلویزیون رسیور را دوباره بیدار می‌کند یا تنظیمات Standby/Deep Sleep روی خود رسیور قفل است",
+                                "Power state did not change; TV HDMI-CEC may be waking the STB back up, or Standby Mode must be changed on STB OSD",
+                                "لم يتغير وضع الاستعداد؛ قد يقوم HDMI-CEC في التلفاز بإيقاظ الرسيفر أو يلزم تعديله من قائمة الرسيفر"
                             )
                             AccessibilityHelper.announce(row, err)
                             Toast.makeText(requireContext(), err, Toast.LENGTH_LONG).show()

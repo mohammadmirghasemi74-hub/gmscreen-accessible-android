@@ -84,16 +84,27 @@ object ChannelMatcher {
         "پرشیانا ورزش" to "persiana sports", "پرشیانا" to "persiana", "ست میکس" to "setmix",
         "ست مکس" to "setmix", "ست میک" to "setmix", "ستمیکس" to "setmix",
         "ورزش" to "varzesh sport sports", "اسپورت" to "sport sports varzesh", "رادیو" to "radio",
-        "امید دانا" to "omid dana", "امیددانا" to "omid dana", "دانا" to "dana", "امید" to "omid",
+        "امید دانا" to "omid dana", "امیددانا" to "omid dana", "امید دانه" to "omid dana",
+        "اومید دانا" to "omid dana", "اومید دانه" to "omid dana",
+        "عمید دانا" to "omid dana", "عمید دانه" to "omid dana",
+        "دانا" to "dana", "دانه" to "dana", "امید" to "omid", "اومید" to "omid", "عمید" to "omid",
         "ایران اینترنشنال" to "iran international intl", "ایران" to "iran",
-        "اینترنشنال" to "international intl", "انترناشونال" to "international intl",
+        "اینترنشنال" to "international intl", "انترناشونال" to "international intl", "انترناشنال" to "international intl",
         "موزیک" to "music", "خبر" to "khabar irinn news", "نسیم" to "nasim",
-        "آی فیلم" to "ifilm", "آیفیلم" to "ifilm", "منوتو" to "manoto", "من و تو" to "manoto",
+        "آی فیلم" to "ifilm", "ای فیلم" to "ifilm", "آیفیلم" to "ifilm",
+        "منوتو" to "manoto", "من و تو" to "manoto", "منو تو" to "manoto",
         "بی بی سی" to "bbc", "تپش" to "tapesh", "رادیو جوان" to "radio javan", "پی ام سی" to "pmc",
         "الجزيرة" to "al jazeera", "العربية" to "al arabiya", "ام بي سي" to "mbc", "بي بي سي" to "bbc",
         "روسيا اليوم" to "rt arabic", "سكاي نيوز" to "sky news", "روتانا" to "rotana",
-        "ايران انترناشونال" to "iran international intl", "ايران" to "iran", "نشنال جئو" to "national geographic"
+        "برشیانا" to "persiana", "ايران انترناشونال" to "iran international intl", "ايران" to "iran", "نشنال جئو" to "national geographic"
     ).sortedByDescending { it.first.length }
+
+    private val AR_NUM_WORDS_NORM: Map<String, Int> by lazy {
+        AR_NUM_WORDS.entries.associate { (k, v) -> normalizeText(k) to v }
+    }
+    private val FA_NUM_WORDS_NORM: Map<String, Int> by lazy {
+        FA_NUM_WORDS.entries.associate { (k, v) -> normalizeText(k) to v }
+    }
 
     private val REGEX_DIACRITICS = Regex("[\\u064B-\\u065F\\u0670\\u200c\\u200e\\u200f]")
     private val REGEX_WS = Regex("\\s+")
@@ -103,9 +114,10 @@ object ChannelMatcher {
     private val REGEX_DIGITS = Regex("\\b\\d+\\b")
     private val REGEX_NUM_1_5 = Regex("\\b(\\d{1,5})\\b")
     private val REGEX_PREFIX_EN = Regex("^(?:go\\s+to\\s+channel\\s+|go\\s+to\\s+|switch\\s+to\\s+channel\\s+|switch\\s+to\\s+|open\\s+channel\\s+|open\\s+|play\\s+channel\\s+|channel\\s+|chanell\\s+|ch\\s+)+")
-    private val REGEX_PREFIX_AR = Regex("^(?:افتح\\s+قناه\\s+|شغل\\s+قناه\\s+|انتقل\\s+الى\\s+قناه\\s+|قناه\\s+)+")
+    private val REGEX_PREFIX_AR = Regex("^(?:انتقل\\s+(?:الى|على)\\s+|حول\\s+(?:الى|على)\\s+|افتح\\s+(?:لی\\s+)?|شغل\\s+(?:لی\\s+)?|حط\\s+(?:على\\s+)?|روح\\s+(?:على|الى)\\s+|من\\s+فضلك\\s+|لو\\s+سمحت\\s+|(?:ال)?قنا[هت]\\s+|(?:ال)?محط[هت]\\s+)+")
     private val REGEX_PREFIX_FA = Regex("^(?:برو\\s*به\\s*|برو\\s*روی\\s*|بزن\\s*روی\\s*|بزن\\s*به\\s*|بزار\\s*روی\\s*|بگذار\\s*روی\\s*|بذار\\s*روی\\s*|لطفا\\s*|کانال\\s+|شبکه\\s+)+")
     private val REGEX_SUFFIX_FA = Regex("\\s+(?:رو\\s*بیار|بیار|رو\\s*باز\\s*کن|باز\\s*کن|رو\\s*پخش\\s*کن|پخش\\s*کن|بزار|بذار)$")
+    private val REGEX_EXPLICIT_NUM_PREFIX = Regex("^(?:go\\s+to\\s+channel|channel|chanell|ch|کانال|شبکه|شماره|رقم|قناه|القناه|قنات|القنات)\\b")
 
     private val WORDS_MAP_COMPILED: List<Pair<Regex, String>> by lazy {
         WORDS_MAP.map { (srcWord, engVal) ->
@@ -196,6 +208,7 @@ object ChannelMatcher {
         }
         return sb.toString()
             .replace('ي', 'ی')
+            .replace('ى', 'ی')
             .replace('ك', 'ک')
             .replace('ة', 'ه')
             .replace('أ', 'ا')
@@ -249,18 +262,57 @@ object ChannelMatcher {
     }
 
     /**
-     * Arabic/Persian Consonant Skeleton normalization for spoken RTL queries.
+     * Transliterate remaining Persian/Arabic characters to rough ASCII phonetic letters so
+     * unseen spoken channel names (e.g. "أميد دانه" -> "amid danh") can still match English/Latin
+     * satellite channel names via Double Metaphone / Levenshtein instead of being stripped away.
+     */
+    private fun transliterateRtlToLatin(text: String): String {
+        val sb = StringBuilder(text.length)
+        for (ch in text) {
+            when (ch) {
+                'ا', 'ع', 'ء' -> sb.append('a')
+                'ب' -> sb.append('b')
+                'پ' -> sb.append('p')
+                'ت', 'ط' -> sb.append('t')
+                'ث', 'س', 'ص' -> sb.append('s')
+                'ج', 'چ' -> sb.append('j')
+                'ح', 'ه' -> sb.append('h')
+                'خ' -> sb.append("kh")
+                'د' -> sb.append('d')
+                'ذ', 'ز', 'ض', 'ظ' -> sb.append('z')
+                'ر' -> sb.append('r')
+                'ژ' -> sb.append("zh")
+                'ش' -> sb.append("sh")
+                'غ', 'ق', 'گ' -> sb.append('g')
+                'ف' -> sb.append('f')
+                'ک' -> sb.append('k')
+                'ل' -> sb.append('l')
+                'م' -> sb.append('m')
+                'ن' -> sb.append('n')
+                'و' -> sb.append('o')
+                'ی', 'ى' -> sb.append('i')
+                else -> sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
+    /**
+     * Arabic/Persian Consonant Skeleton normalization for spoken RTL queries & channel names.
      */
     fun phoneticSkeleton(text: String): String {
-        val norm = normalizeText(text)
-        return norm
-            .replace('ث', 'س').replace('ص', 'س')
-            .replace('ز', 'ز').replace('ذ', 'ز').replace('ض', 'ز').replace('ظ', 'ز')
-            .replace('ت', 'ت').replace('ط', 'ت')
-            .replace('ه', 'ه').replace('ح', 'ه')
-            .replace('غ', 'ق').replace('ع', 'ا')
-            .replace(REGEX_ARABIC_VOWELS, "")
-            .replace(" ", "")
+        val lat = transliterateRtlToLatin(normalizeText(text)).lowercase()
+            .replace(Regex("[^a-z0-9]"), "")
+            .replace("ph", "f")
+            .replace("sh", "x")
+            .replace("ch", "x")
+            .replace('p', 'b')
+            .replace('v', 'f')
+            .replace('q', 'g')
+            .replace('k', 'g')
+            .replace('z', 's')
+            .replace('t', 'd')
+        return lat.replace(Regex("[aeiouhy]"), "")
     }
 
     fun cleanChannelText(text: String): String {
@@ -269,6 +321,7 @@ object ChannelMatcher {
         for ((pat, engRepl) in WORDS_MAP_COMPILED) {
             t = t.replace(pat, engRepl)
         }
+        t = transliterateRtlToLatin(t)
         t = t.replace(REGEX_NON_ALNUM_WS, " ")
         return t.replace(REGEX_WS, " ").trim().lowercase()
     }
@@ -338,34 +391,38 @@ object ChannelMatcher {
         return null
     }
 
+    private fun arContainsAny(norm: String, vararg phrases: String): Boolean {
+        return phrases.any { norm.contains(normalizeText(it)) }
+    }
+
     private fun matchVoiceActionAr(norm: String): String? {
-        if (norm.contains("اعاده تشغيل") || norm.contains("رسترت")) return "restart_stb"
-        if (norm.contains("اطفئ") || norm.contains("اطفاء") || norm.contains("شغل الرسيفر") || norm.contains("طاقه") || norm.contains("استعداد")) return "power"
-        if (norm.contains("القناه التاليه") || norm.contains("قناه تاليه")) return "ch_next"
-        if (norm.contains("القناه السابقه") || norm.contains("قناه سابقه")) return "ch_prev"
-        if (norm.contains("اول قناه") || norm.contains("القناه الاولى")) return "jump_first_channel"
-        if (norm.contains("اخر قناه") || norm.contains("القناه الاخيره")) return "jump_last_channel"
-        if (norm.contains("ارفع الصوت") || norm.contains("رفع الصوت") || norm.contains("زيد الصوت")) return "vol_up"
-        if (norm.contains("اخفض الصوت") || norm.contains("خفض الصوت") || norm.contains("نقص الصوت")) return "vol_down"
-        if (norm.contains("اكتم الصوت") || norm.contains("كتم الصوت")) return "mute"
-        if (norm.contains("ايقاف تسجيل الفلاشه") || norm.contains("اوقف تسجيل الرسيفر")) return "stop_stb_rec"
-        if (norm.contains("ايقاف التسجيل") || norm.contains("اوقف التسجيل") || norm.contains("انهي التسجيل")) return "stop_phone_rec"
-        if (norm.contains("على الفلاشه") || norm.contains("تسجيل الفلاشه")) return "rec_stb"
-        if (norm.contains("تسجيل صوت") || norm.contains("سجل صوت")) return "rec_phone_audio"
-        if (norm.contains("تسجيل فيديو") || norm.contains("سجل فيديو")) return "rec_phone_video"
-        if (norm.contains("ايقاف التشغيل") || norm.contains("اوقف البث")) return "stop_stream"
-        if (norm.contains("تشغيل صوتی") || norm.contains("بث صوتی") || norm.contains("اسمع القناه")) return "audio_stream"
-        if (norm.contains("بث مباشر") || norm.contains("تشغيل مباشر")) return "stream"
-        if (norm.contains("دليل البرامج") || norm.contains("جدول البرامج")) return "epg"
-        if (norm.contains("معلومات القناه")) return "info"
-        if (norm.contains("القائمه") || norm.contains("منيو")) return "menu"
-        if (norm.contains("خروج")) return "rcu_exit"
-        if (norm.contains("موافق") || norm.contains("تاكيد")) return "ok"
-        if (norm.contains("حاله الرسيفر") || norm.contains("تقرير الحاله")) return "status"
-        if (norm.contains("وضع التلفاز")) return "tv_mode"
-        if (norm.contains("وضع الراديو")) return "radio_mode"
-        if (norm.contains("الملفات المسجله") || norm.contains("التسجيلات")) return "open_rec"
-        if (norm.contains("الاعدادات")) return "open_settings"
+        if (arContainsAny(norm, "اعاده تشغيل", "إعادة تشغيل", "رسترت")) return "restart_stb"
+        if (arContainsAny(norm, "اطفئ", "اطفاء", "شغل الرسيفر", "طاقه", "استعداد")) return "power"
+        if (arContainsAny(norm, "القناه التاليه", "قناه تاليه")) return "ch_next"
+        if (arContainsAny(norm, "القناه السابقه", "قناه سابقه")) return "ch_prev"
+        if (arContainsAny(norm, "اول قناه", "القناه الاولى")) return "jump_first_channel"
+        if (arContainsAny(norm, "اخر قناه", "القناه الاخيره")) return "jump_last_channel"
+        if (arContainsAny(norm, "ارفع الصوت", "رفع الصوت", "زيد الصوت")) return "vol_up"
+        if (arContainsAny(norm, "اخفض الصوت", "خفض الصوت", "نقص الصوت")) return "vol_down"
+        if (arContainsAny(norm, "اكتم الصوت", "كتم الصوت")) return "mute"
+        if (arContainsAny(norm, "ايقاف تسجيل الفلاشه", "اوقف تسجيل الرسيفر")) return "stop_stb_rec"
+        if (arContainsAny(norm, "ايقاف التسجيل", "اوقف التسجيل", "انهي التسجيل")) return "stop_phone_rec"
+        if (arContainsAny(norm, "على الفلاشه", "تسجيل الفلاشه")) return "rec_stb"
+        if (arContainsAny(norm, "تسجيل صوت", "سجل صوت")) return "rec_phone_audio"
+        if (arContainsAny(norm, "تسجيل فيديو", "سجل فيديو")) return "rec_phone_video"
+        if (arContainsAny(norm, "ايقاف التشغيل", "اوقف البث")) return "stop_stream"
+        if (arContainsAny(norm, "تشغيل صوتي", "بث صوتي", "اسمع القناه")) return "audio_stream"
+        if (arContainsAny(norm, "بث مباشر", "تشغيل مباشر")) return "stream"
+        if (arContainsAny(norm, "دليل البرامج", "جدول البرامج")) return "epg"
+        if (arContainsAny(norm, "معلومات القناه")) return "info"
+        if (arContainsAny(norm, "القائمه", "منيو")) return "menu"
+        if (arContainsAny(norm, "خروج")) return "rcu_exit"
+        if (arContainsAny(norm, "موافق", "تاكيد")) return "ok"
+        if (arContainsAny(norm, "حاله الرسيفر", "تقرير الحاله")) return "status"
+        if (arContainsAny(norm, "وضع التلفاز")) return "tv_mode"
+        if (arContainsAny(norm, "وضع الراديو")) return "radio_mode"
+        if (arContainsAny(norm, "الملفات المسجله", "التسجيلات")) return "open_rec"
+        if (arContainsAny(norm, "الاعدادات")) return "open_settings"
         return null
     }
 
@@ -410,8 +467,8 @@ object ChannelMatcher {
         }
         val wordsMap = when (I18n.currentLang()) {
             I18n.LANG_EN -> EN_NUM_WORDS
-            I18n.LANG_AR -> AR_NUM_WORDS
-            else -> FA_NUM_WORDS
+            I18n.LANG_AR -> AR_NUM_WORDS_NORM
+            else -> FA_NUM_WORDS_NORM
         }
         val tokens = norm.split(" ").filter { it.isNotBlank() && it !in listOf("and", "و") }
         var total = 0
@@ -443,7 +500,8 @@ object ChannelMatcher {
         val aliasMatch = VoiceCustomizationManager.matchChannelAlias(query, channels)
         if (aliasMatch != null) return Pair(aliasMatch, 99999)
 
-        val qClean = normalizeText(query)
+        val rawNorm = normalizeText(query)
+        val qClean = rawNorm
             .replace(REGEX_PREFIX_EN, "")
             .replace(REGEX_PREFIX_AR, "")
             .replace(REGEX_PREFIX_FA, "")
@@ -452,10 +510,19 @@ object ChannelMatcher {
 
         if (qClean.isBlank()) return Pair(null, -10000)
 
-        val channelNum = parseChannelNumber(qClean)
-        if (channelNum != null && channelNum > 0) {
-            val directCh = channels.find { it.channelNumber == channelNum || it.realChannelNum == channelNum }
-            if (directCh != null) return Pair(directCh, 50000)
+        // Only jump by channel number when query is purely numeric / number words or explicitly asks for channel number,
+        // so brand names containing numbers ("MBC 2", "iFilm 2") still match by name.
+        val isPureNumericQuery = qClean.replace(Regex("[0-9\\s]+"), "").isBlank() ||
+            qClean.split(" ").filter { it.isNotBlank() && it !in listOf("and", "و", "شماره", "رقم") }
+                .all { it in EN_NUM_WORDS || it in AR_NUM_WORDS_NORM || it in FA_NUM_WORDS_NORM }
+        if (isPureNumericQuery || REGEX_EXPLICIT_NUM_PREFIX.containsMatchIn(rawNorm)) {
+            val channelNum = parseChannelNumber(qClean)
+            if (channelNum != null && channelNum > 0) {
+                val directCh = channels.find { it.channelNumber == channelNum || it.realChannelNum == channelNum }
+                if (directCh != null && (isPureNumericQuery || qClean.replace(Regex("[0-9\\s]+"), "").isBlank())) {
+                    return Pair(directCh, 50000)
+                }
+            }
         }
 
         val qTokenized = cleanChannelText(qClean)
@@ -647,6 +714,12 @@ object ChannelMatcher {
             null
         }
     }
+
+    fun sttBiasHints(): List<String> = listOf(
+        "امید دانا", "ایران اینترنشنال", "من و تو", "بی بی سی",
+        "پرشیانا", "رادیو جوان", "آی فیلم", "نسیم", "ورزش",
+        "Omid Dana", "Iran International", "Manoto", "Radio Javan", "Persiana"
+    )
 
     fun findBestChannel(query: String, channels: List<Channel>): Channel? {
         val (ch, score) = scoreChannelForQuery(query, channels)

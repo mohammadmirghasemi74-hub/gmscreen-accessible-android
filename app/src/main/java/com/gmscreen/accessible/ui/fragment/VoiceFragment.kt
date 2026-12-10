@@ -105,6 +105,9 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
         txtRecognizedQuery = view.findViewById(R.id.txtRecognizedQuery)
         txtExecutionResult = view.findViewById(R.id.txtExecutionResult)
 
+        btnMic.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
+        txtVoiceStatus.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
+
         setupListeners()
         com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(view)
 
@@ -161,18 +164,20 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
         if (voiceController == null) {
             voiceController = VoiceController(requireContext(), this)
         }
-        if (appConfig.soundCuesEnabled) {
+        val cueDelayMs = if (appConfig.soundCuesEnabled) {
             AccessibilityHelper.playSoundCue()
+            280L
+        } else {
+            120L
         }
+        // Keep TalkBack silent while opening the mic; only update visual label in onReady/onListening
         btnMic.text = I18n.t("در حال گوش دادن…")
-        btnMic.contentDescription = I18n.t("در حال گوش دادن به فرمان شما... برای توقف ضربه بزنید")
-        voiceController?.startListening()
+        voiceController?.startListening(delayBeforeStartMs = cueDelayMs)
     }
 
     override fun onReady() {
         if (!isAdded) return
         btnMic.text = I18n.t("در حال گوش دادن…")
-        btnMic.contentDescription = I18n.t("در حال گوش دادن به فرمان شما... برای توقف ضربه بزنید")
         txtVoiceStatus.text = I18n.t("میکروفون فعال شد، اکنون صحبت کنید…")
     }
 
@@ -242,6 +247,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
                 }
 
                 // 3. Not found
+                com.gmscreen.accessible.player.AudioStreamPlayer.resumeAfterVoice()
                 val primary = candidates.firstOrNull() ?: ""
                 txtRecognizedQuery.visibility = View.VISIBLE
                 txtRecognizedQuery.text = I18n.f("عبارت شنیده شده: «{0}»", primary)

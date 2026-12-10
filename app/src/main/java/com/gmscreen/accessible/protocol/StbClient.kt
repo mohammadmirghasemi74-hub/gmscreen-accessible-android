@@ -687,15 +687,19 @@ class StbClient {
 
     suspend fun togglePowerMode(): Int? = withContext(Dispatchers.IO) {
         val beforePm = sendCmd(13, timeoutMs = 2500)?.firstOrNull()?.get("PowerMode")?.toString()?.toIntOrNull()
-        var res = sendCmd(1053, expectReply = true, timeoutMs = 3000)
+        // Official GM Screen (GsParentControlActivity.b0 & GsChannelListFragment$a) uses Request 1041 for Standby/PowerMode
+        var res = sendCmd(1041, expectReply = true, timeoutMs = 3000)
         if (res == null) {
-            // Some ALi/MediaStar firmwares toggle PowerMode silently without sending a 1053 reply packet
-            sendCmd(1053, expectReply = false, timeoutMs = 1500)
+            sendCmd(1041, expectReply = false, timeoutMs = 1500)
         }
-        kotlinx.coroutines.delay(500)
+        kotlinx.coroutines.delay(900)
         val res13 = sendCmd(13, timeoutMs = 3000)
         val pm = res13?.firstOrNull()?.get("PowerMode")?.toString()?.toIntOrNull()
-        pm ?: if (beforePm != null) (if (beforePm == 1) 0 else 1) else if (res != null || res13 != null) 1 else null
+        if (pm != null && beforePm != null && pm == beforePm) {
+            AppLogger.w("StbClient", "togglePowerMode (1041): PowerMode remained $pm (receiver stayed awake)")
+            return@withContext null
+        }
+        pm ?: if (res != null || res13 != null) 1 else null
     }
 
     suspend fun verifyStbPassword(password: String): Boolean? = withContext(Dispatchers.IO) {

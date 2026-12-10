@@ -90,11 +90,41 @@ object AudioStreamPlayer {
         }
     }
 
+    private var pausedForVoice = false
+
+    fun pauseForVoice(): Boolean {
+        return try {
+            val player = exoPlayer
+            if (player != null && player.isPlaying) {
+                pausedForVoice = true
+                player.pause()
+                true
+            } else {
+                pausedForVoice = false
+                false
+            }
+        } catch (_: Exception) {
+            pausedForVoice = false
+            false
+        }
+    }
+
+    fun resumeAfterVoice() {
+        if (pausedForVoice) {
+            pausedForVoice = false
+            try {
+                exoPlayer?.play()
+            } catch (_: Exception) {}
+        }
+    }
+
     fun pause() {
+        pausedForVoice = false
         exoPlayer?.pause()
     }
 
     fun resume() {
+        pausedForVoice = false
         exoPlayer?.play()
     }
 
