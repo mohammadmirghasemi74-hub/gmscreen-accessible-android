@@ -111,8 +111,8 @@ class AppConfig(context: Context) {
     fun getCustomWakeWord(lang: String = appLanguage): String {
         return when (lang) {
             "en" -> prefs.getString(KEY_WAKE_WORD_EN, "hey device") ?: "hey device"
-            "ar" -> prefs.getString(KEY_WAKE_WORD_AR, I18n._("مرحبا جهاز")) ?: I18n._("مرحبا جهاز")
-            else -> prefs.getString(KEY_WAKE_WORD_FA, I18n._("های دیوایس")) ?: I18n._("های دیوایس")
+            "ar" -> prefs.getString(KEY_WAKE_WORD_AR, I18n.t("مرحبا جهاز")) ?: I18n.t("مرحبا جهاز")
+            else -> prefs.getString(KEY_WAKE_WORD_FA, I18n.t("های دیوایس")) ?: I18n.t("های دیوایس")
         }
     }
 

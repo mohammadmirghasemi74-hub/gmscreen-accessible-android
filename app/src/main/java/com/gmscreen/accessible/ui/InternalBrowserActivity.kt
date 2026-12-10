@@ -57,7 +57,7 @@ class InternalBrowserActivity : AppCompatActivity() {
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbarBrowser)
         val webView = findViewById<WebView>(R.id.webViewContent)
 
-        val title = intent.getStringExtra(EXTRA_TITLE) ?: I18n._("راهنما")
+        val title = intent.getStringExtra(EXTRA_TITLE) ?: I18n.t("راهنما")
         val htmlContent = intent.getStringExtra(EXTRA_HTML_CONTENT)
         val filePath = intent.getStringExtra(EXTRA_FILE_PATH)
         val assetFile = intent.getStringExtra(EXTRA_ASSET_FILE)

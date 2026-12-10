@@ -229,15 +229,15 @@ class RecordFragment : Fragment() {
 
     private fun applyPhoneRecordingToggleUi(isAudio: Boolean) {
         if (isAudio) {
-            btnStartPhoneAudioRec.text = I18n._("■ توقف ضبط صوتی")
-            btnStartPhoneAudioRec.contentDescription = I18n._("توقف ضبط صوتی گوشی")
+            btnStartPhoneAudioRec.text = I18n.t("■ توقف ضبط صوتی")
+            btnStartPhoneAudioRec.contentDescription = I18n.t("توقف ضبط صوتی گوشی")
             btnStartPhoneAudioRec.backgroundTintList = android.content.res.ColorStateList.valueOf(
                 androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent_red)
             )
             btnStartPhoneVideoRec.isEnabled = false
         } else {
-            btnStartPhoneVideoRec.text = I18n._("■ توقف ضبط تصویری")
-            btnStartPhoneVideoRec.contentDescription = I18n._("توقف ضبط تصویری گوشی")
+            btnStartPhoneVideoRec.text = I18n.t("■ توقف ضبط تصویری")
+            btnStartPhoneVideoRec.contentDescription = I18n.t("توقف ضبط تصویری گوشی")
             btnStartPhoneVideoRec.backgroundTintList = android.content.res.ColorStateList.valueOf(
                 androidx.core.content.ContextCompat.getColor(requireContext(), R.color.accent_red)
             )
@@ -253,7 +253,7 @@ class RecordFragment : Fragment() {
         if (isRec) {
             isRecordingOnPhone = true
             lastRecordingWasAudio = com.gmscreen.accessible.player.StreamRecorderManager.isRecordingAudioOnly
-            val chName = com.gmscreen.accessible.player.StreamRecorderManager.currentChannel?.serviceName ?: I18n._("شبکه")
+            val chName = com.gmscreen.accessible.player.StreamRecorderManager.currentChannel?.serviceName ?: I18n.t("شبکه")
             txtInstantRecStatus.text = I18n.f("در حال ضبط روی گوشی ({0})...", chName)
             applyPhoneRecordingToggleUi(lastRecordingWasAudio)
             timerHandler.removeCallbacks(timerRunnable)
@@ -319,7 +319,7 @@ class RecordFragment : Fragment() {
 
         btnStbToggleRecord.setOnClickListener {
             if (repository.connectedIp.value.isBlank()) {
-                val msg = I18n._("رسیور متصل نیست. ابتدا در سربرگ اتصال وصل شوید.")
+                val msg = I18n.t("رسیور متصل نیست. ابتدا در سربرگ اتصال وصل شوید.")
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
@@ -328,9 +328,9 @@ class RecordFragment : Fragment() {
                     repository.sendRcuKey(RcuKey.RECORD)
                     withContext(Dispatchers.Main) {
                         isStbRecording = true
-                        com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(true, repository.currentChannel.value?.serviceName ?: I18n._("شبکه"))
+                        com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(true, repository.currentChannel.value?.serviceName ?: I18n.t("شبکه"))
                         updateStbRecordButtonUi()
-                        val msg = I18n._("دستور شروع ضبط روی فلش مموری رسیور ارسال شد")
+                        val msg = I18n.t("دستور شروع ضبط روی فلش مموری رسیور ارسال شد")
                         AccessibilityHelper.announce(btnStbToggleRecord, msg)
                         Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                     }
@@ -345,7 +345,7 @@ class RecordFragment : Fragment() {
                         stbRecSeconds = 0
                         com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(false, "")
                         updateStbRecordButtonUi()
-                        val msg = I18n._("دستور توقف ضبط به رسیور ارسال شد")
+                        val msg = I18n.t("دستور توقف ضبط به رسیور ارسال شد")
                         AccessibilityHelper.announce(btnStbToggleRecord, msg)
                         Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                     }
@@ -373,7 +373,7 @@ class RecordFragment : Fragment() {
                     stbRecSeconds = 0
                     com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(false, "")
                     updateStbRecordButtonUi()
-                    val msg = I18n._("دستور توقف ضبط به رسیور ارسال شد")
+                    val msg = I18n.t("دستور توقف ضبط به رسیور ارسال شد")
                     AccessibilityHelper.announce(btnStopStbScheduledRec, msg)
                     Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                 }
@@ -382,7 +382,7 @@ class RecordFragment : Fragment() {
 
         btnStopPhoneScheduledRec.setOnClickListener {
             stopPhoneRecording()
-            AccessibilityHelper.announce(btnStopPhoneScheduledRec, I18n._("ضبط زمان‌بندی گوشی متوقف شد"))
+            AccessibilityHelper.announce(btnStopPhoneScheduledRec, I18n.t("ضبط زمان‌بندی گوشی متوقف شد"))
         }
 
         btnRefreshStbPvrFiles.setOnClickListener {
@@ -400,8 +400,8 @@ class RecordFragment : Fragment() {
             val mins = (stbRecSeconds % 3600) / 60
             val secs = stbRecSeconds % 60
             val timeStr = if (hours > 0) "%02d:%02d:%02d".format(hours, mins, secs) else "%02d:%02d".format(mins, secs)
-            btnStbToggleRecord.text = I18n._("■ توقف ضبط روی فلش")
-            btnStbToggleRecord.contentDescription = I18n._("توقف ضبط روی فلش رسیور")
+            btnStbToggleRecord.text = I18n.t("■ توقف ضبط روی فلش")
+            btnStbToggleRecord.contentDescription = I18n.t("توقف ضبط روی فلش رسیور")
             btnStbToggleRecord.backgroundTintList = android.content.res.ColorStateList.valueOf(
                 resources.getColor(R.color.accent_red, null)
             )
@@ -413,12 +413,12 @@ class RecordFragment : Fragment() {
         } else {
             stbTimerHandler.removeCallbacks(stbTimerRunnable)
             stbRecSeconds = 0
-            btnStbToggleRecord.text = I18n._("شروع ضبط روی فلش رسیور")
-            btnStbToggleRecord.contentDescription = I18n._("شروع ضبط کانال جاری بر روی حافظه فلش متصل به رسیور")
+            btnStbToggleRecord.text = I18n.t("شروع ضبط روی فلش رسیور")
+            btnStbToggleRecord.contentDescription = I18n.t("شروع ضبط کانال جاری بر روی حافظه فلش متصل به رسیور")
             btnStbToggleRecord.backgroundTintList = android.content.res.ColorStateList.valueOf(
                 resources.getColor(R.color.accent_green, null)
             )
-            txtStbRecordStatus.text = I18n._("وضعیت ضبط رسیور: غیرفعال")
+            txtStbRecordStatus.text = I18n.t("وضعیت ضبط رسیور: غیرفعال")
             txtStbRecordStatus.setTextColor(resources.getColor(R.color.text_secondary, null))
             btnStopStbScheduledRec.visibility = View.GONE
         }
@@ -446,18 +446,18 @@ class RecordFragment : Fragment() {
         val hourLabels = orderedHours.map { h ->
             val h12 = if (h == 0 || h == 12) 12 else if (h > 12) h - 12 else h
             val period = when {
-                h in 1..4 -> I18n._("بامداد")
-                h in 5..11 -> I18n._("صبح")
-                h == 12 -> I18n._("ظهر")
-                h in 13..16 -> I18n._("بعدازظهر")
-                h in 17..19 -> I18n._("عصر")
-                h in 20..23 -> I18n._("شب")
-                else -> I18n._("۱۲ بعد از ظهر / نیمه‌شب")
+                h in 1..4 -> I18n.t("بامداد")
+                h in 5..11 -> I18n.t("صبح")
+                h == 12 -> I18n.t("ظهر")
+                h in 13..16 -> I18n.t("بعدازظهر")
+                h in 17..19 -> I18n.t("عصر")
+                h in 20..23 -> I18n.t("شب")
+                else -> I18n.t("۱۲ بعد از ظهر / نیمه‌شب")
             }
             if (h == 0) {
-                I18n._("ساعت ۰۰:۰۰ (۱۲ بعد از ظهر / نیمه‌شب)")
+                I18n.t("ساعت ۰۰:۰۰ (۱۲ بعد از ظهر / نیمه‌شب)")
             } else {
-                I18n._("ساعت %02d:۰۰ (%d %s)").format(h, h12, period)
+                I18n.t("ساعت %02d:۰۰ (%d %s)").format(h, h12, period)
             }
         }.toTypedArray()
 
@@ -467,48 +467,48 @@ class RecordFragment : Fragment() {
                 val chosenHour = orderedHours[which]
                 onHourSelected(chosenHour)
             }
-            .setNegativeButton(I18n._("انصراف"), null)
+            .setNegativeButton(I18n.t("انصراف"), null)
             .show()
     }
 
     private fun showAccessibleMinutePicker(title: String, onMinuteSelected: (Int) -> Unit) {
         val minutes = Array(12) { i ->
             val m = i * 5
-            String.format(Locale.US, I18n._("%02d دقیقه"), m)
+            String.format(Locale.US, I18n.t("%02d دقیقه"), m)
         }
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(title)
             .setItems(minutes) { _, which ->
                 onMinuteSelected(which * 5)
             }
-            .setNeutralButton(I18n._("تنظیم دقیق عددی (۰ تا ۵۹)")) { _, _ ->
+            .setNeutralButton(I18n.t("تنظیم دقیق عددی (۰ تا ۵۹)")) { _, _ ->
                 showCustomMinuteInputDialog(onMinuteSelected)
             }
-            .setNegativeButton(I18n._("انصراف"), null)
+            .setNegativeButton(I18n.t("انصراف"), null)
             .show()
     }
 
     private fun showCustomMinuteInputDialog(onMinuteSelected: (Int) -> Unit) {
         val input = EditText(requireContext()).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
-            hint = I18n._("دقیقه بین ۰ تا ۵۹")
+            hint = I18n.t("دقیقه بین ۰ تا ۵۹")
             setPadding(40, 30, 40, 30)
         }
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle(I18n._("ورود دقیقه دلخواه (۰ تا ۵۹)"))
+            .setTitle(I18n.t("ورود دقیقه دلخواه (۰ تا ۵۹)"))
             .setView(input)
-            .setPositiveButton(I18n._("تأیید")) { _, _ ->
+            .setPositiveButton(I18n.t("تأیید")) { _, _ ->
                 val v = input.text.toString().trim().toIntOrNull()?.coerceIn(0, 59) ?: 0
                 onMinuteSelected(v)
             }
-            .setNegativeButton(I18n._("انصراف"), null)
+            .setNegativeButton(I18n.t("انصراف"), null)
             .show()
     }
 
     private fun showAddOrEditStbTimerDialog(existingTimer: StbScheduledTimer? = null) {
         val channels = repository.channels.value
         if (channels.isEmpty()) {
-            Toast.makeText(requireContext(), I18n._("ابتدا باید به رسیور متصل شوید تا کانال‌ها دریافت شوند"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), I18n.t("ابتدا باید به رسیور متصل شوید تا کانال‌ها دریافت شوند"), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -533,7 +533,7 @@ class RecordFragment : Fragment() {
         var autoPowerOff = existingTimer?.autoPowerOff ?: false
         var autoDelete = existingTimer?.autoDelete ?: false
 
-        val repeatTitles = arrayOf(I18n._("یک‌بار (پیش‌فرض)"), I18n._("روزانه (هر روز)"), I18n._("هفتگی (همین روز هر هفته)"))
+        val repeatTitles = arrayOf(I18n.t("یک‌بار (پیش‌فرض)"), I18n.t("روزانه (هر روز)"), I18n.t("هفتگی (همین روز هر هفته)"))
 
         val context = requireContext()
         val scrollView = ScrollView(context).apply {
@@ -586,8 +586,8 @@ class RecordFragment : Fragment() {
         lateinit var txtPowerOff: TextView; lateinit var rowPowerOff: View
         lateinit var txtDelete: TextView; lateinit var rowDelete: View
 
-        val p0 = addRow(I18n._("۱. شبکه انتخابی"), targetChannel.serviceName) { txt, row ->
-            showChannelPicker(I18n._("انتخاب شبکه برای ضبط رسیور"), targetChannel) { chosen ->
+        val p0 = addRow(I18n.t("۱. شبکه انتخابی"), targetChannel.serviceName) { txt, row ->
+            showChannelPicker(I18n.t("انتخاب شبکه برای ضبط رسیور"), targetChannel) { chosen ->
                 targetChannel = chosen
                 txt.text = targetChannel.serviceName
                 row.contentDescription = I18n.f("۱. شبکه انتخابی: {0}. برای تغییر ضربه بزنید.", targetChannel.serviceName)
@@ -597,59 +597,59 @@ class RecordFragment : Fragment() {
         }
         txtCh = p0.first; rowCh = p0.second
 
-        val p1 = addRow(I18n._("۲. ساعت شروع ضبط"), "%02d:00".format(startH)) { txt, row ->
-            showAccessibleHourPicker(I18n._("ساعت شروع ضبط رسیور")) { h ->
+        val p1 = addRow(I18n.t("۲. ساعت شروع ضبط"), "%02d:00".format(startH)) { txt, row ->
+            showAccessibleHourPicker(I18n.t("ساعت شروع ضبط رسیور")) { h ->
                 startH = h
                 if (existingTimer == null) endH = (startH + 1) % 24
                 txt.text = "%02d:00".format(startH)
-                row.contentDescription = I18n._("۲. ساعت شروع ضبط: %02d. برای تغییر ضربه بزنید.").format(startH)
+                row.contentDescription = I18n.t("۲. ساعت شروع ضبط: %02d. برای تغییر ضربه بزنید.").format(startH)
                 txtEndH.text = "%02d:00".format(endH)
-                rowEndH.contentDescription = I18n._("۴. ساعت پایان ضبط: %02d. برای تغییر ضربه بزنید.").format(endH)
+                rowEndH.contentDescription = I18n.t("۴. ساعت پایان ضبط: %02d. برای تغییر ضربه بزنید.").format(endH)
                 AccessibilityHelper.announce(row, I18n.f("ساعت شروع ضبط: {0} تنظیم شد", startH))
                 row.requestFocus()
             }
         }
         txtStartH = p1.first; rowStartH = p1.second
 
-        val p2 = addRow(I18n._("۳. دقیقه شروع ضبط"), I18n._("%02d دقیقه").format(startM)) { txt, row ->
-            showAccessibleMinutePicker(I18n._("دقیقه شروع ضبط رسیور")) { m ->
+        val p2 = addRow(I18n.t("۳. دقیقه شروع ضبط"), I18n.t("%02d دقیقه").format(startM)) { txt, row ->
+            showAccessibleMinutePicker(I18n.t("دقیقه شروع ضبط رسیور")) { m ->
                 startM = m
                 if (existingTimer == null) endM = startM
-                txt.text = I18n._("%02d دقیقه").format(startM)
-                row.contentDescription = I18n._("۳. دقیقه شروع ضبط: %02d. برای تغییر ضربه بزنید.").format(startM)
-                txtEndM.text = I18n._("%02d دقیقه").format(endM)
-                rowEndM.contentDescription = I18n._("۵. دقیقه پایان ضبط: %02d. برای تغییر ضربه بزنید.").format(endM)
+                txt.text = I18n.t("%02d دقیقه").format(startM)
+                row.contentDescription = I18n.t("۳. دقیقه شروع ضبط: %02d. برای تغییر ضربه بزنید.").format(startM)
+                txtEndM.text = I18n.t("%02d دقیقه").format(endM)
+                rowEndM.contentDescription = I18n.t("۵. دقیقه پایان ضبط: %02d. برای تغییر ضربه بزنید.").format(endM)
                 AccessibilityHelper.announce(row, I18n.f("دقیقه شروع ضبط: {0} تنظیم شد", startM))
                 row.requestFocus()
             }
         }
         txtStartM = p2.first; rowStartM = p2.second
 
-        val p3 = addRow(I18n._("۴. ساعت پایان ضبط"), "%02d:00".format(endH)) { txt, row ->
-            showAccessibleHourPicker(I18n._("ساعت پایان ضبط رسیور")) { h ->
+        val p3 = addRow(I18n.t("۴. ساعت پایان ضبط"), "%02d:00".format(endH)) { txt, row ->
+            showAccessibleHourPicker(I18n.t("ساعت پایان ضبط رسیور")) { h ->
                 endH = h
                 txt.text = "%02d:00".format(endH)
-                row.contentDescription = I18n._("۴. ساعت پایان ضبط: %02d. برای تغییر ضربه بزنید.").format(endH)
+                row.contentDescription = I18n.t("۴. ساعت پایان ضبط: %02d. برای تغییر ضربه بزنید.").format(endH)
                 AccessibilityHelper.announce(row, I18n.f("ساعت پایان ضبط: {0} تنظیم شد", endH))
                 row.requestFocus()
             }
         }
         txtEndH = p3.first; rowEndH = p3.second
 
-        val p4 = addRow(I18n._("۵. دقیقه پایان ضبط"), I18n._("%02d دقیقه").format(endM)) { txt, row ->
-            showAccessibleMinutePicker(I18n._("دقیقه پایان ضبط رسیور")) { m ->
+        val p4 = addRow(I18n.t("۵. دقیقه پایان ضبط"), I18n.t("%02d دقیقه").format(endM)) { txt, row ->
+            showAccessibleMinutePicker(I18n.t("دقیقه پایان ضبط رسیور")) { m ->
                 endM = m
-                txt.text = I18n._("%02d دقیقه").format(endM)
-                row.contentDescription = I18n._("۵. دقیقه پایان ضبط: %02d. برای تغییر ضربه بزنید.").format(endM)
+                txt.text = I18n.t("%02d دقیقه").format(endM)
+                row.contentDescription = I18n.t("۵. دقیقه پایان ضبط: %02d. برای تغییر ضربه بزنید.").format(endM)
                 AccessibilityHelper.announce(row, I18n.f("دقیقه پایان ضبط: {0} تنظیم شد", endM))
                 row.requestFocus()
             }
         }
         txtEndM = p4.first; rowEndM = p4.second
 
-        val p5 = addRow(I18n._("۶. تکرار زمان‌بندی"), repeatTitles[repeatMode]) { txt, row ->
+        val p5 = addRow(I18n.t("۶. تکرار زمان‌بندی"), repeatTitles[repeatMode]) { txt, row ->
             MaterialAlertDialogBuilder(context)
-                .setTitle(I18n._("انتخاب نحوه تکرار زمان‌بندی"))
+                .setTitle(I18n.t("انتخاب نحوه تکرار زمان‌بندی"))
                 .setItems(repeatTitles) { _, rIdx ->
                     repeatMode = rIdx
                     txt.text = repeatTitles[repeatMode]
@@ -661,9 +661,9 @@ class RecordFragment : Fragment() {
         }
         txtRepeat = p5.first; rowRepeat = p5.second
 
-        val p6 = addRow(I18n._("۷. روشن شدن خودکار رسیور از حالت آماده‌به‌کار"), if (autoWake) I18n._("فعال") else I18n._("غیرفعال")) { txt, row ->
+        val p6 = addRow(I18n.t("۷. روشن شدن خودکار رسیور از حالت آماده‌به‌کار"), if (autoWake) I18n.t("فعال") else I18n.t("غیرفعال")) { txt, row ->
             autoWake = !autoWake
-            val st = if (autoWake) I18n._("فعال") else I18n._("غیرفعال")
+            val st = if (autoWake) I18n.t("فعال") else I18n.t("غیرفعال")
             txt.text = st
             row.contentDescription = I18n.f("۷. روشن شدن خودکار رسیور از حالت آماده‌به‌کار: {0}. برای تغییر وضعیت ضربه بزنید.", st)
             AccessibilityHelper.announce(row, I18n.f("روشن شدن خودکار رسیور: {0} شد", st))
@@ -671,9 +671,9 @@ class RecordFragment : Fragment() {
         }
         txtWake = p6.first; rowWake = p6.second
 
-        val p7 = addRow(I18n._("۸. خاموش شدن خودکار رسیور پس از اتمام ضبط"), if (autoPowerOff) I18n._("فعال") else I18n._("غیرفعال")) { txt, row ->
+        val p7 = addRow(I18n.t("۸. خاموش شدن خودکار رسیور پس از اتمام ضبط"), if (autoPowerOff) I18n.t("فعال") else I18n.t("غیرفعال")) { txt, row ->
             autoPowerOff = !autoPowerOff
-            val st = if (autoPowerOff) I18n._("فعال") else I18n._("غیرفعال")
+            val st = if (autoPowerOff) I18n.t("فعال") else I18n.t("غیرفعال")
             txt.text = st
             row.contentDescription = I18n.f("۸. خاموش شدن خودکار رسیور پس از اتمام ضبط: {0}. برای تغییر وضعیت ضربه بزنید.", st)
             AccessibilityHelper.announce(row, I18n.f("خاموش شدن خودکار رسیور: {0} شد", st))
@@ -681,9 +681,9 @@ class RecordFragment : Fragment() {
         }
         txtPowerOff = p7.first; rowPowerOff = p7.second
 
-        val p8 = addRow(I18n._("۹. حذف خودکار زمان‌بندی از رسیور پس از اتمام"), if (autoDelete) I18n._("فعال") else I18n._("غیرفعال")) { txt, row ->
+        val p8 = addRow(I18n.t("۹. حذف خودکار زمان‌بندی از رسیور پس از اتمام"), if (autoDelete) I18n.t("فعال") else I18n.t("غیرفعال")) { txt, row ->
             autoDelete = !autoDelete
-            val st = if (autoDelete) I18n._("فعال") else I18n._("غیرفعال")
+            val st = if (autoDelete) I18n.t("فعال") else I18n.t("غیرفعال")
             txt.text = st
             row.contentDescription = I18n.f("۹. حذف خودکار زمان‌بندی از رسیور پس از اتمام: {0}. برای تغییر وضعیت ضربه بزنید.", st)
             AccessibilityHelper.announce(row, I18n.f("حذف خودکار زمان‌بندی: {0} شد", st))
@@ -691,8 +691,8 @@ class RecordFragment : Fragment() {
         }
         txtDelete = p8.first; rowDelete = p8.second
 
-        val dialogTitle = if (existingTimer != null) I18n._("ویرایش زمان‌بندی ضبط روی فلش رسیور") else I18n._("افزودن زمان‌بندی ضبط روی فلش رسیور")
-        val btnConfirmText = if (existingTimer != null) I18n._("ذخیره تغییرات") else I18n._("ثبت زمان‌بندی در رسیور")
+        val dialogTitle = if (existingTimer != null) I18n.t("ویرایش زمان‌بندی ضبط روی فلش رسیور") else I18n.t("افزودن زمان‌بندی ضبط روی فلش رسیور")
+        val btnConfirmText = if (existingTimer != null) I18n.t("ذخیره تغییرات") else I18n.t("ثبت زمان‌بندی در رسیور")
 
         MaterialAlertDialogBuilder(context)
             .setTitle(dialogTitle)
@@ -756,14 +756,14 @@ class RecordFragment : Fragment() {
                     AccessibilityHelper.announce(containerStbTimers, msg)
                 }
             }
-            .setNegativeButton(I18n._("انصراف"), null)
+            .setNegativeButton(I18n.t("انصراف"), null)
             .show()
     }
 
     private fun showChannelPicker(title: String, currentChannel: Channel, onChannelSelected: (Channel) -> Unit) {
         val allChannels = repository.channels.value
         if (allChannels.isEmpty()) {
-            Toast.makeText(requireContext(), I18n._("ابتدا باید به رسیور متصل شوید تا کانال‌ها دریافت شوند"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), I18n.t("ابتدا باید به رسیور متصل شوید تا کانال‌ها دریافت شوند"), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -803,7 +803,7 @@ class RecordFragment : Fragment() {
                 val numStr = if (ch.realChannelNum > 0) ch.realChannelNum.toString() else (allChannels.indexOf(ch) + 1).toString()
                 txtNum.text = numStr
                 txtName.text = ch.serviceName
-                txtType.text = if (ch.isRadio) I18n._("رادیو") else I18n._("تلویزیون")
+                txtType.text = if (ch.isRadio) I18n.t("رادیو") else I18n.t("تلویزیون")
 
                 val isSelected = (ch.serviceId == currentChannel.serviceId)
                 badgeSelected.visibility = if (isSelected) View.VISIBLE else View.GONE
@@ -813,8 +813,8 @@ class RecordFragment : Fragment() {
                     holder.itemView.setBackgroundResource(R.drawable.card_channel_bg)
                 }
 
-                val typeLabel = if (ch.isRadio) I18n._("رادیو") else I18n._("کانال")
-                val selLabel = if (isSelected) I18n._("، در حال حاضر انتخاب شده") else ""
+                val typeLabel = if (ch.isRadio) I18n.t("رادیو") else I18n.t("کانال")
+                val selLabel = if (isSelected) I18n.t("، در حال حاضر انتخاب شده") else ""
                 holder.itemView.contentDescription = I18n.f("{0} {1}: {2}{3}. برای انتخاب ضربه بزنید.", typeLabel, numStr, ch.serviceName, selLabel)
 
                 holder.itemView.setOnClickListener {
@@ -831,16 +831,16 @@ class RecordFragment : Fragment() {
 
         fun filter(query: String) {
             val q = query.trim().lowercase(Locale.ROOT)
-                .replace(I18n._("ي"), I18n._("ی"))
-                .replace(I18n._("ك"), I18n._("ک"))
+                .replace(I18n.t("ي"), I18n.t("ی"))
+                .replace(I18n.t("ك"), I18n.t("ک"))
             filteredChannels.clear()
             if (q.isEmpty()) {
                 filteredChannels.addAll(allChannels)
             } else {
                 for (ch in allChannels) {
                     val nameNorm = ch.serviceName.lowercase(Locale.ROOT)
-                        .replace(I18n._("ي"), I18n._("ی"))
-                        .replace(I18n._("ك"), I18n._("ک"))
+                        .replace(I18n.t("ي"), I18n.t("ی"))
+                        .replace(I18n.t("ك"), I18n.t("ک"))
                     val num = if (ch.realChannelNum > 0) ch.realChannelNum.toString() else (allChannels.indexOf(ch) + 1).toString()
                     if (nameNorm.contains(q) || num.contains(q)) {
                         filteredChannels.add(ch)
@@ -875,7 +875,7 @@ class RecordFragment : Fragment() {
             val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
             imm?.hideSoftInputFromWindow(edtSearch.windowToken, 0)
             edtSearch.clearFocus()
-            AccessibilityHelper.announce(dialogView, I18n._("متن جست‌وجو پاک شد و صفحه کلید بسته شد"))
+            AccessibilityHelper.announce(dialogView, I18n.t("متن جست‌وجو پاک شد و صفحه کلید بسته شد"))
         }
 
         btnCancel.setOnClickListener {
@@ -936,13 +936,13 @@ class RecordFragment : Fragment() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(title)
             .setMessage(I18n.f("مشخصات زمان‌بندی:\n{0}\n\nعملیات مورد نظر خود را انتخاب کنید:", timerSummary))
-            .setPositiveButton(I18n._("ویرایش زمان‌بندی")) { _, _ ->
+            .setPositiveButton(I18n.t("ویرایش زمان‌بندی")) { _, _ ->
                 onEdit()
             }
-            .setNegativeButton(I18n._("حذف زمان‌بندی")) { _, _ ->
+            .setNegativeButton(I18n.t("حذف زمان‌بندی")) { _, _ ->
                 onDelete()
             }
-            .setNeutralButton(I18n._("انصراف"), null)
+            .setNeutralButton(I18n.t("انصراف"), null)
             .show()
     }
 
@@ -960,13 +960,13 @@ class RecordFragment : Fragment() {
 
                 fun confirmDelete() {
                     MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(I18n._("حذف زمان‌بندی رسیور"))
+                        .setTitle(I18n.t("حذف زمان‌بندی رسیور"))
                         .setMessage(I18n.f("آیا می‌خواهید {0} را حذف کنید؟", timerText))
-                        .setPositiveButton(I18n._("بله، حذف کن")) { _, _ ->
+                        .setPositiveButton(I18n.t("بله، حذف کن")) { _, _ ->
                             stbTimers.remove(t)
                             saveStbTimers()
                             renderStbTimers()
-                            AccessibilityHelper.announce(containerStbTimers, I18n._("زمان‌بندی رسیور حذف شد"))
+                            AccessibilityHelper.announce(containerStbTimers, I18n.t("زمان‌بندی رسیور حذف شد"))
                             viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                                 try {
                                     val dummyPayload = mapOf(
@@ -978,7 +978,7 @@ class RecordFragment : Fragment() {
                                 } catch (_: Exception) {}
                             }
                         }
-                        .setNegativeButton(I18n._("انصراف"), null)
+                        .setNegativeButton(I18n.t("انصراف"), null)
                         .show()
                 }
 
@@ -994,7 +994,7 @@ class RecordFragment : Fragment() {
                     textSize = 13f
                     setOnClickListener {
                         showTimerOptionsDialog(
-                            title = I18n._("مدیریت زمان‌بندی رسیور"),
+                            title = I18n.t("مدیریت زمان‌بندی رسیور"),
                             timerSummary = timerText,
                             onEdit = { showAddOrEditStbTimerDialog(t) },
                             onDelete = { confirmDelete() }
@@ -1132,7 +1132,7 @@ class RecordFragment : Fragment() {
                                         kotlinx.coroutines.delay(3000)
                                         repository.sendRcuKey(RcuKey.POWER)
                                         withContext(Dispatchers.Main) {
-                                            val pMsg = I18n._("رسیور پس از اتمام ضبط به حالت آماده‌به‌کار خاموش شد.")
+                                            val pMsg = I18n.t("رسیور پس از اتمام ضبط به حالت آماده‌به‌کار خاموش شد.")
                                             if (!com.gmscreen.accessible.GMScreenApplication.instance.isAppInForeground) {
                                                 TtsHelper.speak(pMsg)
                                             }
@@ -1170,7 +1170,7 @@ class RecordFragment : Fragment() {
     private fun showAddOrEditPhoneTimerDialog(existingTimer: PhoneScheduledTimer? = null) {
         val channels = repository.channels.value
         if (channels.isEmpty()) {
-            Toast.makeText(requireContext(), I18n._("ابتدا باید به رسیور متصل شوید تا کانال‌ها دریافت شوند"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), I18n.t("ابتدا باید به رسیور متصل شوید تا کانال‌ها دریافت شوند"), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -1196,7 +1196,7 @@ class RecordFragment : Fragment() {
         var autoPowerOff = existingTimer?.autoPowerOff ?: false
         var autoDelete = existingTimer?.autoDelete ?: false
 
-        val repeatTitles = arrayOf(I18n._("یک‌بار (پیش‌فرض)"), I18n._("روزانه (هر روز)"), I18n._("هفتگی (همین روز هر هفته)"))
+        val repeatTitles = arrayOf(I18n.t("یک‌بار (پیش‌فرض)"), I18n.t("روزانه (هر روز)"), I18n.t("هفتگی (همین روز هر هفته)"))
 
         val context = requireContext()
         val scrollView = ScrollView(context).apply {
@@ -1250,8 +1250,8 @@ class RecordFragment : Fragment() {
         lateinit var txtPowerOff: TextView; lateinit var rowPowerOff: View
         lateinit var txtDelete: TextView; lateinit var rowDelete: View
 
-        val p0 = addRow(I18n._("۱. شبکه انتخابی"), targetChannel.serviceName) { txt, row ->
-            showChannelPicker(I18n._("انتخاب شبکه برای ضبط گوشی"), targetChannel) { chosen ->
+        val p0 = addRow(I18n.t("۱. شبکه انتخابی"), targetChannel.serviceName) { txt, row ->
+            showChannelPicker(I18n.t("انتخاب شبکه برای ضبط گوشی"), targetChannel) { chosen ->
                 targetChannel = chosen
                 if (targetChannel.isRadio) isAudioOnly = true
                 txt.text = targetChannel.serviceName
@@ -1265,50 +1265,50 @@ class RecordFragment : Fragment() {
         }
         txtCh = p0.first; rowCh = p0.second
 
-        val p1 = addRow(I18n._("۲. ساعت شروع ضبط گوشی"), "%02d:00".format(startH)) { txt, row ->
-            showAccessibleHourPicker(I18n._("ساعت شروع ضبط گوشی")) { h ->
+        val p1 = addRow(I18n.t("۲. ساعت شروع ضبط گوشی"), "%02d:00".format(startH)) { txt, row ->
+            showAccessibleHourPicker(I18n.t("ساعت شروع ضبط گوشی")) { h ->
                 startH = h
                 if (existingTimer == null) endH = (startH + 1) % 24
                 txt.text = "%02d:00".format(startH)
-                row.contentDescription = I18n._("۲. ساعت شروع ضبط گوشی: %02d. برای تغییر ضربه بزنید.").format(startH)
+                row.contentDescription = I18n.t("۲. ساعت شروع ضبط گوشی: %02d. برای تغییر ضربه بزنید.").format(startH)
                 txtEndH.text = "%02d:00".format(endH)
-                rowEndH.contentDescription = I18n._("۴. ساعت پایان ضبط گوشی: %02d. برای تغییر ضربه بزنید.").format(endH)
+                rowEndH.contentDescription = I18n.t("۴. ساعت پایان ضبط گوشی: %02d. برای تغییر ضربه بزنید.").format(endH)
                 AccessibilityHelper.announce(row, I18n.f("ساعت شروع ضبط گوشی: {0} تنظیم شد", startH))
                 row.requestFocus()
             }
         }
         txtStartH = p1.first; rowStartH = p1.second
 
-        val p2 = addRow(I18n._("۳. دقیقه شروع ضبط گوشی"), I18n._("%02d دقیقه").format(startM)) { txt, row ->
-            showAccessibleMinutePicker(I18n._("دقیقه شروع ضبط گوشی")) { m ->
+        val p2 = addRow(I18n.t("۳. دقیقه شروع ضبط گوشی"), I18n.t("%02d دقیقه").format(startM)) { txt, row ->
+            showAccessibleMinutePicker(I18n.t("دقیقه شروع ضبط گوشی")) { m ->
                 startM = m
                 if (existingTimer == null) endM = startM
-                txt.text = I18n._("%02d دقیقه").format(startM)
-                row.contentDescription = I18n._("۳. دقیقه شروع ضبط گوشی: %02d. برای تغییر ضربه بزنید.").format(startM)
-                txtEndM.text = I18n._("%02d دقیقه").format(endM)
-                rowEndM.contentDescription = I18n._("۵. دقیقه پایان ضبط گوشی: %02d. برای تغییر ضربه بزنید.").format(endM)
+                txt.text = I18n.t("%02d دقیقه").format(startM)
+                row.contentDescription = I18n.t("۳. دقیقه شروع ضبط گوشی: %02d. برای تغییر ضربه بزنید.").format(startM)
+                txtEndM.text = I18n.t("%02d دقیقه").format(endM)
+                rowEndM.contentDescription = I18n.t("۵. دقیقه پایان ضبط گوشی: %02d. برای تغییر ضربه بزنید.").format(endM)
                 AccessibilityHelper.announce(row, I18n.f("دقیقه شروع ضبط گوشی: {0} تنظیم شد", startM))
                 row.requestFocus()
             }
         }
         txtStartM = p2.first; rowStartM = p2.second
 
-        val p3 = addRow(I18n._("۴. ساعت پایان ضبط گوشی"), "%02d:00".format(endH)) { txt, row ->
-            showAccessibleHourPicker(I18n._("ساعت پایان ضبط گوشی")) { h ->
+        val p3 = addRow(I18n.t("۴. ساعت پایان ضبط گوشی"), "%02d:00".format(endH)) { txt, row ->
+            showAccessibleHourPicker(I18n.t("ساعت پایان ضبط گوشی")) { h ->
                 endH = h
                 txt.text = "%02d:00".format(endH)
-                row.contentDescription = I18n._("۴. ساعت پایان ضبط گوشی: %02d. برای تغییر ضربه بزنید.").format(endH)
+                row.contentDescription = I18n.t("۴. ساعت پایان ضبط گوشی: %02d. برای تغییر ضربه بزنید.").format(endH)
                 AccessibilityHelper.announce(row, I18n.f("ساعت پایان ضبط گوشی: {0} تنظیم شد", endH))
                 row.requestFocus()
             }
         }
         txtEndH = p3.first; rowEndH = p3.second
 
-        val p4 = addRow(I18n._("۵. دقیقه پایان ضبط گوشی"), I18n._("%02d دقیقه").format(endM)) { txt, row ->
-            showAccessibleMinutePicker(I18n._("دقیقه پایان ضبط گوشی")) { m ->
+        val p4 = addRow(I18n.t("۵. دقیقه پایان ضبط گوشی"), I18n.t("%02d دقیقه").format(endM)) { txt, row ->
+            showAccessibleMinutePicker(I18n.t("دقیقه پایان ضبط گوشی")) { m ->
                 endM = m
-                txt.text = I18n._("%02d دقیقه").format(endM)
-                row.contentDescription = I18n._("۵. دقیقه پایان ضبط گوشی: %02d. برای تغییر ضربه بزنید.").format(endM)
+                txt.text = I18n.t("%02d دقیقه").format(endM)
+                row.contentDescription = I18n.t("۵. دقیقه پایان ضبط گوشی: %02d. برای تغییر ضربه بزنید.").format(endM)
                 AccessibilityHelper.announce(row, I18n.f("دقیقه پایان ضبط گوشی: {0} تنظیم شد", endM))
                 row.requestFocus()
             }
@@ -1316,7 +1316,7 @@ class RecordFragment : Fragment() {
         txtEndM = p4.first; rowEndM = p4.second
 
         val initFmt = if (isAudioOnly) I18n.f("صوتی ({0})", appConfig.audioRecFormat.uppercase()) else I18n.f("تصویری ({0})", appConfig.videoRecFormat.uppercase())
-        val p5 = addRow(I18n._("۶. نوع و فرمت فایل ضبط"), initFmt) { txt, row ->
+        val p5 = addRow(I18n.t("۶. نوع و فرمت فایل ضبط"), initFmt) { txt, row ->
             isAudioOnly = !isAudioOnly
             val fStr = if (isAudioOnly) I18n.f("صوتی ({0})", appConfig.audioRecFormat.uppercase()) else I18n.f("تصویری ({0})", appConfig.videoRecFormat.uppercase())
             txt.text = fStr
@@ -1326,9 +1326,9 @@ class RecordFragment : Fragment() {
         }
         txtFormat = p5.first; rowFormat = p5.second
 
-        val p6 = addRow(I18n._("۷. تکرار زمان‌بندی"), repeatTitles[repeatMode]) { txt, row ->
+        val p6 = addRow(I18n.t("۷. تکرار زمان‌بندی"), repeatTitles[repeatMode]) { txt, row ->
             MaterialAlertDialogBuilder(context)
-                .setTitle(I18n._("انتخاب نحوه تکرار زمان‌بندی گوشی"))
+                .setTitle(I18n.t("انتخاب نحوه تکرار زمان‌بندی گوشی"))
                 .setItems(repeatTitles) { _, rIdx ->
                     repeatMode = rIdx
                     txt.text = repeatTitles[repeatMode]
@@ -1340,9 +1340,9 @@ class RecordFragment : Fragment() {
         }
         txtRepeat = p6.first; rowRepeat = p6.second
 
-        val p7 = addRow(I18n._("۸. روشن شدن خودکار رسیور از حالت آماده‌به‌کار"), if (autoWake) I18n._("فعال") else I18n._("غیرفعال")) { txt, row ->
+        val p7 = addRow(I18n.t("۸. روشن شدن خودکار رسیور از حالت آماده‌به‌کار"), if (autoWake) I18n.t("فعال") else I18n.t("غیرفعال")) { txt, row ->
             autoWake = !autoWake
-            val st = if (autoWake) I18n._("فعال") else I18n._("غیرفعال")
+            val st = if (autoWake) I18n.t("فعال") else I18n.t("غیرفعال")
             txt.text = st
             row.contentDescription = I18n.f("۸. روشن شدن خودکار رسیور از حالت آماده‌به‌کار: {0}. برای تغییر وضعیت ضربه بزنید.", st)
             AccessibilityHelper.announce(row, I18n.f("روشن شدن خودکار رسیور: {0} شد", st))
@@ -1350,9 +1350,9 @@ class RecordFragment : Fragment() {
         }
         txtWake = p7.first; rowWake = p7.second
 
-        val p8 = addRow(I18n._("۹. خاموش شدن خودکار رسیور پس از اتمام ضبط"), if (autoPowerOff) I18n._("فعال") else I18n._("غیرفعال")) { txt, row ->
+        val p8 = addRow(I18n.t("۹. خاموش شدن خودکار رسیور پس از اتمام ضبط"), if (autoPowerOff) I18n.t("فعال") else I18n.t("غیرفعال")) { txt, row ->
             autoPowerOff = !autoPowerOff
-            val st = if (autoPowerOff) I18n._("فعال") else I18n._("غیرفعال")
+            val st = if (autoPowerOff) I18n.t("فعال") else I18n.t("غیرفعال")
             txt.text = st
             row.contentDescription = I18n.f("۹. خاموش شدن خودکار رسیور پس از اتمام ضبط: {0}. برای تغییر وضعیت ضربه بزنید.", st)
             AccessibilityHelper.announce(row, I18n.f("خاموش شدن خودکار رسیور: {0} شد", st))
@@ -1360,9 +1360,9 @@ class RecordFragment : Fragment() {
         }
         txtPowerOff = p8.first; rowPowerOff = p8.second
 
-        val p9 = addRow(I18n._("۱۰. حذف خودکار زمان‌بندی از لیست پس از اتمام"), if (autoDelete) I18n._("فعال") else I18n._("غیرفعال")) { txt, row ->
+        val p9 = addRow(I18n.t("۱۰. حذف خودکار زمان‌بندی از لیست پس از اتمام"), if (autoDelete) I18n.t("فعال") else I18n.t("غیرفعال")) { txt, row ->
             autoDelete = !autoDelete
-            val st = if (autoDelete) I18n._("فعال") else I18n._("غیرفعال")
+            val st = if (autoDelete) I18n.t("فعال") else I18n.t("غیرفعال")
             txt.text = st
             row.contentDescription = I18n.f("۱۰. حذف خودکار زمان‌بندی از لیست پس از اتمام: {0}. برای تغییر وضعیت ضربه بزنید.", st)
             AccessibilityHelper.announce(row, I18n.f("حذف خودکار زمان‌بندی: {0} شد", st))
@@ -1370,8 +1370,8 @@ class RecordFragment : Fragment() {
         }
         txtDelete = p9.first; rowDelete = p9.second
 
-        val dialogTitle = if (existingTimer != null) I18n._("ویرایش زمان‌بندی ضبط در گوشی") else I18n._("افزودن زمان‌بندی ضبط در گوشی")
-        val btnConfirmText = if (existingTimer != null) I18n._("ذخیره تغییرات") else I18n._("ثبت زمان‌بندی در گوشی")
+        val dialogTitle = if (existingTimer != null) I18n.t("ویرایش زمان‌بندی ضبط در گوشی") else I18n.t("افزودن زمان‌بندی ضبط در گوشی")
+        val btnConfirmText = if (existingTimer != null) I18n.t("ذخیره تغییرات") else I18n.t("ثبت زمان‌بندی در گوشی")
 
         MaterialAlertDialogBuilder(context)
             .setTitle(dialogTitle)
@@ -1432,7 +1432,7 @@ class RecordFragment : Fragment() {
                     AccessibilityHelper.announce(containerPhoneTimers, msg)
                 }
             }
-            .setNegativeButton(I18n._("انصراف"), null)
+            .setNegativeButton(I18n.t("انصراف"), null)
             .show()
     }
 
@@ -1444,22 +1444,22 @@ class RecordFragment : Fragment() {
         } else {
             txtNoPhoneTimers.visibility = View.GONE
             for ((index, t) in phoneTimers.withIndex()) {
-                val formatStr = if (t.isAudioOnly) I18n._("صوتی") else I18n._("تصویری")
+                val formatStr = if (t.isAudioOnly) I18n.t("صوتی") else I18n.t("تصویری")
                 val textStr = I18n.f("تایمر {0}: {1} ({2}) از %02d:%02d تا %02d:%02d (مدت: {3} دقیقه)", index + 1, t.channelName, formatStr, t.durationMinutes).format(
                     t.startHour, t.startMinute, t.endHour, t.endMinute
                 )
 
                 fun confirmDelete() {
                     MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(I18n._("حذف زمان‌بندی گوشی"))
+                        .setTitle(I18n.t("حذف زمان‌بندی گوشی"))
                         .setMessage(I18n.f("آیا می‌خواهید {0} را حذف کنید؟", textStr))
-                        .setPositiveButton(I18n._("بله، حذف کن")) { _, _ ->
+                        .setPositiveButton(I18n.t("بله، حذف کن")) { _, _ ->
                             phoneTimers.remove(t)
                             savePhoneTimers()
                             renderPhoneTimers()
-                            AccessibilityHelper.announce(containerPhoneTimers, I18n._("زمان‌بندی گوشی حذف شد"))
+                            AccessibilityHelper.announce(containerPhoneTimers, I18n.t("زمان‌بندی گوشی حذف شد"))
                         }
-                        .setNegativeButton(I18n._("انصراف"), null)
+                        .setNegativeButton(I18n.t("انصراف"), null)
                         .show()
                 }
 
@@ -1475,7 +1475,7 @@ class RecordFragment : Fragment() {
                     textSize = 13f
                     setOnClickListener {
                         showTimerOptionsDialog(
-                            title = I18n._("مدیریت زمان‌بندی گوشی"),
+                            title = I18n.t("مدیریت زمان‌بندی گوشی"),
                             timerSummary = textStr,
                             onEdit = { showAddOrEditPhoneTimerDialog(t) },
                             onDelete = { confirmDelete() }
@@ -1585,7 +1585,7 @@ class RecordFragment : Fragment() {
         } else {
             txtNoStbPvrFiles.visibility = View.GONE
             for (f in files) {
-                val name = f["FileName"]?.toString() ?: I18n._("ضبط PVR")
+                val name = f["FileName"]?.toString() ?: I18n.t("ضبط PVR")
                 val size = f["FileSize"]?.toString() ?: ""
                 val textStr = I18n.f("فایل فلش: {0} ({1})", name, size)
 
@@ -1612,7 +1612,7 @@ class RecordFragment : Fragment() {
         val ip = repository.connectedIp.value
         val channel = repository.currentChannel.value
         if (ip.isBlank() || channel == null) {
-            val msg = I18n._("رسیور متصل نیست یا شبکه‌ای انتخاب نشده است")
+            val msg = I18n.t("رسیور متصل نیست یا شبکه‌ای انتخاب نشده است")
             Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             return
         }
@@ -1648,12 +1648,12 @@ class RecordFragment : Fragment() {
                     }
                     timerHandler.post(timerRunnable)
 
-                    val typeStr = if (isAudioOnly) I18n._("صوتی") else I18n._("تصویری")
+                    val typeStr = if (isAudioOnly) I18n.t("صوتی") else I18n.t("تصویری")
                     val msg = I18n.f("ضبط {0} شبکه {1} در گوشی آغاز شد", typeStr, channel.serviceName)
                     AccessibilityHelper.announce(txtInstantRecStatus, msg)
                     Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                 } else {
-                    val msg = I18n._("خطا در شروع ضبط زنده روی گوشی")
+                    val msg = I18n.t("خطا در شروع ضبط زنده روی گوشی")
                     AccessibilityHelper.announce(txtInstantRecStatus, msg)
                     Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                 }
@@ -1677,7 +1677,7 @@ class RecordFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val file = com.gmscreen.accessible.player.StreamRecorderManager.stopRecording()
             withContext(Dispatchers.Main) {
-                val fileName = file?.name ?: currentRecordingFile?.name ?: I18n._("فایل")
+                val fileName = file?.name ?: currentRecordingFile?.name ?: I18n.t("فایل")
                 val sizeMb = String.format(Locale.US, "%.1f", (file?.length() ?: 0L) / (1024f * 1024f))
                 txtInstantRecStatus.text = I18n.f("ضبط متوقف شد. ذخیره در: {0} ({1} MB)", fileName, sizeMb)
                 val msg = I18n.f("ضبط پایان یافت: {0} به حجم {1} مگابایت", fileName, sizeMb)

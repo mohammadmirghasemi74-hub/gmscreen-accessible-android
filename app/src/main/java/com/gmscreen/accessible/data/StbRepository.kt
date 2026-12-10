@@ -123,7 +123,7 @@ class StbRepository(private val context: Context) {
                 }
                 Result.success(true)
             } else {
-                Result.failure(Exception(I18n._("اتصال به رسیور برقرار نشد")))
+                Result.failure(Exception(I18n.t("اتصال به رسیور برقرار نشد")))
             }
         } catch (e: Exception) {
             _isConnected.value = false

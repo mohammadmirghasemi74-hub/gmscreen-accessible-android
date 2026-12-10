@@ -64,8 +64,8 @@ class ConnectionFragment : Fragment() {
             edtIpAddress.setText(lastIp)
         }
 
-        btnAutoDiscover.text = I18n._("جستجوی مجدد رسیور")
-        btnAutoDiscover.contentDescription = I18n._("جستجوی مجدد رسیورهای موجود در شبکه وای‌فای")
+        btnAutoDiscover.text = I18n.t("جستجوی مجدد رسیور")
+        btnAutoDiscover.contentDescription = I18n.t("جستجوی مجدد رسیورهای موجود در شبکه وای‌فای")
 
         if (!repository.isConnected.value) {
             startDiscovery()
@@ -83,18 +83,18 @@ class ConnectionFragment : Fragment() {
         btnToggleManualIp.setOnClickListener {
             if (cardManualIp.visibility == View.VISIBLE) {
                 cardManualIp.visibility = View.GONE
-                AccessibilityHelper.announce(btnToggleManualIp, I18n._("بخش ورود دستی IP بسته شد"))
+                AccessibilityHelper.announce(btnToggleManualIp, I18n.t("بخش ورود دستی IP بسته شد"))
             } else {
                 cardManualIp.visibility = View.VISIBLE
                 edtIpAddress.requestFocus()
-                AccessibilityHelper.announce(cardManualIp, I18n._("بخش ورود دستی IP باز شد. لطفاً آدرس IP را وارد کنید"))
+                AccessibilityHelper.announce(cardManualIp, I18n.t("بخش ورود دستی IP باز شد. لطفاً آدرس IP را وارد کنید"))
             }
         }
 
         btnConnectManual.setOnClickListener {
             val ip = edtIpAddress.text?.toString()?.trim() ?: ""
             if (ip.isBlank()) {
-                val msg = I18n._("لطفاً آدرس IP رسیور را وارد کنید")
+                val msg = I18n.t("لطفاً آدرس IP رسیور را وارد کنید")
                 AccessibilityHelper.announce(txtStatus, msg)
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -107,7 +107,7 @@ class ConnectionFragment : Fragment() {
             if (appConfig.soundCuesEnabled) {
                 AccessibilityHelper.playDisconnectSoundCue()
             }
-            val msg = I18n._("اتصال به رسیور قطع شد")
+            val msg = I18n.t("اتصال به رسیور قطع شد")
             AccessibilityHelper.announce(txtStatus, msg)
             Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
         }
@@ -117,7 +117,7 @@ class ConnectionFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             repository.isReconnecting.collect { reconn ->
                 if (reconn) {
-                    txtStatus.text = I18n._("در حال تلاش هوشمند برای اتصال مجدد به رسیور...")
+                    txtStatus.text = I18n.t("در حال تلاش هوشمند برای اتصال مجدد به رسیور...")
                     txtStatus.setTextColor(resources.getColor(R.color.accent_yellow, null))
                 }
             }
@@ -156,7 +156,7 @@ class ConnectionFragment : Fragment() {
                 } else {
                     txtStatus.text = getString(R.string.stb_status_disconnected)
                     txtStatus.setTextColor(resources.getColor(R.color.accent_yellow, null))
-                    txtStbModel.text = I18n._("مدل رسیور: متصل نیست")
+                    txtStbModel.text = I18n.t("مدل رسیور: متصل نیست")
                     btnDisconnect.visibility = View.GONE
                 }
             }
@@ -164,18 +164,18 @@ class ConnectionFragment : Fragment() {
     }
 
     private fun startDiscovery() {
-        val startMsg = I18n._("در حال جست‌وجوی خودکار رسیور در شبکه وای‌فای...")
+        val startMsg = I18n.t("در حال جست‌وجوی خودکار رسیور در شبکه وای‌فای...")
         txtStatus.text = startMsg
         AccessibilityHelper.announce(txtStatus, startMsg)
         containerDiscovered.removeAllViews()
         txtNoDevices.visibility = View.VISIBLE
-        txtNoDevices.text = I18n._("در حال پویش شبکه...")
+        txtNoDevices.text = I18n.t("در حال پویش شبکه...")
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val devices = repository.discoverDevices()
             withContext(Dispatchers.Main) {
                 if (devices.isEmpty()) {
-                    val msg = I18n._("هیچ رسیوری در شبکه وای‌فای یافت نشد. می‌توانید با گزینه ورود دستی، IP را مستقیماً وارد کنید.")
+                    val msg = I18n.t("هیچ رسیوری در شبکه وای‌فای یافت نشد. می‌توانید با گزینه ورود دستی، IP را مستقیماً وارد کنید.")
                     txtStatus.text = msg
                     txtNoDevices.text = msg
                     txtNoDevices.visibility = View.VISIBLE

@@ -493,7 +493,7 @@ class StbClient {
 
             for (c in validBatch) {
                 val sid = c["ServiceID"]?.toString() ?: continue
-                val sName = c["ServiceName"]?.toString() ?: I18n._("کانال")
+                val sName = c["ServiceName"]?.toString() ?: I18n.t("کانال")
                 val isRadio = (c["Radio"]?.toString() == "1")
                 val isHd = (c["HD"]?.toString() == "1")
                 val isLocked = (c["Lock"]?.toString() == "1")

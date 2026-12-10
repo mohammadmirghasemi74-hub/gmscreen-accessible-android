@@ -183,7 +183,7 @@ class ChannelsFragment : Fragment() {
             val ch = currentAudioChannel ?: repository.currentChannel.value
             val ip = repository.connectedIp.value
             if (ch == null || ip.isBlank()) {
-                Toast.makeText(requireContext(), I18n._("مشخصات کانال یافت نشد"), Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), I18n.t("مشخصات کانال یافت نشد"), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
@@ -214,7 +214,7 @@ class ChannelsFragment : Fragment() {
                                 AccessibilityHelper.announce(btnToggleRecordAudioInBar, msg)
                                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                             } else {
-                                Toast.makeText(requireContext(), I18n._("خطا در شروع ضبط صوتی"), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(requireContext(), I18n.t("خطا در شروع ضبط صوتی"), Toast.LENGTH_SHORT).show()
                             }
                         }
                     }
@@ -224,7 +224,7 @@ class ChannelsFragment : Fragment() {
 
         btnStopAudioPlayback.setOnClickListener {
             stopAudioPlayback()
-            val msg = I18n._("پخش صوتی شبکه متوقف شد")
+            val msg = I18n.t("پخش صوتی شبکه متوقف شد")
             AccessibilityHelper.announce(txtChannelCount, msg)
             Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
         }
@@ -233,8 +233,8 @@ class ChannelsFragment : Fragment() {
     private fun updateAudioBarRecordBtn(isRecording: Boolean) {
         if (::btnToggleRecordAudioInBar.isInitialized) {
             if (isRecording) {
-                btnToggleRecordAudioInBar.text = I18n._("■ توقف ضبط")
-                btnToggleRecordAudioInBar.contentDescription = I18n._("توقف ضبط صوتی گوشی")
+                btnToggleRecordAudioInBar.text = I18n.t("■ توقف ضبط")
+                btnToggleRecordAudioInBar.contentDescription = I18n.t("توقف ضبط صوتی گوشی")
                 btnToggleRecordAudioInBar.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.primary))
             } else {
                 val audFmt = appConfig.audioRecFormat.uppercase()
@@ -274,7 +274,7 @@ class ChannelsFragment : Fragment() {
             isRadioMode = !isRadioMode
             updateTvRadioToggleUI()
             filterChannels()
-            val modeText = if (isRadioMode) I18n._("رادیویی") else I18n._("تلویزیونی")
+            val modeText = if (isRadioMode) I18n.t("رادیویی") else I18n.t("تلویزیونی")
             val count = (recyclerViewChannels.adapter as? ChannelsAdapter)?.itemCount ?: 0
             AccessibilityHelper.announce(recyclerViewChannels, I18n.f("حالت به کانال‌های {0} تغییر کرد. {1} کانال پیدا شد", modeText, count))
             recyclerViewChannels.scrollToPosition(0)
@@ -290,8 +290,8 @@ class ChannelsFragment : Fragment() {
             }
         }
 
-        btnSatelliteFilter.text = I18n._("فیلتر ماهواره: همه ماهواره‌ها")
-        btnSatelliteFilter.contentDescription = I18n._("فیلتر ماهواره: همه ماهواره‌ها")
+        btnSatelliteFilter.text = I18n.t("فیلتر ماهواره: همه ماهواره‌ها")
+        btnSatelliteFilter.contentDescription = I18n.t("فیلتر ماهواره: همه ماهواره‌ها")
         btnSatelliteFilter.setOnClickListener {
             showSatelliteSelectionDialog()
         }
@@ -303,7 +303,7 @@ class ChannelsFragment : Fragment() {
             val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
             imm?.hideSoftInputFromWindow(edtSearch.windowToken, 0)
             recyclerViewChannels.requestFocus()
-            AccessibilityHelper.announce(recyclerViewChannels, I18n._("جستجو پاک شد. تمام کانال‌ها نمایش داده شدند"))
+            AccessibilityHelper.announce(recyclerViewChannels, I18n.t("جستجو پاک شد. تمام کانال‌ها نمایش داده شدند"))
         }
 
         btnJumpToFirstChannel.setOnClickListener {
@@ -316,7 +316,7 @@ class ChannelsFragment : Fragment() {
                     vh?.itemView?.requestFocus()
                     vh?.itemView?.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED)
                     val firstCh = adapter.getChannels().firstOrNull()
-                    val name = firstCh?.serviceName ?: I18n._("کانال اول")
+                    val name = firstCh?.serviceName ?: I18n.t("کانال اول")
                     AccessibilityHelper.announce(recyclerViewChannels, I18n.f("پرش به ابتدای لیست: کانال ۱، {0}", name))
                 }, 150)
             }
@@ -334,7 +334,7 @@ class ChannelsFragment : Fragment() {
                     vh?.itemView?.requestFocus()
                     vh?.itemView?.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED)
                     val lastCh = adapter.getChannels().lastOrNull()
-                    val name = lastCh?.serviceName ?: I18n._("کانال آخر")
+                    val name = lastCh?.serviceName ?: I18n.t("کانال آخر")
                     AccessibilityHelper.announce(recyclerViewChannels, I18n.f("پرش به انتهای لیست: کانال {0}، {1}", count, name))
                 }, 150)
             }
@@ -418,12 +418,12 @@ class ChannelsFragment : Fragment() {
 
     private fun updateTvRadioToggleUI() {
         if (isRadioMode) {
-            btnTvRadioToggle.text = I18n._("رادیو (فعال)")
-            btnTvRadioToggle.contentDescription = I18n._("در حال حاضر در حالت رادیو هستید. ضربه بزنید تا به شبکه‌های تلویزیونی تغییر کند")
+            btnTvRadioToggle.text = I18n.t("رادیو (فعال)")
+            btnTvRadioToggle.contentDescription = I18n.t("در حال حاضر در حالت رادیو هستید. ضربه بزنید تا به شبکه‌های تلویزیونی تغییر کند")
             btnTvRadioToggle.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.secondary))
         } else {
-            btnTvRadioToggle.text = I18n._("تلویزیون (فعال)")
-            btnTvRadioToggle.contentDescription = I18n._("در حال حاضر در حالت تلویزیون هستید. ضربه بزنید تا به شبکه‌های رادیویی تغییر کند")
+            btnTvRadioToggle.text = I18n.t("تلویزیون (فعال)")
+            btnTvRadioToggle.contentDescription = I18n.t("در حال حاضر در حالت تلویزیون هستید. ضربه بزنید تا به شبکه‌های رادیویی تغییر کند")
             btnTvRadioToggle.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.primary))
         }
     }
@@ -431,14 +431,14 @@ class ChannelsFragment : Fragment() {
     private fun refreshChannelsFromStb() {
         val ip = repository.connectedIp.value
         if (ip.isBlank() || !repository.isConnected.value) {
-            AccessibilityHelper.announce(txtChannelCount, I18n._("رسیور متصل نیست"))
-            Toast.makeText(requireContext(), I18n._("رسیور متصل نیست"), Toast.LENGTH_SHORT).show()
+            AccessibilityHelper.announce(txtChannelCount, I18n.t("رسیور متصل نیست"))
+            Toast.makeText(requireContext(), I18n.t("رسیور متصل نیست"), Toast.LENGTH_SHORT).show()
             return
         }
 
         btnBottomRefresh.isEnabled = false
-        AccessibilityHelper.announce(txtChannelCount, I18n._("در حال دریافت شبکه‌ها از رسیور..."))
-        txtChannelCount.text = I18n._("در حال دریافت اطلاعات از رسیور...")
+        AccessibilityHelper.announce(txtChannelCount, I18n.t("در حال دریافت شبکه‌ها از رسیور..."))
+        txtChannelCount.text = I18n.t("در حال دریافت اطلاعات از رسیور...")
 
         viewLifecycleOwner.lifecycleScope.launch {
             try {
@@ -450,10 +450,10 @@ class ChannelsFragment : Fragment() {
                     val tvCount = count - radioCount
                     AccessibilityHelper.announce(txtChannelCount, I18n.f("به‌روزرسانی انجام شد. {0} کانال شامل {1} تلویزیونی و {2} رادیویی دریافت شد.", count, tvCount, radioCount))
                 } else {
-                    AccessibilityHelper.announce(txtChannelCount, I18n._("شبکه‌ای از رسیور دریافت نشد."))
+                    AccessibilityHelper.announce(txtChannelCount, I18n.t("شبکه‌ای از رسیور دریافت نشد."))
                 }
             } catch (e: Exception) {
-                AccessibilityHelper.announce(txtChannelCount, I18n._("خطا در دریافت شبکه‌ها از رسیور."))
+                AccessibilityHelper.announce(txtChannelCount, I18n.t("خطا در دریافت شبکه‌ها از رسیور."))
             } finally {
                 btnBottomRefresh.isEnabled = true
             }
@@ -463,7 +463,7 @@ class ChannelsFragment : Fragment() {
     private fun showSatelliteSelectionDialog() {
         val allChannels = repository.channels.value
         if (allChannels.isEmpty()) {
-            Toast.makeText(requireContext(), I18n._("هنوز شبکه‌ای دریافت نشده است"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), I18n.t("هنوز شبکه‌ای دریافت نشده است"), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -497,13 +497,13 @@ class ChannelsFragment : Fragment() {
         }
 
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle(I18n._("انتخاب و فیلتر ماهواره‌های فعال"))
+            .setTitle(I18n.t("انتخاب و فیلتر ماهواره‌های فعال"))
             .setSingleChoiceItems(items.toTypedArray(), selectedIndex) { dialog, which ->
                 if (which == 0) {
                     selectedSatelliteId = -1
-                    btnSatelliteFilter.text = I18n._("فیلتر ماهواره: همه ماهواره‌ها")
-                    btnSatelliteFilter.contentDescription = I18n._("فیلتر ماهواره: همه ماهواره‌ها")
-                    AccessibilityHelper.announce(btnSatelliteFilter, I18n._("فیلتر ماهواره: همه ماهواره‌ها"))
+                    btnSatelliteFilter.text = I18n.t("فیلتر ماهواره: همه ماهواره‌ها")
+                    btnSatelliteFilter.contentDescription = I18n.t("فیلتر ماهواره: همه ماهواره‌ها")
+                    AccessibilityHelper.announce(btnSatelliteFilter, I18n.t("فیلتر ماهواره: همه ماهواره‌ها"))
                 } else {
                     val sat = activeSats.getOrNull(which - 1)
                     if (sat != null) {
@@ -516,7 +516,7 @@ class ChannelsFragment : Fragment() {
                 filterChannels()
                 dialog.dismiss()
             }
-            .setNegativeButton(I18n._("انصراف"), null)
+            .setNegativeButton(I18n.t("انصراف"), null)
             .show()
     }
 
@@ -575,7 +575,7 @@ class ChannelsFragment : Fragment() {
                 if (::cardNowPlayingSpotlight.isInitialized) {
                     if (currCh != null) {
                         cardNowPlayingSpotlight.visibility = View.VISIBLE
-                        val numLabel = (currCh.userIndex + 1)
+                        val numLabel = currCh.realChannelNum.takeIf { it > 0 } ?: 1
                         val satLabel = currCh.satelliteName.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""
                         val hdTag = if (currCh.isHd) " • HD" else ""
                         txtNowPlayingSpotlight.text = I18n.tr(
@@ -605,7 +605,7 @@ class ChannelsFragment : Fragment() {
     }
 
     private fun focusAndScrollToChannel(channel: Channel, isInitial: Boolean, announce: Boolean = true) {
-        val typePrefix = if (channel.isRadio) I18n._("رادیو") else I18n._("شبکه")
+        val typePrefix = if (channel.isRadio) I18n.t("رادیو") else I18n.t("شبکه")
         val channelNum = if (channel.realChannelNum > 0) I18n.f("شماره {0}", channel.realChannelNum) else ""
         val announceMsg = if (isInitial) {
             I18n.f("کانال در حال پخش در رسیور: {0} {1} {2}", typePrefix, channel.serviceName, channelNum)
@@ -671,7 +671,7 @@ class ChannelsFragment : Fragment() {
             matchesType && matchesSat && matchesSearch
         }
 
-        val typeName = if (isRadioMode) I18n._("رادیویی") else I18n._("تلویزیونی")
+        val typeName = if (isRadioMode) I18n.t("رادیویی") else I18n.t("تلویزیونی")
         val countMsg = I18n.f("{0} کانال {1}", filtered.size, typeName)
         txtChannelCount.text = countMsg
 
@@ -698,7 +698,7 @@ class ChannelsFragment : Fragment() {
     // Safe centralized power check preventing dialog spam & immediate standby detection
     private fun checkPowerAndExecute(channel: Channel, promptType: String, onPowerReady: suspend () -> Unit) {
         if (!repository.isConnected.value) {
-            val msg = I18n._("رسیور متصل نیست. لطفاً ابتدا از سربرگ اتصال، به رسیور متصل شوید.")
+            val msg = I18n.t("رسیور متصل نیست. لطفاً ابتدا از سربرگ اتصال، به رسیور متصل شوید.")
             AccessibilityHelper.announce(txtChannelCount, msg)
             Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             return
@@ -706,7 +706,7 @@ class ChannelsFragment : Fragment() {
 
         // If standby dialog is currently showing, do not stack another dialog
         if (activeStandbyDialog?.isShowing == true) {
-            AccessibilityHelper.announce(txtChannelCount, I18n._("رسیور خاموش است. لطفاً به پیام روشن کردن رسیور پاسخ دهید."))
+            AccessibilityHelper.announce(txtChannelCount, I18n.t("رسیور خاموش است. لطفاً به پیام روشن کردن رسیور پاسخ دهید."))
             return
         }
 
@@ -724,13 +724,13 @@ class ChannelsFragment : Fragment() {
             activeStandbyDialog?.dismiss()
             AccessibilityHelper.announce(txtChannelCount, prompt)
             val dlg = MaterialAlertDialogBuilder(requireContext())
-                .setTitle(I18n._("روشن کردن رسیور"))
+                .setTitle(I18n.t("روشن کردن رسیور"))
                 .setMessage(prompt)
-                .setPositiveButton(I18n._("بله، روشن کن")) { _, _ ->
+                .setPositiveButton(I18n.t("بله، روشن کن")) { _, _ ->
                     viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                         repository.sendRcuKey(RcuKey.POWER_TOGGLE)
                         withContext(Dispatchers.Main) {
-                            val onMsg = I18n._("رسیور روشن شد. در حال انجام دستور...")
+                            val onMsg = I18n.t("رسیور روشن شد. در حال انجام دستور...")
                             AccessibilityHelper.announce(txtChannelCount, onMsg)
                             Toast.makeText(requireContext(), onMsg, Toast.LENGTH_SHORT).show()
                         }
@@ -738,7 +738,7 @@ class ChannelsFragment : Fragment() {
                         onPowerReady()
                     }
                 }
-                .setNegativeButton(I18n._("انصراف"), null)
+                .setNegativeButton(I18n.t("انصراف"), null)
                 .setOnDismissListener {
                     activeStandbyDialog = null
                     isCheckingStandby = false
@@ -781,7 +781,7 @@ class ChannelsFragment : Fragment() {
 
         if (isAlreadyPlaying) {
             withContext(Dispatchers.Main) {
-                val typePrefix = if (channel.isRadio) I18n._("رادیو") else I18n._("شبکه")
+                val typePrefix = if (channel.isRadio) I18n.t("رادیو") else I18n.t("شبکه")
                 val msg = I18n.f("همین {0} ({1}) در حال پخش است", typePrefix, channel.serviceName)
                 AccessibilityHelper.announce(txtChannelCount, msg)
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
@@ -789,7 +789,7 @@ class ChannelsFragment : Fragment() {
             return
         }
 
-        val prefix = if (channel.isRadio) I18n._("رادیو") else I18n._("شبکه")
+        val prefix = if (channel.isRadio) I18n.t("رادیو") else I18n.t("شبکه")
         withContext(Dispatchers.Main) {
             AccessibilityHelper.announce(txtChannelCount, "$prefix ${channel.serviceName}")
         }
@@ -820,8 +820,8 @@ class ChannelsFragment : Fragment() {
                     }
                 }
             } else {
-                AccessibilityHelper.announce(txtChannelCount, I18n._("خطا در تعویض کانال روی رسیور"))
-                Toast.makeText(requireContext(), I18n._("خطا در تعویض کانال روی رسیور"), Toast.LENGTH_SHORT).show()
+                AccessibilityHelper.announce(txtChannelCount, I18n.t("خطا در تعویض کانال روی رسیور"))
+                Toast.makeText(requireContext(), I18n.t("خطا در تعویض کانال روی رسیور"), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -893,7 +893,7 @@ class ChannelsFragment : Fragment() {
                     AccessibilityHelper.announce(layoutAudioPlayingBar, msg)
                 } else {
                     layoutAudioPlayingBar.visibility = View.GONE
-                    val msg = I18n._("خطا در اتصال به استریم صوتی رسیور")
+                    val msg = I18n.t("خطا در اتصال به استریم صوتی رسیور")
                     AccessibilityHelper.announce(txtChannelCount, msg)
                     Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                 }
@@ -911,7 +911,7 @@ class ChannelsFragment : Fragment() {
     private fun openStreamInExternalPlayer(channel: Channel) {
         val ip = repository.connectedIp.value
         if (ip.isBlank()) {
-            Toast.makeText(requireContext(), I18n._("رسیور متصل نیست"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), I18n.t("رسیور متصل نیست"), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -925,7 +925,7 @@ class ChannelsFragment : Fragment() {
                 )
                 if (httpUrl.isNullOrBlank()) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(requireContext(), I18n._("خطا در برقراری اتصال استریم زنده"), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), I18n.t("خطا در برقراری اتصال استریم زنده"), Toast.LENGTH_SHORT).show()
                     }
                     return@launch
                 }
@@ -935,9 +935,9 @@ class ChannelsFragment : Fragment() {
                             setDataAndType(Uri.parse(httpUrl), "video/*")
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
-                        startActivity(Intent.createChooser(intent, I18n._("پخش استریم در پلیر خارجی (VLC / MX Player)")))
+                        startActivity(Intent.createChooser(intent, I18n.t("پخش استریم در پلیر خارجی (VLC / MX Player)")))
                     } catch (e: Exception) {
-                        Toast.makeText(requireContext(), I18n._("پلیر ویدیویی خارجی در گوشی یافت نشد"), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), I18n.t("پلیر ویدیویی خارجی در گوشی یافت نشد"), Toast.LENGTH_SHORT).show()
                     }
                 }
             } catch (e: Exception) {
@@ -996,28 +996,28 @@ class ChannelsFragment : Fragment() {
 
     private fun showChannelContextMenu(channel: Channel) {
         val isLocked = channel.isScrambled
-        val lockTitle = if (isLocked) I18n._("بازگشایی موقت کانال کارتی (با پین رسیور)") else I18n._("قفل کانال (Parental Lock)")
+        val lockTitle = if (isLocked) I18n.t("بازگشایی موقت کانال کارتی (با پین رسیور)") else I18n.t("قفل کانال (Parental Lock)")
 
         val isPhoneRecActive = com.gmscreen.accessible.player.StreamRecorderManager.isRecording
         val recOptionTitle = if (isPhoneRecActive) {
-            I18n._("۸. ⏹ توقف و ذخیره ضبط زنده گوشی")
+            I18n.t("۸. ⏹ توقف و ذخیره ضبط زنده گوشی")
         } else {
-            I18n._("۸. شروع ضبط زنده روی گوشی (MP4/MP3)")
+            I18n.t("۸. شروع ضبط زنده روی گوشی (MP4/MP3)")
         }
 
         val options = arrayOf(
-            I18n._("۱. پخش تصویری زنده در گوشی"),
-            I18n._("۲. پخش صوتی زنده در گوشی (Audio Only)"),
-            I18n._("۳. حذف این کانال از حافظه رسیور (Delete Channel)"),
-            I18n._("۴. حرکت دادن کانال به شماره دلخواه (Move Channel)"),
-            I18n._("۵. مشخصات و اطلاعات فنی کانال"),
-            I18n._("۶. جدول پخش برنامه‌های این شبکه (لیست EPG)"),
-            I18n._("۷. اعلام صوتی برنامه در حال پخش فعلی (EPG)"),
+            I18n.t("۱. پخش تصویری زنده در گوشی"),
+            I18n.t("۲. پخش صوتی زنده در گوشی (Audio Only)"),
+            I18n.t("۳. حذف این کانال از حافظه رسیور (Delete Channel)"),
+            I18n.t("۴. حرکت دادن کانال به شماره دلخواه (Move Channel)"),
+            I18n.t("۵. مشخصات و اطلاعات فنی کانال"),
+            I18n.t("۶. جدول پخش برنامه‌های این شبکه (لیست EPG)"),
+            I18n.t("۷. اعلام صوتی برنامه در حال پخش فعلی (EPG)"),
             recOptionTitle,
-            I18n._("۹. افزودن به زمان‌بندی ضبط روی فلش رسیور"),
-            I18n._("۱۰. افزودن به زمان‌بندی ضبط روی حافظه گوشی"),
-            I18n._("۱۱. پخش در برنامه خارجی (مانند VLC یا MX Player)"),
-            I18n._("۱۲. کپی آدرس استریم زنده (RTSP URL)"),
+            I18n.t("۹. افزودن به زمان‌بندی ضبط روی فلش رسیور"),
+            I18n.t("۱۰. افزودن به زمان‌بندی ضبط روی حافظه گوشی"),
+            I18n.t("۱۱. پخش در برنامه خارجی (مانند VLC یا MX Player)"),
+            I18n.t("۱۲. کپی آدرس استریم زنده (RTSP URL)"),
             I18n.f("۱۳. {0}", lockTitle)
         )
 
@@ -1082,28 +1082,28 @@ class ChannelsFragment : Fragment() {
                         }
                     }
                     12 -> {
-                        Toast.makeText(requireContext(), I18n._("دستور قفل/بازگشایی با پین 0000 ارسال شد"), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), I18n.t("دستور قفل/بازگشایی با پین 0000 ارسال شد"), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
-            .setNegativeButton(I18n._("بستن"), null)
+            .setNegativeButton(I18n.t("بستن"), null)
             .show()
     }
 
     private fun promptDeleteChannel(channel: Channel) {
         val ip = repository.connectedIp.value
         if (ip.isBlank() || !repository.isConnected.value) {
-            Toast.makeText(requireContext(), I18n._("رسیور متصل نیست"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), I18n.t("رسیور متصل نیست"), Toast.LENGTH_SHORT).show()
             return
         }
 
         val chName = channel.serviceName
-        val typeStr = if (channel.isRadio) I18n._("رادیویی") else I18n._("تلویزیونی")
+        val typeStr = if (channel.isRadio) I18n.t("رادیویی") else I18n.t("تلویزیونی")
 
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(I18n.f("حذف کانال {0}", chName))
             .setMessage(I18n.f("آیا از حذف کامل کانال {0} «{1}» از حافظه رسیور اطمینان دارید؟\nاین عملیات این کانال را به‌طور کامل از لیست رسیور پاک می‌کند.", typeStr, chName))
-            .setPositiveButton(I18n._("بله، حذف کن")) { _, _ ->
+            .setPositiveButton(I18n.t("بله، حذف کن")) { _, _ ->
                 if (currentAudioChannel?.serviceId == channel.serviceId) {
                     stopAudioPlayback()
                 }
@@ -1122,7 +1122,7 @@ class ChannelsFragment : Fragment() {
                             AccessibilityHelper.vibrateSuccess(requireContext())
                             Toast.makeText(requireContext(), successMsg, Toast.LENGTH_LONG).show()
                         } else {
-                            val errMsg = I18n._("خطا در ارسال دستور حذف کانال به رسیور")
+                            val errMsg = I18n.t("خطا در ارسال دستور حذف کانال به رسیور")
                             AccessibilityHelper.announce(txtChannelCount, errMsg)
                             AccessibilityHelper.vibrateWarning(requireContext())
                             Toast.makeText(requireContext(), errMsg, Toast.LENGTH_LONG).show()
@@ -1130,7 +1130,7 @@ class ChannelsFragment : Fragment() {
                     }
                 }
             }
-            .setNegativeButton(I18n._("انصراف"), null)
+            .setNegativeButton(I18n.t("انصراف"), null)
             .show()
     }
 
@@ -1139,7 +1139,7 @@ class ChannelsFragment : Fragment() {
         val sameTypeChannels = allChannels.filter { it.isRadio == channel.isRadio }
         val total = sameTypeChannels.size
         if (total < 2) {
-            val msg = I18n._("شبکه‌های کافی برای جابه‌جایی وجود ندارد")
+            val msg = I18n.t("شبکه‌های کافی برای جابه‌جایی وجود ندارد")
             Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             AccessibilityHelper.announce(txtChannelCount, msg)
             return
@@ -1156,7 +1156,7 @@ class ChannelsFragment : Fragment() {
             .setTitle(I18n.f("جابه‌جایی کانال {0}", channel.serviceName))
             .setMessage(I18n.f("شماره موقعیت فعلی: {0}\nلطفاً شماره موقعیت مقصد مورد نظر را وارد کنید (۱ تا {1}):", currentNum, total))
             .setView(input)
-            .setPositiveButton(I18n._("انتقال")) { _, _ ->
+            .setPositiveButton(I18n.t("انتقال")) { _, _ ->
                 val targetNum = input.text.toString().trim().toIntOrNull()
                 if (targetNum == null || targetNum < 1 || targetNum > total) {
                     val msg = I18n.f("شماره نامعتبر است. باید عددی بین ۱ تا {0} باشد.", total)
@@ -1166,7 +1166,7 @@ class ChannelsFragment : Fragment() {
                 }
 
                 if (targetNum == currentNum) {
-                    val msg = I18n._("شماره مبدا و مقصد یکسان است")
+                    val msg = I18n.t("شماره مبدا و مقصد یکسان است")
                     Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                     AccessibilityHelper.announce(txtChannelCount, msg)
                     return@setPositiveButton
@@ -1174,7 +1174,7 @@ class ChannelsFragment : Fragment() {
 
                 val targetChannel = sameTypeChannels.getOrNull(targetNum - 1)
                 if (targetChannel == null) {
-                    val msg = I18n._("کانال مقصد پیدا نشد")
+                    val msg = I18n.t("کانال مقصد پیدا نشد")
                     Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                     AccessibilityHelper.announce(txtChannelCount, msg)
                     return@setPositiveButton
@@ -1194,14 +1194,14 @@ class ChannelsFragment : Fragment() {
                             Toast.makeText(requireContext(), successMsg, Toast.LENGTH_LONG).show()
                             focusAndScrollToChannel(channel, isInitial = false, announce = false)
                         } else {
-                            val errMsg = I18n._("خطا در ارسال دستور جابه‌جایی کانال به رسیور")
+                            val errMsg = I18n.t("خطا در ارسال دستور جابه‌جایی کانال به رسیور")
                             AccessibilityHelper.announce(txtChannelCount, errMsg)
                             Toast.makeText(requireContext(), errMsg, Toast.LENGTH_LONG).show()
                         }
                     }
                 }
             }
-            .setNegativeButton(I18n._("انصراف"), null)
+            .setNegativeButton(I18n.t("انصراف"), null)
             .show()
     }
 
@@ -1244,7 +1244,7 @@ class ChannelsFragment : Fragment() {
                     }
 
                     val btnCopyAll = com.google.android.material.button.MaterialButton(requireContext()).apply {
-                        text = I18n._("📋 کپی کامل جدول برنامه‌ها")
+                        text = I18n.t("📋 کپی کامل جدول برنامه‌ها")
                         contentDescription = I18n.f("کپی کردن کل جدول پخش برنامه‌های {0} در حافظه کلیپ‌بورد", progName)
                         setBackgroundColor(resources.getColor(R.color.primary, null))
                         setTextColor(resources.getColor(R.color.white, null))
@@ -1274,11 +1274,11 @@ class ChannelsFragment : Fragment() {
                             if (p != null) {
                                 val sFmt = com.gmscreen.accessible.util.EpgHelper.formatFriendlyTime(p.startRaw)
                                 val eFmt = com.gmscreen.accessible.util.EpgHelper.formatFriendlyTime(p.endRaw)
-                                val dText = p.desc.ifBlank { I18n._("توضیحی ثبت نشده است") }
+                                val dText = p.desc.ifBlank { I18n.t("توضیحی ثبت نشده است") }
                                 MaterialAlertDialogBuilder(requireContext())
                                     .setTitle(p.title)
                                     .setMessage(I18n.f("زمان پخش: {0} تا {1}\n\nتوضیحات:\n{2}", sFmt, eFmt, dText))
-                                    .setPositiveButton(I18n._("بازگشت به جدول")) { _, _ ->
+                                    .setPositiveButton(I18n.t("بازگشت به جدول")) { _, _ ->
                                         showChannelEpgDialog(channel)
                                     }
                                     .setOnCancelListener {
@@ -1287,7 +1287,7 @@ class ChannelsFragment : Fragment() {
                                     .show()
                             }
                         }
-                        .setPositiveButton(I18n._("بستن"), null)
+                        .setPositiveButton(I18n.t("بستن"), null)
                         .show()
                 }
             }
@@ -1315,7 +1315,7 @@ class ChannelsFragment : Fragment() {
     private fun showChannelInfoDialog(channel: Channel) {
         val progName = channel.serviceName
         val chNum = if (channel.realChannelNum > 0) channel.realChannelNum else channel.channelNumber
-        val satName = channel.satelliteName.ifBlank { I18n._("نامشخص") }
+        val satName = channel.satelliteName.ifBlank { I18n.t("نامشخص") }
 
         // Resolve frequency and transponder details
         var freq = channel.frequency
@@ -1327,8 +1327,8 @@ class ChannelsFragment : Fragment() {
             if (f > 0) freq = f
             val pol = tp["Polar"]?.toString()?.toIntOrNull()
             polarStr = when (pol) {
-                0 -> I18n._("افقی (H)")
-                1 -> I18n._("عمودی (V)")
+                0 -> I18n.t("افقی (H)")
+                1 -> I18n.t("عمودی (V)")
                 else -> ""
             }
             val symb = tp["Symb"]?.toString()?.toIntOrNull()
@@ -1341,13 +1341,13 @@ class ChannelsFragment : Fragment() {
             val extra = listOfNotNull(polarStr.takeIf { it.isNotBlank() }, symbStr.takeIf { it.isNotBlank() }).joinToString(" - ")
             if (extra.isNotBlank()) I18n.f("{0} مگاهرتز ({1})", freq, extra) else I18n.f("{0} مگاهرتز", freq)
         } else {
-            I18n._("در دسترس نیست")
+            I18n.t("در دسترس نیست")
         }
 
-        val typeText = if (channel.isRadio) I18n._("رادیویی") else I18n._("تلویزیونی")
-        val qualityText = if (channel.isHd) I18n._("کیفیت بالا (HD)") else I18n._("کیفیت استاندارد (SD)")
-        val lockText = if (channel.isLocked) I18n._("دارای قفل کودک") else I18n._("بدون قفل")
-        val cryptText = if (channel.isScrambled) I18n._("شبکه کارتی (رمزگذاری‌شده)") else I18n._("رایگان (FTA)")
+        val typeText = if (channel.isRadio) I18n.t("رادیویی") else I18n.t("تلویزیونی")
+        val qualityText = if (channel.isHd) I18n.t("کیفیت بالا (HD)") else I18n.t("کیفیت استاندارد (SD)")
+        val lockText = if (channel.isLocked) I18n.t("دارای قفل کودک") else I18n.t("بدون قفل")
+        val cryptText = if (channel.isScrambled) I18n.t("شبکه کارتی (رمزگذاری‌شده)") else I18n.t("رایگان (FTA)")
 
         val lines = listOf(
             I18n.f("نام شبکه: {0}", progName),
@@ -1364,7 +1364,7 @@ class ChannelsFragment : Fragment() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(I18n.f("مشخصات شبکه {0}", progName))
             .setMessage(infoText)
-            .setPositiveButton(I18n._("بستن"), null)
+            .setPositiveButton(I18n.t("بستن"), null)
             .show()
 
         val announceSummary = I18n.f("مشخصات {0}: شماره {1}، ماهواره {2}، فرکانس {3}، {4}", progName, chNum, satName, freqText, qualityText)
@@ -1374,7 +1374,7 @@ class ChannelsFragment : Fragment() {
     private fun startPhoneRecordingFromChannel(channel: Channel, forceAudioOnly: Boolean? = null) {
         val ip = repository.connectedIp.value
         if (ip.isBlank()) {
-            Toast.makeText(requireContext(), I18n._("رسیور متصل نیست"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), I18n.t("رسیور متصل نیست"), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -1394,7 +1394,7 @@ class ChannelsFragment : Fragment() {
                         val msg = I18n.f("ضبط زنده شبکه {0} در گوشی آغاز شد: {1}", channel.serviceName, file.name)
                         Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show()
                     } else {
-                        val msg = I18n._("خطا در شروع ضبط زنده روی گوشی")
+                        val msg = I18n.t("خطا در شروع ضبط زنده روی گوشی")
                         Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -1408,9 +1408,9 @@ class ChannelsFragment : Fragment() {
         btnBottomMic.setOnClickListener {
             if (channelVoiceController?.isCurrentlyListening() == true) {
                 channelVoiceController?.stopListening()
-                btnBottomMic.text = I18n._("🎙 دستیار صوتی")
-                btnBottomMic.contentDescription = I18n._("دستیار صوتی: برای شنیدن و گفتن دستور صوتی ضربه بزنید")
-                AccessibilityHelper.announce(btnBottomMic, I18n._("شنیدن صدا متوقف شد"))
+                btnBottomMic.text = I18n.t("🎙 دستیار صوتی")
+                btnBottomMic.contentDescription = I18n.t("دستیار صوتی: برای شنیدن و گفتن دستور صوتی ضربه بزنید")
+                AccessibilityHelper.announce(btnBottomMic, I18n.t("شنیدن صدا متوقف شد"))
                 return@setOnClickListener
             }
 
@@ -1428,17 +1428,17 @@ class ChannelsFragment : Fragment() {
                     requireContext(),
                     object : com.gmscreen.accessible.voice.VoiceController.VoiceListener {
                         override fun onReady() {
-                            btnBottomMic.text = I18n._("🎙 در حال گوش دادن...")
-                            btnBottomMic.contentDescription = I18n._("در حال گوش دادن به فرمان شما... برای توقف ضربه بزنید")
+                            btnBottomMic.text = I18n.t("🎙 در حال گوش دادن...")
+                            btnBottomMic.contentDescription = I18n.t("در حال گوش دادن به فرمان شما... برای توقف ضربه بزنید")
                         }
 
                         override fun onListening() {
-                            btnBottomMic.text = I18n._("🎙 در حال گوش دادن...")
+                            btnBottomMic.text = I18n.t("🎙 در حال گوش دادن...")
                         }
 
                         override fun onResults(candidates: List<String>) {
-                            btnBottomMic.text = I18n._("🎙 دستیار صوتی")
-                            btnBottomMic.contentDescription = I18n._("دستیار صوتی: برای شنیدن و گفتن دستور صوتی ضربه بزنید")
+                            btnBottomMic.text = I18n.t("🎙 دستیار صوتی")
+                            btnBottomMic.contentDescription = I18n.t("دستیار صوتی: برای شنیدن و گفتن دستور صوتی ضربه بزنید")
 
                             val channels = repository.channels.value
 
@@ -1466,7 +1466,7 @@ class ChannelsFragment : Fragment() {
                             }
 
                             val heard = candidates.firstOrNull() ?: ""
-                            val notFound = if (heard.isNotBlank()) I18n.f("کانال یا دستوری برای «{0}» پیدا نشد", heard) else I18n._("دستوری تشخیص داده نشد")
+                            val notFound = if (heard.isNotBlank()) I18n.f("کانال یا دستوری برای «{0}» پیدا نشد", heard) else I18n.t("دستوری تشخیص داده نشد")
                             AccessibilityHelper.announce(btnBottomMic, notFound)
                             Toast.makeText(requireContext(), notFound, Toast.LENGTH_SHORT).show()
                             if (appConfig.hapticFeedbackEnabled) {
@@ -1475,8 +1475,8 @@ class ChannelsFragment : Fragment() {
                         }
 
                         override fun onError(errorMessage: String) {
-                            btnBottomMic.text = I18n._("🎙 دستیار صوتی")
-                            btnBottomMic.contentDescription = I18n._("دستیار صوتی: برای شنیدن و گفتن دستور صوتی ضربه بزنید")
+                            btnBottomMic.text = I18n.t("🎙 دستیار صوتی")
+                            btnBottomMic.contentDescription = I18n.t("دستیار صوتی: برای شنیدن و گفتن دستور صوتی ضربه بزنید")
                             AccessibilityHelper.announce(btnBottomMic, errorMessage)
                             Toast.makeText(requireContext(), errorMessage, Toast.LENGTH_SHORT).show()
                         }
@@ -1487,7 +1487,7 @@ class ChannelsFragment : Fragment() {
             if (appConfig.soundCuesEnabled) {
                 AccessibilityHelper.playSoundCue()
             }
-            btnBottomMic.text = I18n._("🎙 در حال گوش دادن...")
+            btnBottomMic.text = I18n.t("🎙 در حال گوش دادن...")
             channelVoiceController?.startListening()
         }
     }
@@ -1498,7 +1498,7 @@ class ChannelsFragment : Fragment() {
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                     val isNowOn = repository.togglePowerWithState()
                     withContext(Dispatchers.Main) {
-                        val msg = if (isNowOn) I18n._("رسیور روشن شد") else I18n._("رسیور خاموش شد (حالت استندبای)")
+                        val msg = if (isNowOn) I18n.t("رسیور روشن شد") else I18n.t("رسیور خاموش شد (حالت استندبای)")
                         AccessibilityHelper.announce(btnBottomMic, msg)
                         Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                     }
@@ -1507,7 +1507,7 @@ class ChannelsFragment : Fragment() {
             }
             "mute" -> {
                 if (!repository.isStbPowerOn.value) {
-                    val msg = I18n._("رسیور در حالت آماده‌به‌کار (خاموش) است. ابتدا کلید پاور را بزنید.")
+                    val msg = I18n.t("رسیور در حالت آماده‌به‌کار (خاموش) است. ابتدا کلید پاور را بزنید.")
                     AccessibilityHelper.announce(btnBottomMic, msg)
                     Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                     return
@@ -1516,9 +1516,9 @@ class ChannelsFragment : Fragment() {
                     val isMuted = repository.toggleMuteWithState()
                     withContext(Dispatchers.Main) {
                         val msg = when (isMuted) {
-                            true -> I18n._("صدا قطع شد (بی‌صدا)")
-                            false -> I18n._("صدا وصل شد")
-                            null -> I18n._("تغییر وضعیت صدا انجام شد")
+                            true -> I18n.t("صدا قطع شد (بی‌صدا)")
+                            false -> I18n.t("صدا وصل شد")
+                            null -> I18n.t("تغییر وضعیت صدا انجام شد")
                         }
                         AccessibilityHelper.announce(btnBottomMic, msg)
                         Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
@@ -1528,12 +1528,12 @@ class ChannelsFragment : Fragment() {
             }
             "restart", "restart_stb" -> {
                 if (!repository.isStbPowerOn.value) {
-                    val msg = I18n._("رسیور در حالت آماده‌به‌کار (خاموش) است. ابتدا کلید پاور را بزنید.")
+                    val msg = I18n.t("رسیور در حالت آماده‌به‌کار (خاموش) است. ابتدا کلید پاور را بزنید.")
                     AccessibilityHelper.announce(btnBottomMic, msg)
                     Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                     return
                 }
-                val fullMsg = I18n._("در حال راه‌اندازی مجدد (ری‌استارت) رسیور...")
+                val fullMsg = I18n.t("در حال راه‌اندازی مجدد (ری‌استارت) رسیور...")
                 AccessibilityHelper.announce(btnBottomMic, fullMsg)
                 Toast.makeText(requireContext(), fullMsg, Toast.LENGTH_SHORT).show()
                 if (appConfig.hapticFeedbackEnabled) AccessibilityHelper.vibrateClick(requireContext())
@@ -1544,17 +1544,17 @@ class ChannelsFragment : Fragment() {
             }
             "audio_stream" -> {
                 val ch = repository.currentChannel.value
-                if (ch != null) playAudioOnPhone(ch) else Toast.makeText(requireContext(), I18n._("شبکه‌ای انتخاب نشده است"), Toast.LENGTH_SHORT).show()
+                if (ch != null) playAudioOnPhone(ch) else Toast.makeText(requireContext(), I18n.t("شبکه‌ای انتخاب نشده است"), Toast.LENGTH_SHORT).show()
                 return
             }
             "stream" -> {
                 val ch = repository.currentChannel.value
-                if (ch != null) playVideoOnPhone(ch) else Toast.makeText(requireContext(), I18n._("شبکه‌ای انتخاب نشده است"), Toast.LENGTH_SHORT).show()
+                if (ch != null) playVideoOnPhone(ch) else Toast.makeText(requireContext(), I18n.t("شبکه‌ای انتخاب نشده است"), Toast.LENGTH_SHORT).show()
                 return
             }
             "stop_stream" -> {
                 stopAudioPlayback()
-                val msg = I18n._("پخش زنده متوقف شد")
+                val msg = I18n.t("پخش زنده متوقف شد")
                 AccessibilityHelper.announce(btnBottomMic, msg)
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                 return
@@ -1563,7 +1563,7 @@ class ChannelsFragment : Fragment() {
                 val ch = repository.currentChannel.value
                 val ip = repository.connectedIp.value
                 if (ch == null || ip.isBlank()) {
-                    Toast.makeText(requireContext(), I18n._("شبکه‌ای برای ضبط یافت نشد"), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), I18n.t("شبکه‌ای برای ضبط یافت نشد"), Toast.LENGTH_SHORT).show()
                     return
                 }
                 if (com.gmscreen.accessible.player.StreamRecorderManager.isRecording) {
@@ -1586,7 +1586,7 @@ class ChannelsFragment : Fragment() {
                             withContext(Dispatchers.Main) {
                                 if (f != null) {
                                     updateAudioBarRecordBtn(true)
-                                    val msg = I18n.f("ضبط {0} شبکه {1} آغاز شد", if (isAudioOnly) I18n._("صوتی") else I18n._("تصویری"), ch.serviceName)
+                                    val msg = I18n.f("ضبط {0} شبکه {1} آغاز شد", if (isAudioOnly) I18n.t("صوتی") else I18n.t("تصویری"), ch.serviceName)
                                     AccessibilityHelper.announce(btnBottomMic, msg)
                                     Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                                 }
@@ -1617,7 +1617,7 @@ class ChannelsFragment : Fragment() {
                     repository.sendRcuKey(RcuKey.EXIT)
                     com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(false, "")
                     withContext(Dispatchers.Main) {
-                        val msg = I18n._("دستور توقف ضبط فلش رسیور ارسال شد")
+                        val msg = I18n.t("دستور توقف ضبط فلش رسیور ارسال شد")
                         AccessibilityHelper.announce(btnBottomMic, msg)
                         Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                     }
@@ -1631,31 +1631,31 @@ class ChannelsFragment : Fragment() {
         }
 
         val (keyCode, desc) = when (action) {
-            "ch_next" -> Pair(RcuKey.CH_NEXT, I18n._("کانال بعدی زده شد"))
-            "ch_prev" -> Pair(RcuKey.CH_PREV, I18n._("کانال قبلی زده شد"))
-            "recall" -> Pair(RcuKey.RECALL, I18n._("بازگشت به کانال قبلی زده شد"))
-            "tv_mode", "radio_mode" -> Pair(RcuKey.TV_RADIO, I18n._("تغییر حالت بین تلویزیون و رادیو ارسال شد"))
-            "vol_up" -> Pair(RcuKey.VOL_UP, I18n._("صدا افزایش یافت"))
-            "vol_down" -> Pair(RcuKey.VOL_DOWN, I18n._("صدا کاهش یافت"))
-            "audio_track" -> Pair(RcuKey.AUDIO, I18n._("تغییر باند صدا ارسال شد"))
-            "subtitle" -> Pair(RcuKey.SUBTITLE, I18n._("زیرنویس تغییر کرد"))
-            "menu" -> Pair(RcuKey.MENU, I18n._("منوی رسیور باز شد"))
-            "exit", "rcu_exit" -> Pair(RcuKey.EXIT, I18n._("خروج ارسال شد"))
-            "ok" -> Pair(RcuKey.OK, I18n._("تأیید زده شد"))
-            "epg" -> Pair(RcuKey.EPG, I18n._("جدول EPG باز شد"))
-            "info" -> Pair(RcuKey.INFO, I18n._("اطلاعات شبکه باز شد"))
-            "red_btn" -> Pair(RcuKey.RED, I18n._("دکمه قرمز ارسال شد"))
-            "green_btn" -> Pair(RcuKey.GREEN, I18n._("دکمه سبز ارسال شد"))
-            "yellow_btn" -> Pair(RcuKey.YELLOW, I18n._("دکمه زرد ارسال شد"))
-            "blue_btn" -> Pair(RcuKey.BLUE, I18n._("دکمه آبی ارسال شد"))
+            "ch_next" -> Pair(RcuKey.CH_NEXT, I18n.t("کانال بعدی زده شد"))
+            "ch_prev" -> Pair(RcuKey.CH_PREV, I18n.t("کانال قبلی زده شد"))
+            "recall" -> Pair(RcuKey.RECALL, I18n.t("بازگشت به کانال قبلی زده شد"))
+            "tv_mode", "radio_mode" -> Pair(RcuKey.TV_RADIO, I18n.t("تغییر حالت بین تلویزیون و رادیو ارسال شد"))
+            "vol_up" -> Pair(RcuKey.VOL_UP, I18n.t("صدا افزایش یافت"))
+            "vol_down" -> Pair(RcuKey.VOL_DOWN, I18n.t("صدا کاهش یافت"))
+            "audio_track" -> Pair(RcuKey.AUDIO, I18n.t("تغییر باند صدا ارسال شد"))
+            "subtitle" -> Pair(RcuKey.SUBTITLE, I18n.t("زیرنویس تغییر کرد"))
+            "menu" -> Pair(RcuKey.MENU, I18n.t("منوی رسیور باز شد"))
+            "exit", "rcu_exit" -> Pair(RcuKey.EXIT, I18n.t("خروج ارسال شد"))
+            "ok" -> Pair(RcuKey.OK, I18n.t("تأیید زده شد"))
+            "epg" -> Pair(RcuKey.EPG, I18n.t("جدول EPG باز شد"))
+            "info" -> Pair(RcuKey.INFO, I18n.t("اطلاعات شبکه باز شد"))
+            "red_btn" -> Pair(RcuKey.RED, I18n.t("دکمه قرمز ارسال شد"))
+            "green_btn" -> Pair(RcuKey.GREEN, I18n.t("دکمه سبز ارسال شد"))
+            "yellow_btn" -> Pair(RcuKey.YELLOW, I18n.t("دکمه زرد ارسال شد"))
+            "blue_btn" -> Pair(RcuKey.BLUE, I18n.t("دکمه آبی ارسال شد"))
             "rec_stb" -> {
-                com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(true, repository.currentChannel.value?.serviceName ?: I18n._("شبکه"))
-                Pair(RcuKey.RECORD, I18n._("دستور ضبط روی فلش رسیور ارسال شد"))
+                com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(true, repository.currentChannel.value?.serviceName ?: I18n.t("شبکه"))
+                Pair(RcuKey.RECORD, I18n.t("دستور ضبط روی فلش رسیور ارسال شد"))
             }
             "refresh_channels" -> {
                 viewLifecycleOwner.lifecycleScope.launch {
                     repository.refreshData()
-                    val msg = I18n._("لیست شبکه‌ها با موفقیت به‌روزرسانی شد")
+                    val msg = I18n.t("لیست شبکه‌ها با موفقیت به‌روزرسانی شد")
                     AccessibilityHelper.announce(btnBottomMic, msg)
                     Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                 }

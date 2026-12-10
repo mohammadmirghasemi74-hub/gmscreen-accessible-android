@@ -245,10 +245,10 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
             // 1. Ongoing background service channel (Low importance, silent)
             val bgChannel = NotificationChannel(
                 CHANNEL_ID,
-                I18n._("سرویس پس‌زمینه GMScreen"),
+                I18n.t("سرویس پس‌زمینه GMScreen"),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = I18n._("پایش ارتباط با رسیور، اجرای زمان‌بندی‌ها و اعلام صوتی کانال‌ها")
+                description = I18n.t("پایش ارتباط با رسیور، اجرای زمان‌بندی‌ها و اعلام صوتی کانال‌ها")
                 setShowBadge(false)
             }
             manager.createNotificationChannel(bgChannel)
@@ -256,10 +256,10 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
             // 2. High priority notification channel for recording alerts (Heads-up)
             val recChannel = NotificationChannel(
                 REC_CHANNEL_ID,
-                I18n._("اعلان‌های مهم ضبط GMScreen"),
+                I18n.t("اعلان‌های مهم ضبط GMScreen"),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = I18n._("نمایش شروع و پایان ضبط‌های زنده در بالای گوشی")
+                description = I18n.t("نمایش شروع و پایان ضبط‌های زنده در بالای گوشی")
                 setShowBadge(true)
                 enableVibration(true)
             }
@@ -301,7 +301,7 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
         ) {
             val ch = audioPlayingChannel!!
             builder.setContentTitle(I18n.f("در حال پخش صوتی: {0}", ch.serviceName))
-            builder.setContentText(if (isAudioPlaying) I18n._("در حال پخش زنده صوتی") else I18n._("پخش متوقف موقت (Pause)"))
+            builder.setContentText(if (isAudioPlaying) I18n.t("در حال پخش زنده صوتی") else I18n.t("پخش متوقف موقت (Pause)"))
 
             val toggleIntent = Intent(this, GMScreenBackgroundService::class.java).apply {
                 action = ACTION_AUDIO_TOGGLE
@@ -323,29 +323,29 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
                 PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
             )
 
-            val playPauseTitle = if (isAudioPlaying) I18n._("توقف موقت") else I18n._("ادامه پخش")
+            val playPauseTitle = if (isAudioPlaying) I18n.t("توقف موقت") else I18n.t("ادامه پخش")
             val playPauseIcon = if (isAudioPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
 
             builder.addAction(playPauseIcon, playPauseTitle, pToggleIntent)
-            builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, I18n._("بستن پخش صوتی"), pStopAudioIntent)
+            builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, I18n.t("بستن پخش صوتی"), pStopAudioIntent)
             builder.setStyle(
                 androidx.media.app.NotificationCompat.MediaStyle()
                     .setShowActionsInCompactView(0, 1)
             )
         } else if (GMScreenApplication.instance.isAppInForeground) {
-            builder.setContentTitle(I18n._("GMScreen فعال است"))
-            builder.setContentText(I18n._("در حال ضبط زنده — برای توقف از اعلان ضبط استفاده کنید"))
+            builder.setContentTitle(I18n.t("GMScreen فعال است"))
+            builder.setContentText(I18n.t("در حال ضبط زنده — برای توقف از اعلان ضبط استفاده کنید"))
         } else {
             val currCh = GMScreenApplication.instance.repository.currentChannel.value
             val statusText = if (currCh != null) {
-                val type = if (currCh.isRadio) I18n._("رادیو") else I18n._("شبکه")
+                val type = if (currCh.isRadio) I18n.t("رادیو") else I18n.t("شبکه")
                 I18n.f("کانال فعلی: {0} {1}", type, currCh.serviceName)
             } else {
-                I18n._("پایش کانال‌ها و زمان‌بندی‌های ضبط در پس‌زمینه فعال است")
+                I18n.t("پایش کانال‌ها و زمان‌بندی‌های ضبط در پس‌زمینه فعال است")
             }
-            builder.setContentTitle(I18n._("GMScreen در پس‌زمینه فعال است"))
+            builder.setContentTitle(I18n.t("GMScreen در پس‌زمینه فعال است"))
             builder.setContentText(statusText)
-            builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, I18n._("خروج کامل"), pStopAppIntent)
+            builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, I18n.t("خروج کامل"), pStopAppIntent)
         }
 
         return builder.build()
@@ -398,7 +398,7 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
                         val isInitial = (lastObservedPid == null)
                         lastObservedPid = ch.serviceId
 
-                        val type = if (ch.isRadio) I18n._("رادیو") else I18n._("شبکه")
+                        val type = if (ch.isRadio) I18n.t("رادیو") else I18n.t("شبکه")
                         val numStr = if (ch.realChannelNum > 0) I18n.f("شماره {0}", ch.realChannelNum) else ""
                         val channelStr = "$type ${ch.serviceName} $numStr".trim()
                         updateServiceNotification()
@@ -450,7 +450,7 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
                 when (event) {
                     is StbRepository.ReconnectEvent.Attempting -> {
                         if (inBg) {
-                            TtsHelper.speak(I18n._("ارتباط با رسیور قطع شد. در حال تلاش برای اتصال هوشمند مجدد..."), interrupt = true)
+                            TtsHelper.speak(I18n.t("ارتباط با رسیور قطع شد. در حال تلاش برای اتصال هوشمند مجدد..."), interrupt = true)
                             if (GMScreenApplication.instance.appConfig.soundCuesEnabled) {
                                 AccessibilityHelper.playDisconnectSoundCue()
                             }
@@ -458,7 +458,7 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
                     }
                     is StbRepository.ReconnectEvent.Reconnected -> {
                         if (inBg) {
-                            TtsHelper.speak(I18n._("اتصال به رسیور مجدداً برقرار شد"), interrupt = true)
+                            TtsHelper.speak(I18n.t("اتصال به رسیور مجدداً برقرار شد"), interrupt = true)
                             if (GMScreenApplication.instance.appConfig.soundCuesEnabled) {
                                 AccessibilityHelper.playSoundCue()
                             }
@@ -467,7 +467,7 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
                     }
                     is StbRepository.ReconnectEvent.Failed -> {
                         if (inBg) {
-                            TtsHelper.speak(I18n._("برنامه نتوانست مجدداً به رسیور متصل شود"), interrupt = true)
+                            TtsHelper.speak(I18n.t("برنامه نتوانست مجدداً به رسیور متصل شود"), interrupt = true)
                             if (GMScreenApplication.instance.appConfig.soundCuesEnabled) {
                                 AccessibilityHelper.playDisconnectSoundCue()
                             }
@@ -483,9 +483,9 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
     override fun onRecordingStarted(file: File) {
         if (isAppExiting) return
         val cfg = GMScreenApplication.instance.appConfig
-        val chName = StreamRecorderManager.currentChannel?.serviceName ?: I18n._("شبکه")
+        val chName = StreamRecorderManager.currentChannel?.serviceName ?: I18n.t("شبکه")
         val isAudio = StreamRecorderManager.isRecordingAudioOnly
-        val typeLabel = if (isAudio) I18n._("صوتی") else I18n._("تصویری")
+        val typeLabel = if (isAudio) I18n.t("صوتی") else I18n.t("تصویری")
         val msg = I18n.f("ضبط {0} شبکه {1} روی گوشی آغاز شد", typeLabel, chName)
         if (!GMScreenApplication.instance.isAppInForeground) {
             TtsHelper.speak(msg, interrupt = true)
@@ -520,9 +520,9 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
         if (isAppExiting) return
 
         val cfg = GMScreenApplication.instance.appConfig
-        val chName = StreamRecorderManager.currentChannel?.serviceName ?: I18n._("شبکه")
+        val chName = StreamRecorderManager.currentChannel?.serviceName ?: I18n.t("شبکه")
         val isAudio = StreamRecorderManager.isRecordingAudioOnly
-        val typeLabel = if (isAudio) I18n._("صوتی") else I18n._("تصویری")
+        val typeLabel = if (isAudio) I18n.t("صوتی") else I18n.t("تصویری")
         val durStr = StreamRecorderManager.formatDurationPersian(StreamRecorderManager.lastRecordingDurationSeconds)
         val mb = String.format(java.util.Locale.US, "%.1f", totalBytes / (1024.0 * 1024.0))
         val msg = I18n.f("ضبط {0} شبکه {1} روی گوشی پایان یافت و با مدت {2} و حجم {3} مگابایت ذخیره شد", typeLabel, chName, durStr, mb)
@@ -591,10 +591,10 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
                 ((System.currentTimeMillis() - stbRecStartTimeMs) / 1000L).toInt().coerceAtLeast(0)
             } else 0
             stbRecStartTimeMs = 0L
-            val effectiveName = channelName.ifBlank { stbRecChannelName }.ifBlank { I18n._("شبکه") }
+            val effectiveName = channelName.ifBlank { stbRecChannelName }.ifBlank { I18n.t("شبکه") }
             val durStr = StreamRecorderManager.formatDurationPersian(elapsed)
 
-            val msg = I18n._("ضبط روی فلش رسیور متوقف شد")
+            val msg = I18n.t("ضبط روی فلش رسیور متوقف شد")
             if (!GMScreenApplication.instance.isAppInForeground) {
                 TtsHelper.speak(msg, interrupt = true)
             }
@@ -603,7 +603,7 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
                 val content = if (elapsed > 0) I18n.f("شبکه {0} — مدت: {1}", effectiveName, durStr) else I18n.f("شبکه {0}", effectiveName)
                 showRecordingCompletedNotification(
                     notifId = STB_REC_DONE_NOTIFICATION_ID,
-                    title = I18n._("ضبط روی فلش رسیور به پایان رسید"),
+                    title = I18n.t("ضبط روی فلش رسیور به پایان رسید"),
                     content = content
                 )
             }
@@ -656,7 +656,7 @@ class GMScreenBackgroundService : Service(), StreamRecorderManager.StreamStateLi
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .addAction(android.R.drawable.ic_media_pause, I18n._("توقف ضبط"), pStopIntent)
+            .addAction(android.R.drawable.ic_media_pause, I18n.t("توقف ضبط"), pStopIntent)
             .setStyle(
                 androidx.media.app.NotificationCompat.MediaStyle()
                     .setShowActionsInCompactView(0)

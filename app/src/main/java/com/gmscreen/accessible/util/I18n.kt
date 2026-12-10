@@ -37,7 +37,7 @@ object I18n {
         }
     }
 
-    fun _(faKey: String): String {
+    fun t(faKey: String): String {
         return when (currentLang()) {
             LANG_EN -> I18nEn.MAP[faKey] ?: faKey
             LANG_AR -> I18nAr.MAP[faKey] ?: faKey
@@ -50,7 +50,7 @@ object I18n {
      * Avoids String.format '%' exceptions inside localized percentage messages.
      */
     fun f(faTemplate: String, vararg args: Any?): String {
-        var out = _(faTemplate)
+        var out = t(faTemplate)
         for (i in args.indices) {
             out = out.replace("{$i}", args[i]?.toString() ?: "")
         }

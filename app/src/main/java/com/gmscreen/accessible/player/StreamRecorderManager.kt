@@ -122,7 +122,7 @@ object StreamRecorderManager {
             // 2. Build SAT>IP Query
             val query = stbClient.buildSatIpQuery(channel)
             if (query.isNullOrBlank()) {
-                notifyError(I18n._("اطلاعات فرکانس و ترنسپوندر کانال یافت نشد"))
+                notifyError(I18n.t("اطلاعات فرکانس و ترنسپوندر کانال یافت نشد"))
                 return@withContext null
             }
 
@@ -155,7 +155,7 @@ object StreamRecorderManager {
                 session.stop()
                 server.close()
                 udpSocket?.close()
-                notifyError(I18n._("خطا در برقراری ارتباط استریم SAT>IP با رسیور"))
+                notifyError(I18n.t("خطا در برقراری ارتباط استریم SAT>IP با رسیور"))
                 return@withContext null
             }
             satIpSession = session

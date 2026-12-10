@@ -64,7 +64,7 @@ class SatIpStreamPlayer(
                 listener?.onPlaybackBuffering()
                 val httpUrl = StreamRecorderManager.startStream(context, stbClient, stbIp, channel)
                 if (httpUrl.isNullOrBlank()) {
-                    listener?.onPlaybackError(I18n._("خطا در برقراری اتصال استریم زنده"))
+                    listener?.onPlaybackError(I18n.t("خطا در برقراری اتصال استریم زنده"))
                     return@launch
                 }
 
@@ -111,7 +111,7 @@ class SatIpStreamPlayer(
 
     override fun onPlayerError(error: PlaybackException) {
         Log.e(TAG, "ExoPlayer playback error", error)
-        val msg = I18n.f("خطا در دیکد استریم: {0}", error.localizedMessage ?: I18n._("فرمت تصویر یا صدای کانال پشتیبانی نشد"))
+        val msg = I18n.f("خطا در دیکد استریم: {0}", error.localizedMessage ?: I18n.t("فرمت تصویر یا صدای کانال پشتیبانی نشد"))
         listener?.onPlaybackError(msg)
     }
 

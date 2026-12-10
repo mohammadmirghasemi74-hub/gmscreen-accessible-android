@@ -20,12 +20,12 @@ object ProtocolConstants {
     const val REQ_POWER_TOGGLE = 1041
 
     fun formatStbProductName(rawModel: String?): String {
-        if (rawModel.isNullOrBlank()) return I18n._("رسیور نامشخص")
+        if (rawModel.isNullOrBlank()) return I18n.t("رسیور نامشخص")
         val m = rawModel.trim()
         val u = m.uppercase()
 
         // If Persian brand already present
-        val persianBrands = listOf(I18n._("مدیااستار"), I18n._("استارست"), I18n._("ژننت"), I18n._("ویارک"), I18n._("تایگر"))
+        val persianBrands = listOf(I18n.t("مدیااستار"), I18n.t("استارست"), I18n.t("ژننت"), I18n.t("ویارک"), I18n.t("تایگر"))
         if (persianBrands.any { m.contains(it) }) return m
 
         return when {

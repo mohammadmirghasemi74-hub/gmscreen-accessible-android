@@ -259,13 +259,13 @@ object StorageManager {
         }
 
         val headers = listOf(
-            Pair(I18n._("ردیف"), 1000),
-            Pair(I18n._("نام شبکه"), 3200),
-            Pair(I18n._("نوع"), 1300),
-            Pair(I18n._("ماهواره"), 2200),
-            Pair(I18n._("فرکانس"), 1400),
-            Pair(I18n._("پلاریته"), 1100),
-            Pair(I18n._("سیمبل‌ریت"), 1400)
+            Pair(I18n.t("ردیف"), 1000),
+            Pair(I18n.t("نام شبکه"), 3200),
+            Pair(I18n.t("نوع"), 1300),
+            Pair(I18n.t("ماهواره"), 2200),
+            Pair(I18n.t("فرکانس"), 1400),
+            Pair(I18n.t("پلاریته"), 1100),
+            Pair(I18n.t("سیمبل‌ریت"), 1400)
         )
 
         val hdrSb = StringBuilder()
@@ -284,8 +284,8 @@ object StorageManager {
         channels.forEachIndexed { idx, ch ->
             val rowIdx = idx + 1
             val name = ch.serviceName.ifBlank { I18n.f("شبکه {0}", rowIdx) }
-            val chType = if (ch.isRadio) I18n._("رادیویی") else I18n._("تلویزیونی")
-            val satName = ch.satelliteName.ifBlank { if (ch.satIndex > 0) I18n.f("ماهواره #{0}", ch.satIndex) else I18n._("نامشخص") }
+            val chType = if (ch.isRadio) I18n.t("رادیویی") else I18n.t("تلویزیونی")
+            val satName = ch.satelliteName.ifBlank { if (ch.satIndex > 0) I18n.f("ماهواره #{0}", ch.satIndex) else I18n.t("نامشخص") }
             val freq = if (ch.frequency > 0) ch.frequency.toString() else "-"
             val pol = "-"
             val sr = "-"
@@ -328,7 +328,7 @@ object StorageManager {
   $rowsSb
 </w:tbl>"""
 
-        val titleText = esc(I18n.f("لیست شبکه‌ها و مشخصات فرکانس رسیور {0}", stbModel.ifBlank { I18n._("متصل") }).trim())
+        val titleText = esc(I18n.f("لیست شبکه‌ها و مشخصات فرکانس رسیور {0}", stbModel.ifBlank { I18n.t("متصل") }).trim())
         val summaryText = esc(I18n.f("تعداد کل شبکه‌ها: {0}", channels.size))
 
         val docXml = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -375,27 +375,27 @@ object StorageManager {
 
         val sb = StringBuilder()
         sb.append("========================================================================================\n")
-        sb.append(I18n.f("           لیست جامع شبکه‌ها و مشخصات فرکانس رسیور {0}\n", stbModel.ifBlank { I18n._("متصل") }))
+        sb.append(I18n.f("           لیست جامع شبکه‌ها و مشخصات فرکانس رسیور {0}\n", stbModel.ifBlank { I18n.t("متصل") }))
         sb.append("========================================================================================\n")
         sb.append(I18n.f("تاریخ خروجی: {0}\n", dateDisplay))
         val tvCount = channels.count { !it.isRadio }
         val radioCount = channels.count { it.isRadio }
         sb.append(I18n.f("تعداد کل شبکه‌ها: {0}  (شبکه‌های تلویزیونی: {1} | شبکه‌های رادیویی: {2})\n", channels.size, tvCount, radioCount))
         sb.append("----------------------------------------------------------------------------------------\n")
-        sb.append(String.format(Locale.US, "%-6s | %-30s | %-12s | %-10s | %-8s\n", I18n._("ردیف"), I18n._("نام شبکه"), I18n._("نوع"), I18n._("کیفیت"), I18n._("وضعیت")))
+        sb.append(String.format(Locale.US, "%-6s | %-30s | %-12s | %-10s | %-8s\n", I18n.t("ردیف"), I18n.t("نام شبکه"), I18n.t("نوع"), I18n.t("کیفیت"), I18n.t("وضعیت")))
         sb.append("----------------------------------------------------------------------------------------\n")
 
         channels.forEachIndexed { idx, ch ->
             val num = if (ch.realChannelNum > 0) ch.realChannelNum else (idx + 1)
-            val typeStr = if (ch.isRadio) I18n._("رادیو") else I18n._("تلویزیون")
+            val typeStr = if (ch.isRadio) I18n.t("رادیو") else I18n.t("تلویزیون")
             val hdStr = if (ch.isHd) "HD" else "SD"
-            val lockStr = if (ch.isLocked) I18n._("قفل") else I18n._("آزاد")
+            val lockStr = if (ch.isLocked) I18n.t("قفل") else I18n.t("آزاد")
             val name = ch.serviceName.take(30)
             sb.append(String.format(Locale.US, "%-6d | %-30s | %-12s | %-10s | %-8s\n", num, name, typeStr, hdStr, lockStr))
         }
 
         sb.append("========================================================================================\n")
-        sb.append(I18n._("تولید شده توسط نرم‌افزار دسترس‌پذیر GMScreen\n"))
+        sb.append(I18n.t("تولید شده توسط نرم‌افزار دسترس‌پذیر GMScreen\n"))
 
         destFile.parentFile?.mkdirs()
         destFile.writeText(sb.toString(), Charsets.UTF_8)
@@ -603,10 +603,10 @@ object StorageManager {
         channels.forEachIndexed { idx, ch ->
             val num = if (ch.realChannelNum > 0) ch.realChannelNum else (idx + 1)
             val typeClass = if (ch.isRadio) "tag-radio" else "tag-tv"
-            val typeText = if (ch.isRadio) I18n._("رادیو") else I18n._("تلویزیون")
+            val typeText = if (ch.isRadio) I18n.t("رادیو") else I18n.t("تلویزیون")
             val hdBadge = if (ch.isHd) "<span class='tag tag-hd'>HD</span>" else "<span style='color: var(--text-secondary);'>SD</span>"
             val lockClass = if (ch.isLocked) "tag-locked" else "tag-free"
-            val lockText = if (ch.isLocked) I18n._("قفل") else I18n._("آزاد")
+            val lockText = if (ch.isLocked) I18n.t("قفل") else I18n.t("آزاد")
             sb.append("<tr>")
             sb.append("<td><strong>$num</strong></td>")
             sb.append("<td class='ch-name'>${ch.serviceName}</td>")

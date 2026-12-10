@@ -32,9 +32,9 @@ data class Channel(
 
     fun getDisplayName(indexInFiltered: Int, keepGlobalNum: Boolean): String {
         val num = if (keepGlobalNum && realChannelNum > 0) realChannelNum else indexInFiltered
-        val typeLabel = if (isRadio) I18n._("رادیو") else I18n._("کانال")
-        val hdLabel = if (isHd) I18n._("اچ‌دی") else I18n._("معمولی")
-        val lockLabel = if (isLocked) I18n._("قفل") else I18n._("آزاد")
+        val typeLabel = if (isRadio) I18n.t("رادیو") else I18n.t("کانال")
+        val hdLabel = if (isHd) I18n.t("اچ‌دی") else I18n.t("معمولی")
+        val lockLabel = if (isLocked) I18n.t("قفل") else I18n.t("آزاد")
         return "$typeLabel $num: $serviceName - $hdLabel - $lockLabel"
     }
 }

@@ -98,12 +98,12 @@ object StoragePermissionHelper {
             }
 
             MaterialAlertDialogBuilder(context)
-                .setTitle(I18n._("مجوز دسترسی به فایل‌ها و رسانه"))
-                .setMessage(I18n._("برای ضبط، ذخیره و نمایش فایل‌های صوتی و تصویری روی حافظه گوشی، لطفاً دسترسی به فایل‌ها و رسانه را تایید کنید."))
-                .setPositiveButton(I18n._("تایید و اعطای دسترسی")) { _, _ ->
+                .setTitle(I18n.t("مجوز دسترسی به فایل‌ها و رسانه"))
+                .setMessage(I18n.t("برای ضبط، ذخیره و نمایش فایل‌های صوتی و تصویری روی حافظه گوشی، لطفاً دسترسی به فایل‌ها و رسانه را تایید کنید."))
+                .setPositiveButton(I18n.t("تایید و اعطای دسترسی")) { _, _ ->
                     ActivityCompat.requestPermissions(context, perms, REQ_CODE_STORAGE)
                 }
-                .setNegativeButton(I18n._("انصراف")) { _, _ ->
+                .setNegativeButton(I18n.t("انصراف")) { _, _ ->
                     pendingCallback = null
                 }
                 .show()
@@ -114,12 +114,12 @@ object StoragePermissionHelper {
         if (!hasAllFilesAccess() && !appConfig.hasAskedAllFilesPermission) {
             appConfig.hasAskedAllFilesPermission = true
             MaterialAlertDialogBuilder(context)
-                .setTitle(I18n._("دسترسی مدیریت فایل‌های گوشی (پوشه GMScreen)"))
+                .setTitle(I18n.t("دسترسی مدیریت فایل‌های گوشی (پوشه GMScreen)"))
                 .setMessage(
-                    I18n._("برای ذخیره و دسترسی مستقیم به فایل‌ها در پوشه عمومی GMScreen در حافظه گوشی، ") +
-                        I18n._("لطفاً در صفحه بعد گزینه «اجازه دسترسی برای مدیریت همه فایل‌ها» را روشن کنید و سپس برگردید.")
+                    I18n.t("برای ذخیره و دسترسی مستقیم به فایل‌ها در پوشه عمومی GMScreen در حافظه گوشی، ") +
+                        I18n.t("لطفاً در صفحه بعد گزینه «اجازه دسترسی برای مدیریت همه فایل‌ها» را روشن کنید و سپس برگردید.")
                 )
-                .setPositiveButton(I18n._("باز کردن تنظیمات دسترسی")) { _, _ ->
+                .setPositiveButton(I18n.t("باز کردن تنظیمات دسترسی")) { _, _ ->
                     try {
                         val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
                             data = Uri.parse("package:${context.packageName}")
@@ -131,16 +131,16 @@ object StoragePermissionHelper {
                         } catch (_: Exception) {
                             Toast.makeText(
                                 context,
-                                I18n._("امکان باز کردن تنظیمات دسترسی حافظه وجود ندارد"),
+                                I18n.t("امکان باز کردن تنظیمات دسترسی حافظه وجود ندارد"),
                                 Toast.LENGTH_LONG
                             ).show()
                         }
                     }
                 }
-                .setNeutralButton(I18n._("ادامه در پوشه داخلی برنامه")) { _, _ ->
+                .setNeutralButton(I18n.t("ادامه در پوشه داخلی برنامه")) { _, _ ->
                     onGranted()
                 }
-                .setNegativeButton(I18n._("انصراف"), null)
+                .setNegativeButton(I18n.t("انصراف"), null)
                 .show()
             return
         }
@@ -166,7 +166,7 @@ object StoragePermissionHelper {
         } else {
             Toast.makeText(
                 context,
-                I18n._("بدون مجوز رسانه، دسترسی به پوشه عمومی GMScreen محدود است؛ از پوشه داخلی برنامه استفاده می‌شود"),
+                I18n.t("بدون مجوز رسانه، دسترسی به پوشه عمومی GMScreen محدود است؛ از پوشه داخلی برنامه استفاده می‌شود"),
                 Toast.LENGTH_LONG
             ).show()
             cb?.let {

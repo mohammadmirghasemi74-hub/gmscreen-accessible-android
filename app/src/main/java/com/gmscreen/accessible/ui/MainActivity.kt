@@ -196,17 +196,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun showExitConfirmationDialog() {
         MaterialAlertDialogBuilder(this)
-            .setTitle(I18n._("خروج از برنامه یا اجرا در پس‌زمینه"))
-            .setMessage(I18n._("آیا می‌خواهید برنامه برای اجرای زمان‌بندی‌های ضبط و اعلام صوتی تغییر کانال‌ها در پس‌زمینه فعال بماند، یا به طور کامل بسته شود؟"))
-            .setPositiveButton(I18n._("اجرا در پس‌زمینه (فعال ماندن)")) { _, _ ->
+            .setTitle(I18n.t("خروج از برنامه یا اجرا در پس‌زمینه"))
+            .setMessage(I18n.t("آیا می‌خواهید برنامه برای اجرای زمان‌بندی‌های ضبط و اعلام صوتی تغییر کانال‌ها در پس‌زمینه فعال بماند، یا به طور کامل بسته شود؟"))
+            .setPositiveButton(I18n.t("اجرا در پس‌زمینه (فعال ماندن)")) { _, _ ->
                 GMScreenApplication.instance.isBackgroundModePinned = true
                 com.gmscreen.accessible.service.GMScreenBackgroundService.startService(this)
-                val msg = I18n._("برنامه در پس‌زمینه فعال باقی ماند")
+                val msg = I18n.t("برنامه در پس‌زمینه فعال باقی ماند")
                 AccessibilityHelper.announce(btnActiveTab, msg)
                 android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show()
                 moveTaskToBack(true)
             }
-            .setNegativeButton(I18n._("خروج کامل از برنامه")) { _, _ ->
+            .setNegativeButton(I18n.t("خروج کامل از برنامه")) { _, _ ->
                 com.gmscreen.accessible.service.GMScreenBackgroundService.markExiting()
                 com.gmscreen.accessible.player.AudioStreamPlayer.stop()
                 com.gmscreen.accessible.player.StreamRecorderManager.flushAndCloseRecordingSync()
@@ -217,7 +217,7 @@ class MainActivity : AppCompatActivity() {
                 finishAffinity()
                 android.os.Process.killProcess(android.os.Process.myPid())
             }
-            .setNeutralButton(I18n._("انصراف"), null)
+            .setNeutralButton(I18n.t("انصراف"), null)
             .show()
     }
 
@@ -238,12 +238,12 @@ class MainActivity : AppCompatActivity() {
                         if (GMScreenApplication.instance.appConfig.soundCuesEnabled) {
                             AccessibilityHelper.playDisconnectSoundCue()
                         }
-                        val msg = I18n._("ارتباط با رسیور قطع شد. در حال تلاش برای اتصال هوشمند مجدد...")
+                        val msg = I18n.t("ارتباط با رسیور قطع شد. در حال تلاش برای اتصال هوشمند مجدد...")
                         AccessibilityHelper.announce(btnActiveTab, msg)
                         AccessibilityHelper.vibrateWarning(this@MainActivity)
                     }
                     is StbRepository.ReconnectEvent.Reconnected -> {
-                        val msg = I18n._("اتصال به رسیور مجدداً برقرار شد")
+                        val msg = I18n.t("اتصال به رسیور مجدداً برقرار شد")
                         AccessibilityHelper.announce(btnActiveTab, msg)
                         AccessibilityHelper.vibrateSuccess(this@MainActivity)
                         if (GMScreenApplication.instance.appConfig.soundCuesEnabled) {
@@ -254,7 +254,7 @@ class MainActivity : AppCompatActivity() {
                         if (GMScreenApplication.instance.appConfig.soundCuesEnabled) {
                             AccessibilityHelper.playDisconnectSoundCue()
                         }
-                        val msg = I18n._("برنامه نتوانست مجدداً به رسیور متصل شود؛ بازگشت به صفحه اتصال")
+                        val msg = I18n.t("برنامه نتوانست مجدداً به رسیور متصل شود؛ بازگشت به صفحه اتصال")
                         AccessibilityHelper.announce(btnActiveTab, msg)
                         AccessibilityHelper.vibrateWarning(this@MainActivity)
                         switchToTab(0)
@@ -323,7 +323,7 @@ class MainActivity : AppCompatActivity() {
                     switchToTab(which)
                     dialog.dismiss()
                 }
-                .setNegativeButton(I18n._("انصراف"), null)
+                .setNegativeButton(I18n.t("انصراف"), null)
                 .show()
         }
     }
@@ -349,7 +349,7 @@ class MainActivity : AppCompatActivity() {
 
         androidx.core.view.ViewCompat.addAccessibilityAction(
             btnActiveTab,
-            I18n._("خواندن گزارش وضعیت رسیور و برنامه")
+            I18n.t("خواندن گزارش وضعیت رسیور و برنامه")
         ) { _, _ ->
             com.gmscreen.accessible.util.StatusHelper.announceStatus(
                 this,
@@ -361,7 +361,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateActiveTabUi(position: Int) {
-        val title = tabTitles.getOrElse(position) { I18n._("سربرگ") }
+        val title = tabTitles.getOrElse(position) { I18n.t("سربرگ") }
         val buttonText = I18n.f("سربرگ فعال: {0} (برای تغییر کلیک کنید)", title)
         btnActiveTab.text = buttonText
         btnActiveTab.contentDescription = I18n.f("سربرگ فعال: {0}. برای تغییر سربرگ دو بار ضربه بزنید. برای شنیدن گزارش وضعیت رسیور و ضبط، لمس طولانی کنید.", title)

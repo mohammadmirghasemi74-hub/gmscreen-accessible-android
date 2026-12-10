@@ -54,11 +54,11 @@ class BackupFragment : Fragment() {
 
     private val methodKeys = listOf("auto", "ali_standard", "starsat_classic", "gx_mini", "universal_menu")
     private val methodLabels = arrayOf(
-        I18n._("۱. تشخیص خودکار هوشمند (توصیه‌شده)"),
-        I18n._("۲. رسیورهای مدیواستار و استارست سری جدید (USB + SAT + 1114)"),
-        I18n._("۳. رسیورهای استارست هایپر و ژئانت کلاسیک (USB + دکمه SAT)"),
-        I18n._("۴. رسیورهای چیپست GX و مدل‌های مینی (USB + کلید قرمز)"),
-        I18n._("۵. منوی همگانی رسیورها (Menu -> Right -> Down -> OK)")
+        I18n.t("۱. تشخیص خودکار هوشمند (توصیه‌شده)"),
+        I18n.t("۲. رسیورهای مدیواستار و استارست سری جدید (USB + SAT + 1114)"),
+        I18n.t("۳. رسیورهای استارست هایپر و ژئانت کلاسیک (USB + دکمه SAT)"),
+        I18n.t("۴. رسیورهای چیپست GX و مدل‌های مینی (USB + کلید قرمز)"),
+        I18n.t("۵. منوی همگانی رسیورها (Menu -> Right -> Down -> OK)")
     )
 
     override fun onCreateView(
@@ -87,22 +87,22 @@ class BackupFragment : Fragment() {
         btnHeader1.setOnClickListener {
             val isExpanded = layoutContent1.visibility == View.VISIBLE
             layoutContent1.visibility = if (isExpanded) View.GONE else View.VISIBLE
-            btnHeader1.text = I18n._("۱. پشتیبان‌گیری روی فلش رسیور (USB)  ") + if (isExpanded) "▶" else "▼"
-            AccessibilityHelper.announce(btnHeader1, if (isExpanded) I18n._("بخش ۱ بسته شد") else I18n._("بخش ۱ باز شد"))
+            btnHeader1.text = I18n.t("۱. پشتیبان‌گیری روی فلش رسیور (USB)  ") + if (isExpanded) "▶" else "▼"
+            AccessibilityHelper.announce(btnHeader1, if (isExpanded) I18n.t("بخش ۱ بسته شد") else I18n.t("بخش ۱ باز شد"))
         }
 
         btnHeader2.setOnClickListener {
             val isExpanded = layoutContent2.visibility == View.VISIBLE
             layoutContent2.visibility = if (isExpanded) View.GONE else View.VISIBLE
-            btnHeader2.text = I18n._("۲. ساخت و مشاهده پلی‌لیست‌های M3U  ") + if (isExpanded) "▶" else "▼"
-            AccessibilityHelper.announce(btnHeader2, if (isExpanded) I18n._("بخش ۲ بسته شد") else I18n._("بخش ۲ باز شد"))
+            btnHeader2.text = I18n.t("۲. ساخت و مشاهده پلی‌لیست‌های M3U  ") + if (isExpanded) "▶" else "▼"
+            AccessibilityHelper.announce(btnHeader2, if (isExpanded) I18n.t("بخش ۲ بسته شد") else I18n.t("بخش ۲ باز شد"))
         }
 
         btnHeader3.setOnClickListener {
             val isExpanded = layoutContent3.visibility == View.VISIBLE
             layoutContent3.visibility = if (isExpanded) View.GONE else View.VISIBLE
-            btnHeader3.text = I18n._("۳. ذخیره‌سازی کانال‌ها در گوشی (Word, TXT, ...)  ") + if (isExpanded) "▶" else "▼"
-            AccessibilityHelper.announce(btnHeader3, if (isExpanded) I18n._("بخش ۳ بسته شد") else I18n._("بخش ۳ باز شد"))
+            btnHeader3.text = I18n.t("۳. ذخیره‌سازی کانال‌ها در گوشی (Word, TXT, ...)  ") + if (isExpanded) "▶" else "▼"
+            AccessibilityHelper.announce(btnHeader3, if (isExpanded) I18n.t("بخش ۳ بسته شد") else I18n.t("بخش ۳ باز شد"))
         }
 
         setupUI()
@@ -123,19 +123,19 @@ class BackupFragment : Fragment() {
 
     private fun updateDeviceInfo() {
         val ip = repository.connectedIp.value
-        val model = repository.deviceModel.value.ifBlank { I18n._("رسیور متصل") }
+        val model = repository.deviceModel.value.ifBlank { I18n.t("رسیور متصل") }
         if (ip.isNotBlank()) {
             val fam = detectStbFamily(model)
             val famNames = mapOf(
-                "ali_standard" to I18n._("مدیواستار و استارست سری جدید (ALi)"),
-                "starsat_classic" to I18n._("استارست هایپر و ژئانت کلاسیک"),
-                "gx_mini" to I18n._("پردازنده‌های GX / سری مینی"),
-                "universal_menu" to I18n._("منوی همگانی")
+                "ali_standard" to I18n.t("مدیواستار و استارست سری جدید (ALi)"),
+                "starsat_classic" to I18n.t("استارست هایپر و ژئانت کلاسیک"),
+                "gx_mini" to I18n.t("پردازنده‌های GX / سری مینی"),
+                "universal_menu" to I18n.t("منوی همگانی")
             )
             val famStr = famNames[fam] ?: "ALi Standard"
             txtBackupDeviceInfo.text = I18n.f("مدل دستگاه متصل: {0} ({1}) - ساختار شناسایی‌شده: {2}", model, ip, famStr)
         } else {
-            txtBackupDeviceInfo.text = I18n._("مدل رسیور متصل: نامشخص (اتصال برقرار نیست)")
+            txtBackupDeviceInfo.text = I18n.t("مدل رسیور متصل: نامشخص (اتصال برقرار نیست)")
         }
     }
 
@@ -155,14 +155,14 @@ class BackupFragment : Fragment() {
             val curKey = appConfig.backupMethod
             val curIdx = methodKeys.indexOf(curKey).takeIf { it >= 0 } ?: 0
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle(I18n._("انتخاب دستور سخت‌افزاری پشتیبان‌گیری"))
+                .setTitle(I18n.t("انتخاب دستور سخت‌افزاری پشتیبان‌گیری"))
                 .setSingleChoiceItems(methodLabels, curIdx) { dialog, which ->
                     appConfig.backupMethod = methodKeys[which]
                     updateMethodButtonText()
                     AccessibilityHelper.announce(btnSelectBackupMethod, I18n.f("روش بکاپ‌گیری تنظیم شد: {0}", methodLabels[which]))
                     dialog.dismiss()
                 }
-                .setNegativeButton(I18n._("انصراف"), null)
+                .setNegativeButton(I18n.t("انصراف"), null)
                 .show()
         }
 
@@ -170,7 +170,7 @@ class BackupFragment : Fragment() {
         btnBackupStbUsb.setOnClickListener {
             val ip = repository.connectedIp.value
             if (ip.isBlank()) {
-                val err = I18n._("ابتدا به رسیور متصل شوید.")
+                val err = I18n.t("ابتدا به رسیور متصل شوید.")
                 AccessibilityHelper.announce(btnBackupStbUsb, err)
                 Toast.makeText(requireContext(), err, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -183,7 +183,7 @@ class BackupFragment : Fragment() {
                 curMethod
             }
 
-            val startingMsg = I18n._("در حال ارسال دستور هوشمند تهیه فایل پشتیبان بر روی فلش مموری رسیور...")
+            val startingMsg = I18n.t("در حال ارسال دستور هوشمند تهیه فایل پشتیبان بر روی فلش مموری رسیور...")
             txtStatus.visibility = View.VISIBLE
             txtStatus.text = startingMsg
             AccessibilityHelper.announce(btnBackupStbUsb, startingMsg)
@@ -210,7 +210,7 @@ class BackupFragment : Fragment() {
                             delay(500)
                             repository.sendRcuKey(RcuKey.EXIT)
                             withContext(Dispatchers.Main) {
-                                val doneMsg = I18n._("دستور بکاپ‌گیری با فرمت ALi به رسیور ارسال شد. فایل پشتیبان با پسوند sdx روی فلش مموری ایجاد شد.")
+                                val doneMsg = I18n.t("دستور بکاپ‌گیری با فرمت ALi به رسیور ارسال شد. فایل پشتیبان با پسوند sdx روی فلش مموری ایجاد شد.")
                                 txtStatus.text = doneMsg
                                 AccessibilityHelper.announce(btnBackupStbUsb, doneMsg)
                                 Toast.makeText(requireContext(), doneMsg, Toast.LENGTH_LONG).show()
@@ -228,7 +228,7 @@ class BackupFragment : Fragment() {
                             delay(500)
                             repository.sendRcuKey(RcuKey.EXIT)
                             withContext(Dispatchers.Main) {
-                                val doneMsg = I18n._("دستور بکاپ‌گیری هایپر و کلاسیک به رسیور ارسال شد.")
+                                val doneMsg = I18n.t("دستور بکاپ‌گیری هایپر و کلاسیک به رسیور ارسال شد.")
                                 txtStatus.text = doneMsg
                                 AccessibilityHelper.announce(btnBackupStbUsb, doneMsg)
                                 Toast.makeText(requireContext(), doneMsg, Toast.LENGTH_LONG).show()
@@ -246,7 +246,7 @@ class BackupFragment : Fragment() {
                             delay(500)
                             repository.sendRcuKey(RcuKey.EXIT)
                             withContext(Dispatchers.Main) {
-                                val doneMsg = I18n._("دستور بکاپ‌گیری چیپست GX به رسیور ارسال شد.")
+                                val doneMsg = I18n.t("دستور بکاپ‌گیری چیپست GX به رسیور ارسال شد.")
                                 txtStatus.text = doneMsg
                                 AccessibilityHelper.announce(btnBackupStbUsb, doneMsg)
                                 Toast.makeText(requireContext(), doneMsg, Toast.LENGTH_LONG).show()
@@ -264,7 +264,7 @@ class BackupFragment : Fragment() {
                             delay(3000)
                             repository.sendRcuKey(RcuKey.EXIT)
                             withContext(Dispatchers.Main) {
-                                val doneMsg = I18n._("دستور بکاپ‌گیری همگانی منو ارسال شد.")
+                                val doneMsg = I18n.t("دستور بکاپ‌گیری همگانی منو ارسال شد.")
                                 txtStatus.text = doneMsg
                                 AccessibilityHelper.announce(btnBackupStbUsb, doneMsg)
                                 Toast.makeText(requireContext(), doneMsg, Toast.LENGTH_LONG).show()
@@ -297,7 +297,7 @@ class BackupFragment : Fragment() {
             val channels = repository.channels.value
             val ip = repository.connectedIp.value
             if (channels.isEmpty() || ip.isBlank()) {
-                val msg = I18n._("لیست شبکه‌ها خالی است. ابتدا به رسیور متصل شوید.")
+                val msg = I18n.t("لیست شبکه‌ها خالی است. ابتدا به رسیور متصل شوید.")
                 AccessibilityHelper.announce(btnOpenPlaylistCreator, msg)
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -328,27 +328,27 @@ class BackupFragment : Fragment() {
     private fun openFormatSelectionDialog() {
         val channels = repository.channels.value
         if (channels.isEmpty()) {
-            val msg = I18n._("لیست کانال‌ها خالی است. ابتدا به رسیور متصل شده و لیست شبکه‌ها را دریافت کنید.")
+            val msg = I18n.t("لیست کانال‌ها خالی است. ابتدا به رسیور متصل شده و لیست شبکه‌ها را دریافت کنید.")
             AccessibilityHelper.announce(btnExportChannels, msg)
             Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             return
         }
 
         val formatOptions = arrayOf(
-            I18n._("۱. سند مایکروسافت ورد (.docx) - جدول زیبا و رسمی فرکانس‌ها و مشخصات"),
-            I18n._("۲. فایل متنی ساده (.txt) - جدول ستون‌بندی شده مناسب خواندن با صفحه‌خوان"),
-            I18n._("۳. فایل وب شیک و واکنش‌گرا (.html) - قالب مشکی اولد با فیلتر جستجوی لحظه‌ای"),
-            I18n._("۴. فایل داده ساختاریافته (.json) - مناسب برای بازگردانی و توسعه‌دهندگان")
+            I18n.t("۱. سند مایکروسافت ورد (.docx) - جدول زیبا و رسمی فرکانس‌ها و مشخصات"),
+            I18n.t("۲. فایل متنی ساده (.txt) - جدول ستون‌بندی شده مناسب خواندن با صفحه‌خوان"),
+            I18n.t("۳. فایل وب شیک و واکنش‌گرا (.html) - قالب مشکی اولد با فیلتر جستجوی لحظه‌ای"),
+            I18n.t("۴. فایل داده ساختاریافته (.json) - مناسب برای بازگردانی و توسعه‌دهندگان")
         )
 
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle(I18n._("انتخاب فرمت ذخیره‌سازی اطلاعات شبکه‌ها"))
+            .setTitle(I18n.t("انتخاب فرمت ذخیره‌سازی اطلاعات شبکه‌ها"))
             .setItems(formatOptions) { _, which ->
                 val (formatLabel, extName) = when (which) {
-                    0 -> Pair(I18n._("سند مایکروسافت ورد"), "docx")
-                    1 -> Pair(I18n._("فایل متنی ساده"), "txt")
-                    2 -> Pair(I18n._("فایل وب HTML"), "html")
-                    else -> Pair(I18n._("فایل داده JSON"), "json")
+                    0 -> Pair(I18n.t("سند مایکروسافت ورد"), "docx")
+                    1 -> Pair(I18n.t("فایل متنی ساده"), "txt")
+                    2 -> Pair(I18n.t("فایل وب HTML"), "html")
+                    else -> Pair(I18n.t("فایل داده JSON"), "json")
                 }
 
                 val waitMsg = I18n.f("در حال ذخیره‌سازی {0} از {1} شبکه...", formatLabel, channels.size)
@@ -382,7 +382,7 @@ class BackupFragment : Fragment() {
                     }
                 }
             }
-            .setNegativeButton(I18n._("انصراف"), null)
+            .setNegativeButton(I18n.t("انصراف"), null)
             .show()
     }
 
@@ -398,7 +398,7 @@ class BackupFragment : Fragment() {
         val btnSortOrder = dialogView.findViewById<MaterialButton>(R.id.btnToggleSortOrder)
         val btnClose = dialogView.findViewById<MaterialButton>(R.id.btnCloseDialog)
 
-        val title = if (isPlaylist) I18n._("مدیریت فایل‌های پلی‌لیست M3U") else I18n._("مدیریت فایل‌های ذخیره‌شده (Word, TXT, HTML, JSON)")
+        val title = if (isPlaylist) I18n.t("مدیریت فایل‌های پلی‌لیست M3U") else I18n.t("مدیریت فایل‌های ذخیره‌شده (Word, TXT, HTML, JSON)")
         txtTitle.text = title
 
         var isAscending = true
@@ -423,14 +423,14 @@ class BackupFragment : Fragment() {
             isAscending = !isAscending
             if (isAscending) {
                 fileList.sortWith(StorageManager.NATURAL_FILE_COMPARATOR)
-                btnSortOrder.text = I18n._("ترتیب: صعودی (۱ به آخر)")
-                btnSortOrder.contentDescription = I18n._("ترتیب فایل‌ها: صعودی از ۱ به آخر. برای تغییر به نزولی ضربه بزنید.")
-                AccessibilityHelper.announce(btnSortOrder, I18n._("ترتیب فایل‌ها به صورت صعودی از شماره ۱ مرتب شد."))
+                btnSortOrder.text = I18n.t("ترتیب: صعودی (۱ به آخر)")
+                btnSortOrder.contentDescription = I18n.t("ترتیب فایل‌ها: صعودی از ۱ به آخر. برای تغییر به نزولی ضربه بزنید.")
+                AccessibilityHelper.announce(btnSortOrder, I18n.t("ترتیب فایل‌ها به صورت صعودی از شماره ۱ مرتب شد."))
             } else {
                 fileList.sortWith(StorageManager.NATURAL_FILE_COMPARATOR.reversed())
-                btnSortOrder.text = I18n._("ترتیب: نزولی (آخر به ۱)")
-                btnSortOrder.contentDescription = I18n._("ترتیب فایل‌ها: نزولی از آخر به ۱. برای تغییر به صعودی ضربه بزنید.")
-                AccessibilityHelper.announce(btnSortOrder, I18n._("ترتیب فایل‌ها به صورت نزولی مرتب شد."))
+                btnSortOrder.text = I18n.t("ترتیب: نزولی (آخر به ۱)")
+                btnSortOrder.contentDescription = I18n.t("ترتیب فایل‌ها: نزولی از آخر به ۱. برای تغییر به صعودی ضربه بزنید.")
+                AccessibilityHelper.announce(btnSortOrder, I18n.t("ترتیب فایل‌ها به صورت نزولی مرتب شد."))
             }
             adapter.notifyDataSetChanged()
             recycler.scrollToPosition(0)
@@ -476,9 +476,9 @@ class BackupFragment : Fragment() {
             if (fileList.isEmpty()) return@setOnClickListener
             val count = fileList.size
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle(I18n._("حذف تمام فایل‌ها"))
+                .setTitle(I18n.t("حذف تمام فایل‌ها"))
                 .setMessage(I18n.f("آیا مطمئن هستید که می‌خواهید تمام {0} فایل موجود در این لیست را حذف کنید؟ این عمل غیرقابل بازگشت است.", count))
-                .setPositiveButton(I18n._("حذف همه")) { _, _ ->
+                .setPositiveButton(I18n.t("حذف همه")) { _, _ ->
                     var deletedCount = 0
                     for (f in fileList) {
                         if (f.delete()) deletedCount++
@@ -490,7 +490,7 @@ class BackupFragment : Fragment() {
                     AccessibilityHelper.announce(dialogView, delMsg)
                     Toast.makeText(requireContext(), delMsg, Toast.LENGTH_SHORT).show()
                 }
-                .setNegativeButton(I18n._("انصراف"), null)
+                .setNegativeButton(I18n.t("انصراف"), null)
                 .show()
         }
 
@@ -520,18 +520,18 @@ class BackupFragment : Fragment() {
         }
 
         val openLabel = when {
-            isPlaylist -> I18n._("۱. پخش در پلیرهای گوشی (VLC، MX Player و...)")
-            ext == "docx" -> I18n._("۱. باز کردن سند در مایکروسافت ورد")
-            ext == "txt" -> I18n._("۱. باز کردن فایل متنی در ویرایشگر")
-            ext in listOf("html", "htm") -> I18n._("۱. باز کردن و مشاهده در مرورگر گوشی")
-            ext == "json" -> I18n._("۱. مشاهده مشخصات فایل داده ساختاریافته")
-            else -> I18n._("۱. باز کردن فایل")
+            isPlaylist -> I18n.t("۱. پخش در پلیرهای گوشی (VLC، MX Player و...)")
+            ext == "docx" -> I18n.t("۱. باز کردن سند در مایکروسافت ورد")
+            ext == "txt" -> I18n.t("۱. باز کردن فایل متنی در ویرایشگر")
+            ext in listOf("html", "htm") -> I18n.t("۱. باز کردن و مشاهده در مرورگر گوشی")
+            ext == "json" -> I18n.t("۱. مشاهده مشخصات فایل داده ساختاریافته")
+            else -> I18n.t("۱. باز کردن فایل")
         }
 
         val options = arrayOf(
             openLabel,
-            I18n._("۲. اشتراک‌گذاری فایل (شبکه‌های اجتماعی، ایمیل یا بلوتوث)"),
-            I18n._("۳. حذف این فایل")
+            I18n.t("۲. اشتراک‌گذاری فایل (شبکه‌های اجتماعی، ایمیل یا بلوتوث)"),
+            I18n.t("۳. حذف این فایل")
         )
 
         MaterialAlertDialogBuilder(requireContext())
@@ -552,9 +552,9 @@ class BackupFragment : Fragment() {
                     }
                     2 -> {
                         MaterialAlertDialogBuilder(requireContext())
-                            .setTitle(I18n._("تأیید حذف فایل"))
+                            .setTitle(I18n.t("تأیید حذف فایل"))
                             .setMessage(I18n.f("آیا از حذف دائمی فایل \"{0}\" اطمینان دارید؟", file.name))
-                            .setPositiveButton(I18n._("بله، حذف شود")) { _, _ ->
+                            .setPositiveButton(I18n.t("بله، حذف شود")) { _, _ ->
                                 val deleted = file.delete()
                                 if (deleted) {
                                     val delMsg = I18n.f("فایل {0} حذف شد.", file.name)
@@ -562,18 +562,18 @@ class BackupFragment : Fragment() {
                                     Toast.makeText(requireContext(), delMsg, Toast.LENGTH_SHORT).show()
                                     onResult(true)
                                 } else {
-                                    Toast.makeText(requireContext(), I18n._("خطا در حذف فایل"), Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(requireContext(), I18n.t("خطا در حذف فایل"), Toast.LENGTH_SHORT).show()
                                     onResult(false)
                                 }
                             }
-                            .setNegativeButton(I18n._("انصراف")) { _, _ ->
+                            .setNegativeButton(I18n.t("انصراف")) { _, _ ->
                                 onResult(false)
                             }
                             .show()
                     }
                 }
             }
-            .setNegativeButton(I18n._("انصراف")) { _, _ ->
+            .setNegativeButton(I18n.t("انصراف")) { _, _ ->
                 onResult(false)
             }
             .show()
@@ -585,9 +585,9 @@ class BackupFragment : Fragment() {
         val sizeKb = (file.length() + 1023) / 1024
         val msg = I18n.f("این فایل پشتیبان شامل اطلاعات {0} شبکه است (حجم: {1} کیلوبایت).", count, sizeKb)
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle(I18n._("اطلاعات فایل پشتیبان JSON"))
+            .setTitle(I18n.t("اطلاعات فایل پشتیبان JSON"))
             .setMessage(msg)
-            .setPositiveButton(I18n._("متوجه شدم"), null)
+            .setPositiveButton(I18n.t("متوجه شدم"), null)
             .show()
         AccessibilityHelper.announce(requireView(), msg)
     }
@@ -616,9 +616,9 @@ class BackupFragment : Fragment() {
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(Intent.createChooser(intent, I18n._("اشتراک‌گذاری فایل")))
+            startActivity(Intent.createChooser(intent, I18n.t("اشتراک‌گذاری فایل")))
         } catch (e: Exception) {
-            Toast.makeText(requireContext(), I18n._("خطا در اشتراک‌گذاری"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), I18n.t("خطا در اشتراک‌گذاری"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -638,9 +638,9 @@ class BackupFragment : Fragment() {
 
         var playlistModeIndex = 0 // 0: تک‌تک (پیش‌فرض), 1: جامع, 2: هر دو
         val modeOptions = arrayOf(
-            I18n._("فایل‌های مجزا برای هر شبکه (تک‌تک)"),
-            I18n._("یک فایل جامع برای تمام شبکه‌ها"),
-            I18n._("هر دو حالت (مجزا و فایل جامع)")
+            I18n.t("فایل‌های مجزا برای هر شبکه (تک‌تک)"),
+            I18n.t("یک فایل جامع برای تمام شبکه‌ها"),
+            I18n.t("هر دو حالت (مجزا و فایل جامع)")
         )
 
         btnPlaylistMode.text = modeOptions[playlistModeIndex]
@@ -648,7 +648,7 @@ class BackupFragment : Fragment() {
 
         btnPlaylistMode.setOnClickListener {
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle(I18n._("حالت ساخت پلی‌لیست"))
+                .setTitle(I18n.t("حالت ساخت پلی‌لیست"))
                 .setSingleChoiceItems(modeOptions, playlistModeIndex) { dlg, which ->
                     playlistModeIndex = which
                     val selectedText = modeOptions[which]
@@ -657,15 +657,15 @@ class BackupFragment : Fragment() {
                     AccessibilityHelper.announce(btnPlaylistMode, selectedText)
                     dlg.dismiss()
                 }
-                .setNegativeButton(I18n._("انصراف"), null)
+                .setNegativeButton(I18n.t("انصراف"), null)
                 .show()
         }
 
         var channelTypeFilterIndex = 0 // 0: همه, 1: تلویزیون, 2: رادیو
         val filterOptions = arrayOf(
-            I18n._("همه شبکه‌ها (تلویزیون و رادیو)"),
-            I18n._("فقط شبکه‌های تلویزیونی"),
-            I18n._("فقط شبکه‌های رادیویی")
+            I18n.t("همه شبکه‌ها (تلویزیون و رادیو)"),
+            I18n.t("فقط شبکه‌های تلویزیونی"),
+            I18n.t("فقط شبکه‌های رادیویی")
         )
         btnChannelTypeFilter.text = filterOptions[channelTypeFilterIndex]
         btnChannelTypeFilter.contentDescription = I18n.f("نوع شبکه: {0}", filterOptions[channelTypeFilterIndex])
@@ -697,7 +697,7 @@ class BackupFragment : Fragment() {
 
         btnChannelTypeFilter.setOnClickListener {
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle(I18n._("انتخاب نوع شبکه‌ها"))
+                .setTitle(I18n.t("انتخاب نوع شبکه‌ها"))
                 .setSingleChoiceItems(filterOptions, channelTypeFilterIndex) { dlg, which ->
                     channelTypeFilterIndex = which
                     val opt = filterOptions[which]
@@ -709,7 +709,7 @@ class BackupFragment : Fragment() {
                     updateCountText()
                     dlg.dismiss()
                 }
-                .setNegativeButton(I18n._("انصراف"), null)
+                .setNegativeButton(I18n.t("انصراف"), null)
                 .show()
         }
 
@@ -730,12 +730,12 @@ class BackupFragment : Fragment() {
             AccessibilityHelper.announce(btnSelectAll, msg)
         }
 
-        btnDeselectAll.contentDescription = I18n._("لغو انتخاب همه شبکه‌ها")
+        btnDeselectAll.contentDescription = I18n.t("لغو انتخاب همه شبکه‌ها")
         btnDeselectAll.setOnClickListener {
             selectedSet.clear()
             adapter.notifyDataSetChanged()
             updateCountText()
-            val msg = I18n._("لغو انتخاب همه انجام شد")
+            val msg = I18n.t("لغو انتخاب همه انجام شد")
             AccessibilityHelper.announce(btnDeselectAll, msg)
         }
 
@@ -750,7 +750,7 @@ class BackupFragment : Fragment() {
 
         btnGenerate.setOnClickListener {
             if (selectedSet.isEmpty()) {
-                val err = I18n._("هیچ شبکه‌ای انتخاب نشده است.")
+                val err = I18n.t("هیچ شبکه‌ای انتخاب نشده است.")
                 AccessibilityHelper.announce(btnGenerate, err)
                 Toast.makeText(requireContext(), err, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -762,8 +762,8 @@ class BackupFragment : Fragment() {
             val selectedChannelsOrdered = allChannels.filter { selectedSet.contains(it) }
 
             btnGenerate.isEnabled = false
-            btnGenerate.text = I18n._("در حال ساخت پلی‌لیست...")
-            val progressMsg = I18n._("در حال تولید فایل‌های پلی‌لیست M3U و استعلام فرکانس‌ها...")
+            btnGenerate.text = I18n.t("در حال ساخت پلی‌لیست...")
+            val progressMsg = I18n.t("در حال تولید فایل‌های پلی‌لیست M3U و استعلام فرکانس‌ها...")
             AccessibilityHelper.announce(btnGenerate, progressMsg)
 
             viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
@@ -812,7 +812,7 @@ class BackupFragment : Fragment() {
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) {
                         btnGenerate.isEnabled = true
-                        btnGenerate.text = I18n._("ساخت پلی‌لیست")
+                        btnGenerate.text = I18n.t("ساخت پلی‌لیست")
                         val errMsg = I18n.f("خطا در ساخت پلی‌لیست: {0}", e.message)
                         Toast.makeText(requireContext(), errMsg, Toast.LENGTH_SHORT).show()
                         AccessibilityHelper.announce(btnGenerate, errMsg)
@@ -907,13 +907,13 @@ class BackupFragment : Fragment() {
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val ch = list[position]
-            val typeTag = if (ch.isRadio) I18n._("[رادیو]") else I18n._("[تلویزیون]")
+            val typeTag = if (ch.isRadio) I18n.t("[رادیو]") else I18n.t("[تلویزیون]")
             val label = String.format(Locale.US, "%03d - %s %s", position + 1, ch.serviceName, typeTag)
 
             holder.chk.text = label
             val isChecked = selectedSet.contains(ch)
             holder.chk.isChecked = isChecked
-            holder.chk.contentDescription = "$label: ${if (isChecked) I18n._("انتخاب شده") else I18n._("انتخاب نشده")}"
+            holder.chk.contentDescription = "$label: ${if (isChecked) I18n.t("انتخاب شده") else I18n.t("انتخاب نشده")}"
 
             holder.chk.setOnClickListener {
                 if (holder.chk.isChecked) {

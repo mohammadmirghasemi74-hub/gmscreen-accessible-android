@@ -55,17 +55,17 @@ object AppLogger {
                         val breadcrumbs = memoryLogs.takeLast(20).joinToString("\n")
                         val errorReport = buildString {
                             appendLine("==============================================================")
-                            appendLine(I18n._("گزارش خطای هوشمند GM Screen Accessible"))
+                            appendLine(I18n.t("گزارش خطای هوشمند GM Screen Accessible"))
                             appendLine(I18n.f("زمان وقوع: {0}", timeStr))
                             appendLine(I18n.f("دستگاه: {0} {1} (Android {2})", Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE))
                             appendLine(I18n.f("تگ خطا: {0}", tag))
                             appendLine(I18n.f("پیام خطا: {0}", message))
                             if (errStr.isNotBlank()) {
-                                appendLine(I18n._("جزئیات استک‌تریس:"))
+                                appendLine(I18n.t("جزئیات استک‌تریس:"))
                                 appendLine(errStr)
                             }
                             appendLine("--------------------------------------------------------------")
-                            appendLine(I18n._("رویدادهای اخیر سیستم قبل از بروز خطا (Context Breadcrumbs):"))
+                            appendLine(I18n.t("رویدادهای اخیر سیستم قبل از بروز خطا (Context Breadcrumbs):"))
                             appendLine(breadcrumbs)
                             appendLine("==============================================================")
                             appendLine()

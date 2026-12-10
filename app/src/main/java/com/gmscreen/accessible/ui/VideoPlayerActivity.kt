@@ -44,7 +44,7 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener, StreamRecorder
     private lateinit var btnToggleRecordInPlayer: MaterialButton
 
     private var exoPlayer: ExoPlayer? = null
-    private var channelName: String = I18n._("شبکه")
+    private var channelName: String = I18n.t("شبکه")
     private var serviceId: String = ""
 
     private val repository get() = GMScreenApplication.instance.repository
@@ -88,11 +88,11 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener, StreamRecorder
         btnClosePlayer = findViewById(R.id.btnClosePlayer)
         btnToggleRecordInPlayer = findViewById(R.id.btnToggleRecordInPlayer)
 
-        channelName = intent.getStringExtra("EXTRA_CHANNEL_NAME") ?: I18n._("شبکه")
+        channelName = intent.getStringExtra("EXTRA_CHANNEL_NAME") ?: I18n.t("شبکه")
         serviceId = intent.getStringExtra("EXTRA_SERVICE_ID") ?: ""
 
         btnClosePlayer.setOnClickListener {
-            AccessibilityHelper.announce(playerView, I18n._("بستن پخش‌کننده"))
+            AccessibilityHelper.announce(playerView, I18n.t("بستن پخش‌کننده"))
             finish()
         }
 
@@ -133,7 +133,7 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener, StreamRecorder
         val channel = repository.channels.value.find { it.serviceId == serviceId }
         val ip = repository.connectedIp.value
         if (channel == null || ip.isBlank()) {
-            Toast.makeText(this, I18n._("مشخصات شبکه جهت ضبط یافت نشد"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, I18n.t("مشخصات شبکه جهت ضبط یافت نشد"), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -164,7 +164,7 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener, StreamRecorder
                             AccessibilityHelper.announce(playerView, msg)
                             Toast.makeText(this@VideoPlayerActivity, msg, Toast.LENGTH_SHORT).show()
                         } else {
-                            Toast.makeText(this@VideoPlayerActivity, I18n._("خطا در شروع ضبط همزمان"), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@VideoPlayerActivity, I18n.t("خطا در شروع ضبط همزمان"), Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
@@ -174,8 +174,8 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener, StreamRecorder
 
     private fun updateRecordButtonUi(isRecording: Boolean) {
         if (isRecording) {
-            btnToggleRecordInPlayer.text = I18n._("■ توقف ضبط")
-            btnToggleRecordInPlayer.contentDescription = I18n._("توقف ضبط تصویری گوشی")
+            btnToggleRecordInPlayer.text = I18n.t("■ توقف ضبط")
+            btnToggleRecordInPlayer.contentDescription = I18n.t("توقف ضبط تصویری گوشی")
             btnToggleRecordInPlayer.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#CCB71C1C"))
             btnToggleRecordInPlayer.alpha = 0.9f
         } else {
@@ -207,7 +207,7 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener, StreamRecorder
         val ip = repository.connectedIp.value
         val channel = repository.channels.value.find { it.serviceId == serviceId }
         if (ip.isBlank() || channel == null) {
-            AccessibilityHelper.announce(playerView, I18n._("خطا در یافتن مشخصات شبکه"))
+            AccessibilityHelper.announce(playerView, I18n.t("خطا در یافتن مشخصات شبکه"))
             return
         }
 
@@ -248,7 +248,7 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener, StreamRecorder
                         play()
                     }
                 } else if (!isFinishing) {
-                    AccessibilityHelper.announce(playerView, I18n._("خطا در برقراری ارتباط استریم با رسیور"))
+                    AccessibilityHelper.announce(playerView, I18n.t("خطا در برقراری ارتباط استریم با رسیور"))
                 }
             }
         }
@@ -268,7 +268,7 @@ class VideoPlayerActivity : AppCompatActivity(), Player.Listener, StreamRecorder
     }
 
     override fun onPlayerError(error: PlaybackException) {
-        AccessibilityHelper.announce(playerView, I18n._("خطا در پخش تصویر یا صدای شبکه"))
+        AccessibilityHelper.announce(playerView, I18n.t("خطا در پخش تصویر یا صدای شبکه"))
     }
 
     override fun onRequestPermissionsResult(

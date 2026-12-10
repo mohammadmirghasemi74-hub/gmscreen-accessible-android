@@ -87,7 +87,7 @@ class ChannelsAdapter(
             txtName.text = channel.serviceName
             imgChannelType?.setImageResource(if (channel.isRadio) R.drawable.ic_radio_station else R.drawable.ic_tv_display)
 
-            val satText = if (channel.satelliteName.isNotBlank()) channel.satelliteName else I18n._("ماهواره")
+            val satText = if (channel.satelliteName.isNotBlank()) channel.satelliteName else I18n.t("ماهواره")
             val freqText = if (channel.frequency > 0) "${channel.frequency} MHz" else ""
             txtDetails.text = if (freqText.isNotBlank()) "$satText • $freqText" else satText
 
@@ -102,14 +102,14 @@ class ChannelsAdapter(
             }
 
             // Concise TalkBack announcement: no repetitive instructions
-            val typePrefix = if (channel.isRadio) I18n._("رادیو") else I18n._("کانال")
+            val typePrefix = if (channel.isRadio) I18n.t("رادیو") else I18n.t("کانال")
             val accessibilityDescription = buildString {
                 append(I18n.f("{0} {1}، {2}", typePrefix, displayNumber, channel.serviceName))
                 if (isCurrentlyPlaying) {
-                    append(I18n._("، در حال پخش"))
+                    append(I18n.t("، در حال پخش"))
                 }
-                if (channel.isHd) append(I18n._("، HD"))
-                if (channel.isScrambled) append(I18n._("، کارتی"))
+                if (channel.isHd) append(I18n.t("، HD"))
+                if (channel.isScrambled) append(I18n.t("، کارتی"))
             }
             itemView.contentDescription = accessibilityDescription
 
