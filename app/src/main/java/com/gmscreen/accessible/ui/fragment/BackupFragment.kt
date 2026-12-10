@@ -52,13 +52,39 @@ class BackupFragment : Fragment() {
     private val repository get() = GMScreenApplication.instance.repository
     private val appConfig by lazy { AppConfig(requireContext()) }
 
-    private val methodKeys = listOf("auto", "ali_standard", "starsat_classic", "gx_mini", "universal_menu")
-    private val methodLabels = arrayOf(
-        I18n.t("۱. تشخیص خودکار هوشمند (توصیه‌شده)"),
-        I18n.t("۲. رسیورهای مدیواستار و استارست سری جدید (USB + SAT + 1114)"),
-        I18n.t("۳. رسیورهای استارست هایپر و ژئانت کلاسیک (USB + دکمه SAT)"),
-        I18n.t("۴. رسیورهای چیپست GX و مدل‌های مینی (USB + کلید قرمز)"),
-        I18n.t("۵. منوی همگانی رسیورها (Menu -> Right -> Down -> OK)")
+    private val methodKeys = listOf("auto", "ali_standard", "starsat_classic", "ali_yellow", "gx_mini", "universal_menu")
+
+    private fun getMethodLabels(): Array<String> = arrayOf(
+        I18n.tr(
+            "۱. تشخیص خودکار هوشمند (توصیه‌شده)",
+            "1. Smart Auto-Detection (Recommended)",
+            "1. الكشف التلقائي الذكي (موصى به)"
+        ),
+        I18n.tr(
+            "۲. رسیورهای مدیواستار و استارست سری جدید (USB + SAT + 1114)",
+            "2. MediaStar & New StarSat ALi Forever (USB + SAT + 1114)",
+            "2. رسيفرات MediaStar وStarSat الحديثة (USB + SAT + 1114)"
+        ),
+        I18n.tr(
+            "۳. رسیورهای استارست هایپر و ژئانت کلاسیک (USB + دکمه SAT)",
+            "3. StarSat Hyper & Geant Classic (USB + SAT + OK)",
+            "3. رسيفرات StarSat Hyper وGeant الكلاسيكية (USB + SAT + OK)"
+        ),
+        I18n.tr(
+            "۴. رسیورهای تایگر، مدیااستار و منوی آپلود زرد (USB + کلید زرد + OK)",
+            "4. Tiger / MediaStar / StarSat Yellow Upload Menu (USB + Yellow + OK)",
+            "4. رسيفرات Tiger وMediaStar وStarSat قائمة الرفع الصفراء (USB + الأصفر + OK)"
+        ),
+        I18n.tr(
+            "۵. رسیورهای چیپست GX و مدل‌های مینی (USB + کلید قرمز)",
+            "5. GX Chipset & Mini Receivers (USB + Red + OK)",
+            "5. رسيفرات معالج GX والميني (USB + الأحمر + OK)"
+        ),
+        I18n.tr(
+            "۶. منوی همگانی رسیورها / Sunplus (Menu -> Right -> Down -> OK)",
+            "6. Universal / Sunplus Receiver Menu (Menu -> Right -> Down -> OK)",
+            "6. القائمة العامة للرسيفرات / Sunplus (Menu -> Right -> Down -> OK)"
+        )
     )
 
     override fun onCreateView(
@@ -116,9 +142,19 @@ class BackupFragment : Fragment() {
     private fun detectStbFamily(modelName: String): String {
         val model = modelName.lowercase()
         return when {
-            listOf("gx", "mini", "6605", "6621", "6628").any { it in model } -> "gx_mini"
+            listOf("gx", "mini", "6605", "6621", "6628", "6705", "pinacle", "icone").any { it in model } -> "gx_mini"
+            listOf("tiger", "t800", "t3000", "t8", "one million").any { it in model } -> "ali_yellow"
             listOf("hyper", "2000hd", "8800", "geant").any { it in model } -> "starsat_classic"
+            listOf("sunplus", "sp1506", "1506", "sp2507").any { it in model } -> "universal_menu"
             else -> "ali_standard"
+        }
+    }
+
+    private suspend fun exitToLiveChannels(presses: Int = 3) {
+        delay(4500)
+        repeat(presses) { idx ->
+            repository.sendRcuKey(RcuKey.EXIT)
+            if (idx < presses - 1) delay(800)
         }
     }
 
@@ -130,6 +166,7 @@ class BackupFragment : Fragment() {
             val famNames = mapOf(
                 "ali_standard" to I18n.t("مدیواستار و استارست سری جدید (ALi)"),
                 "starsat_classic" to I18n.t("استارست هایپر و ژئانت کلاسیک"),
+                "ali_yellow" to I18n.tr("تایگر / منوی آپلود زرد", "Tiger / Yellow Upload Menu", "Tiger / قائمة الرفع الصفراء"),
                 "gx_mini" to I18n.t("پردازنده‌های GX / سری مینی"),
                 "universal_menu" to I18n.t("منوی همگانی")
             )
@@ -141,10 +178,11 @@ class BackupFragment : Fragment() {
     }
 
     private fun updateMethodButtonText() {
+        val labels = getMethodLabels()
         val curKey = appConfig.backupMethod
         val idx = methodKeys.indexOf(curKey).takeIf { it >= 0 } ?: 0
-        btnSelectBackupMethod.text = methodLabels[idx]
-        btnSelectBackupMethod.contentDescription = I18n.f("روش بکاپ‌گیری سخت‌افزاری: {0}", methodLabels[idx])
+        btnSelectBackupMethod.text = labels[idx]
+        btnSelectBackupMethod.contentDescription = I18n.f("روش بکاپ‌گیری سخت‌افزاری: {0}", labels[idx])
     }
 
     private fun setupUI() {
@@ -153,14 +191,15 @@ class BackupFragment : Fragment() {
 
         // 1. Select hardware backup method
         btnSelectBackupMethod.setOnClickListener {
+            val labels = getMethodLabels()
             val curKey = appConfig.backupMethod
             val curIdx = methodKeys.indexOf(curKey).takeIf { it >= 0 } ?: 0
             MaterialAlertDialogBuilder(requireContext())
                 .setTitle(I18n.t("انتخاب دستور سخت‌افزاری پشتیبان‌گیری"))
-                .setSingleChoiceItems(methodLabels, curIdx) { dialog, which ->
+                .setSingleChoiceItems(labels, curIdx) { dialog, which ->
                     appConfig.backupMethod = methodKeys[which]
                     updateMethodButtonText()
-                    AccessibilityHelper.announce(btnSelectBackupMethod, I18n.f("روش بکاپ‌گیری تنظیم شد: {0}", methodLabels[which]))
+                    AccessibilityHelper.announce(btnSelectBackupMethod, I18n.f("روش بکاپ‌گیری تنظیم شد: {0}", labels[which]))
                     dialog.dismiss()
                 }
                 .setNegativeButton(I18n.t("انصراف"), null)
@@ -206,12 +245,13 @@ class BackupFragment : Fragment() {
                             repository.sendRcuKey(RcuKey.KEY_1)
                             delay(300)
                             repository.sendRcuKey(RcuKey.KEY_4)
-                            delay(3000)
-                            repository.sendRcuKey(RcuKey.EXIT)
-                            delay(500)
-                            repository.sendRcuKey(RcuKey.EXIT)
+                            exitToLiveChannels(3)
                             withContext(Dispatchers.Main) {
-                                val doneMsg = I18n.t("دستور بکاپ‌گیری با فرمت ALi به رسیور ارسال شد. فایل پشتیبان با پسوند sdx روی فلش مموری ایجاد شد.")
+                                val doneMsg = I18n.tr(
+                                    "دستور بکاپ‌گیری با فرمت ALi به رسیور ارسال شد. فایل پشتیبان با پسوند sdx روی فلش مموری ایجاد شد و پخش کانال‌ها بازگشت.",
+                                    "ALi SDX USB backup completed and returned to live TV.",
+                                    "تم إنشاء نسخة SDX على الفلاشة والعودة إلى البث المباشر."
+                                )
                                 txtStatus.text = doneMsg
                                 AccessibilityHelper.announce(btnBackupStbUsb, doneMsg)
                                 Toast.makeText(requireContext(), doneMsg, Toast.LENGTH_LONG).show()
@@ -224,12 +264,32 @@ class BackupFragment : Fragment() {
                             repository.sendRcuKey(RcuKey.SATELLITE)
                             delay(500)
                             repository.sendRcuKey(RcuKey.OK)
-                            delay(3000)
-                            repository.sendRcuKey(RcuKey.EXIT)
-                            delay(500)
-                            repository.sendRcuKey(RcuKey.EXIT)
+                            exitToLiveChannels(3)
                             withContext(Dispatchers.Main) {
-                                val doneMsg = I18n.t("دستور بکاپ‌گیری هایپر و کلاسیک به رسیور ارسال شد.")
+                                val doneMsg = I18n.tr(
+                                    "دستور بکاپ‌گیری هایپر و کلاسیک به رسیور ارسال شد و پخش کانال‌ها بازگشت.",
+                                    "Hyper/Classic USB backup sent and returned to live TV.",
+                                    "تم إرسال أمر النسخ الاحتياطي والعودة للبث المباشر."
+                                )
+                                txtStatus.text = doneMsg
+                                AccessibilityHelper.announce(btnBackupStbUsb, doneMsg)
+                                Toast.makeText(requireContext(), doneMsg, Toast.LENGTH_LONG).show()
+                            }
+                        }
+                        "ali_yellow" -> {
+                            // MediaStar / StarSat / Tiger Yellow Upload Menu (USB + YELLOW -> OK)
+                            repository.sendRcuKey(RcuKey.USB)
+                            delay(1500)
+                            repository.sendRcuKey(RcuKey.YELLOW)
+                            delay(700)
+                            repository.sendRcuKey(RcuKey.OK)
+                            exitToLiveChannels(3)
+                            withContext(Dispatchers.Main) {
+                                val doneMsg = I18n.tr(
+                                    "دستور بکاپ‌گیری با دکمه زرد آپلود ارسال شد و پخش کانال‌ها بازگشت.",
+                                    "Yellow-key USB upload backup sent and returned to live TV.",
+                                    "تم إرسال أمر النسخ بالزر الأصفر والعودة للبث المباشر."
+                                )
                                 txtStatus.text = doneMsg
                                 AccessibilityHelper.announce(btnBackupStbUsb, doneMsg)
                                 Toast.makeText(requireContext(), doneMsg, Toast.LENGTH_LONG).show()
@@ -242,19 +302,20 @@ class BackupFragment : Fragment() {
                             repository.sendRcuKey(RcuKey.RED)
                             delay(500)
                             repository.sendRcuKey(RcuKey.OK)
-                            delay(3000)
-                            repository.sendRcuKey(RcuKey.EXIT)
-                            delay(500)
-                            repository.sendRcuKey(RcuKey.EXIT)
+                            exitToLiveChannels(3)
                             withContext(Dispatchers.Main) {
-                                val doneMsg = I18n.t("دستور بکاپ‌گیری چیپست GX به رسیور ارسال شد.")
+                                val doneMsg = I18n.tr(
+                                    "دستور بکاپ‌گیری چیپست GX به رسیور ارسال شد و پخش کانال‌ها بازگشت.",
+                                    "GX chipset USB backup sent and returned to live TV.",
+                                    "تم إرسال أمر النسخ لمعالج GX والعودة للبث المباشر."
+                                )
                                 txtStatus.text = doneMsg
                                 AccessibilityHelper.announce(btnBackupStbUsb, doneMsg)
                                 Toast.makeText(requireContext(), doneMsg, Toast.LENGTH_LONG).show()
                             }
                         }
                         else -> {
-                            // Universal Menu (Menu -> Right -> Down -> OK)
+                            // Universal / Sunplus Menu (Menu -> Right -> Down -> OK)
                             repository.sendRcuKey(RcuKey.MENU)
                             delay(1000)
                             repository.sendRcuKey(RcuKey.RIGHT)
@@ -262,10 +323,13 @@ class BackupFragment : Fragment() {
                             repository.sendRcuKey(RcuKey.DOWN)
                             delay(400)
                             repository.sendRcuKey(RcuKey.OK)
-                            delay(3000)
-                            repository.sendRcuKey(RcuKey.EXIT)
+                            exitToLiveChannels(3)
                             withContext(Dispatchers.Main) {
-                                val doneMsg = I18n.t("دستور بکاپ‌گیری همگانی منو ارسال شد.")
+                                val doneMsg = I18n.tr(
+                                    "دستور بکاپ‌گیری همگانی منو ارسال شد و پخش کانال‌ها بازگشت.",
+                                    "Universal menu USB backup sent and returned to live TV.",
+                                    "تم إرسال أمر النسخ العام والعودة للبث المباشر."
+                                )
                                 txtStatus.text = doneMsg
                                 AccessibilityHelper.announce(btnBackupStbUsb, doneMsg)
                                 Toast.makeText(requireContext(), doneMsg, Toast.LENGTH_LONG).show()

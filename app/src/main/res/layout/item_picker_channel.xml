@@ -60,7 +60,7 @@
         android:layout_height="wrap_content"
         android:background="@drawable/badge_playing_pill"
         android:text="@string/xml_selected"
-        android:textColor="@color/accent_green"
+        android:textColor="@color/white"
         android:textSize="11sp"
         android:textStyle="bold"
         android:paddingHorizontal="8dp"

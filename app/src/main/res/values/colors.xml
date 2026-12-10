@@ -18,7 +18,7 @@
 
     <!-- Brand Accents (Crisp on Light & Dark) -->
     <color name="primary">#FF0284C7</color>
-    <color name="primary_light">#FF0EA5E9</color>
+    <color name="primary_light">#FF0284C7</color>
     <color name="primary_variant">#FF0369A1</color>
     <color name="primary_container">#FFE0F2FE</color>
     <color name="secondary">#FFD97706</color>

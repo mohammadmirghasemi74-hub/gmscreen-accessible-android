@@ -87,7 +87,7 @@
     <string name="dock_info">Info</string>
     <string name="now_playing_idle">NOW PLAYING: No active channel yet</string>
     <string name="studio_title">GM Screen Studio</string>
-    <string name="studio_ver_badge">v2.5</string>
+    <string name="studio_ver_badge">v2.5.2</string>
     <string name="xml_nav_back">Return to App</string>
     <string name="xml_sample_ch_num">001 - Channel One [TV]</string>
     <string name="xml_color_blue">Blue</string>

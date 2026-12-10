@@ -748,19 +748,7 @@ class StbClient {
         if (!isConnected) return@withContext false
         lastUserCmdTime = System.currentTimeMillis()
 
-        var curLive = getControlSettings(timeoutMs = 2500)
-        val desiredPm = settings["PowerMode"]?.toString()?.toIntOrNull()
-        val initialPm = curLive?.get("PowerMode")?.toString()?.toIntOrNull()
-
-        // If waking from Standby (0 -> 1), send 1041 first so the STB becomes responsive for 1050/1051/1053
-        if (desiredPm == 1 && (curLive == null || initialPm == 0)) {
-            val wokenPm = togglePowerMode()
-            if (wokenPm == null) {
-                AppLogger.w("StbClient", "saveStbSettings: Request 1041 (wake PowerMode) failed")
-                return@withContext false
-            }
-            curLive = getControlSettings(timeoutMs = 2500) ?: curLive
-        }
+        val curLive = getControlSettings(timeoutMs = 2500)
 
         val sleepSw = parseIntFlag(settings["SleepSwitch"])
         val sleepTm = settings["SleepTime"]?.toString()?.toIntOrNull() ?: 0
@@ -791,16 +779,7 @@ class StbClient {
             toggleScreenLock()
         }
 
-        val currentPmAfter = curLive?.get("PowerMode")?.toString()?.toIntOrNull()
-        if (desiredPm == 0 && (currentPmAfter == null || currentPmAfter != 0)) {
-            val newPm = togglePowerMode()
-            if (newPm == null) {
-                AppLogger.w("StbClient", "saveStbSettings: Request 1041 (enter Standby) failed")
-                return@withContext false
-            }
-        }
-
-        AppLogger.i("StbClient", "saveStbSettings: 1050/1051/1053/1041 applied successfully")
+        AppLogger.i("StbClient", "saveStbSettings: 1050/1051/1053 applied successfully")
         true
     }
 

@@ -240,7 +240,7 @@ class ChannelsFragment : Fragment() {
                 val audFmt = appConfig.audioRecFormat.uppercase()
                 btnToggleRecordAudioInBar.text = I18n.f("● ضبط ({0})", audFmt)
                 btnToggleRecordAudioInBar.contentDescription = I18n.f("شروع ضبط صوتی با فرمت {0} روی حافظه گوشی", audFmt)
-                btnToggleRecordAudioInBar.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.card_bg))
+                btnToggleRecordAudioInBar.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.accent_red))
             }
         }
         if (::btnDockRecVideo.isInitialized && ::btnDockRecAudio.isInitialized) {

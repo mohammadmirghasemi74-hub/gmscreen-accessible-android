@@ -108,7 +108,9 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSelectBackupMethod"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:paddingVertical="10dp"
                         android:text="@string/xml_backup_auto_opt"
                         android:contentDescription="@string/xml_acc_backup_method"
                         android:textColor="@color/white"

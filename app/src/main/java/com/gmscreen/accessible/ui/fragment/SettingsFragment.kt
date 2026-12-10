@@ -78,9 +78,9 @@ class SettingsFragment : Fragment() {
             ),
             Pair(
                 I18n.tr(
-                    "۳. تنظیمات رسیور (تایمر خواب، حالت پاور و کنترل والدین)",
-                    "3. STB Hardware Settings (Sleep Timer, Power & Parental Control)",
-                    "3. إعدادات الرسيفر (مؤقت النوم، الطاقة والرقابة الأبوية)"
+                    "۳. تنظیمات رسیور (تایمر خواب، قفل صفحه و کنترل والدین)",
+                    "3. STB Hardware Settings (Sleep Timer, Screen Lock & Parental Control)",
+                    "3. إعدادات الرسيفر (مؤقت النوم، قفل الشاشة والرقابة الأبوية)"
                 ),
                 ::openStbSettingsDialog
             ),
@@ -467,7 +467,6 @@ class SettingsFragment : Fragment() {
         } else {
             appConfig.sleepTimerMinutes
         }
-        var draftPower = live?.get("PowerMode")?.toString()?.toIntOrNull() ?: appConfig.powerMode
         var draftScreenLock = live?.get("ScreenLock")?.toString()?.toIntOrNull()
             ?: if (appConfig.screenLock) 1 else 0
         var draftPasswordLock = live?.get("PasswordLock")?.toString()?.toIntOrNull() ?: 0
@@ -513,36 +512,13 @@ class SettingsFragment : Fragment() {
                 .show()
         }
 
-        // 2. Power Mode (Single clean toggle applied on Save via Request 1041)
-        addToggleSettingRow(
-            contentLayout,
-            I18n.tr(
-                "۲. وضعیت برق / استندبای رسیور (Power Mode)",
-                "2. Receiver Power / Standby Mode",
-                "٢. وضع التشغيل / الاستعداد للرسيفر (Power Mode)"
-            ),
-            draftPower == 1,
-            onText = I18n.tr(
-                "روشن / فعال (Power On - 1)",
-                "Powered On / Active (1)",
-                "قيد التشغيل / نشط (1)"
-            ),
-            offText = I18n.tr(
-                "آماده‌به‌کار / استندبای (Standby - 0)",
-                "Standby / Off (0)",
-                "وضع الاستعداد / إيقاف (0)"
-            )
-        ) { isNormal ->
-            draftPower = if (isNormal) 1 else 0
-        }
-
-        // 3. Parental Control & Locks (PIN protected)
+        // 2. Parental Control & Locks (PIN protected + Screen Lock)
         val getLocksSummary = {
             val count = draftScreenLock + draftPasswordLock + draftSettingsLock + draftEditChannelLock + draftInstallationLock
             val ageStr = if (draftAgeRating > 0) I18n.t("، رده سنی فعال") else ""
             if (count == 0 && draftAgeRating == 0) I18n.t("بدون قفل فعال (برای تغییر کلیک کنید)") else I18n.f("{0} قفل فعال{1} (برای تغییر کلیک کنید)", count, ageStr)
         }
-        addSettingRow(contentLayout, I18n.t("۳. کنترل والدین و قفل‌های رسیور (Parental Control)"), getLocksSummary()) { txtVal, row ->
+        addSettingRow(contentLayout, I18n.t("۲. کنترل والدین و قفل‌های رسیور (Parental Control)"), getLocksSummary()) { txtVal, row ->
             openParentalControlPinDialog(
                 draftScreenLock,
                 draftPasswordLock,
@@ -568,7 +544,6 @@ class SettingsFragment : Fragment() {
             .setView(scrollView)
             .setPositiveButton(I18n.t("ذخیره در رسیور")) { _, _ ->
                 appConfig.sleepTimerMinutes = draftSleep
-                appConfig.powerMode = draftPower
                 appConfig.screenLock = (draftScreenLock == 1)
                 appConfig.settingsLock = (draftSettingsLock == 1)
                 appConfig.editChannelLock = (draftEditChannelLock == 1)
@@ -578,7 +553,6 @@ class SettingsFragment : Fragment() {
                 val payload = mapOf(
                     "SleepSwitch" to (if (draftSleep > 0) "1" else "0"),
                     "SleepTime" to draftSleep.toString(),
-                    "PowerMode" to draftPower.toString(),
                     "ScreenLock" to draftScreenLock.toString(),
                     "PasswordLock" to draftPasswordLock.toString(),
                     "ServiceLock" to liveServiceLock.toString(),
