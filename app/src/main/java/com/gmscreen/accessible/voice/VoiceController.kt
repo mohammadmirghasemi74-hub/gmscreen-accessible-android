@@ -26,13 +26,23 @@ class VoiceController(
         fun onResults(candidates: List<String>)
         fun onError(errorMessage: String)
         fun onRmsChanged(rmsdB: Float) {}
+        fun onFallbackSpeechDialog(localeTag: String) {}
     }
 
     private var speechRecognizer: SpeechRecognizer? = null
     private var isListening: Boolean = false
+    private var hasReceivedReadyOrError: Boolean = false
     private val mainHandler = Handler(Looper.getMainLooper())
     private var audioManager: AudioManager? = null
     private var audioFocusRequest: AudioFocusRequest? = null
+    private val readyWatchdog = Runnable {
+        if (isListening && !hasReceivedReadyOrError) {
+            Log.w(TAG, "SpeechRecognizer did not respond within timeout; falling back to system dialog")
+            isListening = false
+            abandonAudioFocus()
+            listener.onFallbackSpeechDialog(speechLocaleTag())
+        }
+    }
 
     companion object {
         private const val TAG = "VoiceController"
@@ -101,15 +111,24 @@ class VoiceController(
 
     fun startListening() {
         mainHandler.post {
+            val sttLang = speechLocaleTag()
+            if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+                Log.w(TAG, "SpeechRecognizer service unavailable; requesting dialog fallback")
+                listener.onFallbackSpeechDialog(sttLang)
+                return@post
+            }
             try {
+                mainHandler.removeCallbacks(readyWatchdog)
+                try {
+                    speechRecognizer?.destroy()
+                } catch (_: Exception) {}
+                speechRecognizer = null
+
                 requestAudioFocus()
 
-                if (speechRecognizer == null) {
-                    speechRecognizer = SpeechRecognizer.createSpeechRecognizer(context)
-                    speechRecognizer?.setRecognitionListener(this)
-                }
+                speechRecognizer = SpeechRecognizer.createSpeechRecognizer(context)
+                speechRecognizer?.setRecognitionListener(this)
 
-                val sttLang = speechLocaleTag()
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE, sttLang)
@@ -123,19 +142,23 @@ class VoiceController(
                     putExtra("android.speech.extra.DICTATION_MODE", false)
                 }
 
-                speechRecognizer?.startListening(intent)
+                hasReceivedReadyOrError = false
                 isListening = true
+                speechRecognizer?.startListening(intent)
+                mainHandler.postDelayed(readyWatchdog, 2500L)
             } catch (e: Exception) {
                 Log.e(TAG, "Error starting voice recognition: ${e.message}")
+                mainHandler.removeCallbacks(readyWatchdog)
                 isListening = false
                 abandonAudioFocus()
-                listener.onError(I18n.tr("خطا در راه‌اندازی ضبط صدا", "Error starting speech recognition", "خطأ في بدء التعرف الصوتي"))
+                listener.onFallbackSpeechDialog(sttLang)
             }
         }
     }
 
     fun stopListening() {
         mainHandler.post {
+            mainHandler.removeCallbacks(readyWatchdog)
             try {
                 speechRecognizer?.stopListening()
             } catch (e: Exception) {
@@ -148,6 +171,7 @@ class VoiceController(
 
     fun destroy() {
         mainHandler.post {
+            mainHandler.removeCallbacks(readyWatchdog)
             try {
                 speechRecognizer?.destroy()
                 speechRecognizer = null
@@ -160,10 +184,14 @@ class VoiceController(
     }
 
     override fun onReadyForSpeech(params: Bundle?) {
+        hasReceivedReadyOrError = true
+        mainHandler.removeCallbacks(readyWatchdog)
         listener.onReady()
     }
 
     override fun onBeginningOfSpeech() {
+        hasReceivedReadyOrError = true
+        mainHandler.removeCallbacks(readyWatchdog)
         listener.onListening()
     }
 
@@ -174,13 +202,21 @@ class VoiceController(
     override fun onBufferReceived(buffer: ByteArray?) {}
 
     override fun onEndOfSpeech() {
+        hasReceivedReadyOrError = true
+        mainHandler.removeCallbacks(readyWatchdog)
         isListening = false
         abandonAudioFocus()
     }
 
     override fun onError(error: Int) {
+        hasReceivedReadyOrError = true
+        mainHandler.removeCallbacks(readyWatchdog)
         isListening = false
         abandonAudioFocus()
+        if (error == SpeechRecognizer.ERROR_CLIENT) {
+            listener.onFallbackSpeechDialog(speechLocaleTag())
+            return
+        }
         val message = when (error) {
             SpeechRecognizer.ERROR_AUDIO -> I18n.tr("خطای ضبط صدا", "Audio recording error", "خطأ في تسجيل الصوت")
             SpeechRecognizer.ERROR_CLIENT -> I18n.tr("خطای داخلی سرویس گفتار", "Speech service client error", "خطأ داخلي في خدمة التعرف الصوتي")
@@ -197,6 +233,8 @@ class VoiceController(
     }
 
     override fun onResults(results: Bundle?) {
+        hasReceivedReadyOrError = true
+        mainHandler.removeCallbacks(readyWatchdog)
         isListening = false
         abandonAudioFocus()
         val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf()

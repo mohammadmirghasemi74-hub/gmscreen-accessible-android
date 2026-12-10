@@ -94,4 +94,79 @@ object JalaliCalendar {
         val cleanExt = if (ext.startsWith(".")) ext else ".$ext"
         return "گزارش_سیستم_${jd}_${mName}_${jy}_ساعت_${hour}_و_${minute}$cleanExt"
     }
+
+    fun isJalaliLeapYear(jy: Int): Boolean {
+        val breaks = intArrayOf(1, 5, 9, 13, 17, 22, 26, 30)
+        val mod = ((jy - 474) % 128 + 128) % 128
+        val rem33 = ((jy + 2346) % 33 + 33) % 33
+        return rem33 in breaks || mod == 0
+    }
+
+    fun daysInJalaliMonth(jy: Int, jm: Int): Int {
+        return when {
+            jm in 1..6 -> 31
+            jm in 7..11 -> 30
+            jm == 12 -> if (isJalaliLeapYear(jy)) 30 else 29
+            else -> 30
+        }
+    }
+
+    fun daysInGregorianMonth(gy: Int, gm: Int): Int {
+        val cal = Calendar.getInstance()
+        cal.set(Calendar.YEAR, gy)
+        cal.set(Calendar.MONTH, (gm - 1).coerceIn(0, 11))
+        cal.set(Calendar.DAY_OF_MONTH, 1)
+        return cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+    }
+
+    fun jalaliToGregorian(jy: Int, jm: Int, jd: Int): Triple<Int, Int, Int> {
+        var jYear = jy - 979
+        val jMonth = jm - 1
+        val jDay = jd - 1
+        var jDayNo = 365 * jYear + (jYear / 33) * 8 + ((jYear % 33 + 3) / 4)
+        for (i in 0 until jMonth) {
+            jDayNo += if (i < 6) 31 else 30
+        }
+        jDayNo += jDay
+
+        var gDayNo = jDayNo + 79
+        var gy = 1600 + 400 * (gDayNo / 146097)
+        gDayNo %= 146097
+        var leap = true
+        if (gDayNo >= 36525) {
+            gDayNo--
+            gy += 100 * (gDayNo / 36524)
+            gDayNo %= 36524
+            if (gDayNo >= 365) {
+                gDayNo++
+            } else {
+                leap = false
+            }
+        }
+        gy += 4 * (gDayNo / 1461)
+        gDayNo %= 1461
+        if (gDayNo >= 366) {
+            leap = false
+            gDayNo--
+            gy += gDayNo / 365
+            gDayNo %= 365
+        }
+        val gDm = intArrayOf(31, if (leap) 29 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+        var gmIdx = 0
+        while (gmIdx < 12 && gDayNo >= gDm[gmIdx]) {
+            gDayNo -= gDm[gmIdx]
+            gmIdx++
+        }
+        return Triple(gy, gmIdx + 1, gDayNo + 1)
+    }
+
+    fun formatDateLabel(gy: Int, gm: Int, gd: Int, useJalali: Boolean): String {
+        return if (useJalali) {
+            val (jy, jm, jd) = gregorianToJalali(gy, gm, gd)
+            val mName = if (jm in 1..12) JALALI_MONTH_NAMES[jm] else "%02d".format(jm)
+            "$jd $mName $jy (%04d-%02d-%02d)".format(jy, jm, jd)
+        } else {
+            "%04d-%02d-%02d".format(gy, gm, gd)
+        }
+    }
 }

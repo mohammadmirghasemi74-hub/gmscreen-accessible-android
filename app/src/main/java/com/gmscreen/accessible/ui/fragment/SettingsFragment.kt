@@ -64,19 +64,106 @@ class SettingsFragment : Fragment() {
         containerSettingsList.removeAllViews()
 
         val categories = listOf(
-            Pair(I18n.t("۰. تنظیمات عمومی برنامه (زبان برنامه و تم ظاهری)"), ::openGeneralSettingsDialog),
-            Pair(I18n.t("۱. مشخصات و وضعیت سخت‌افزاری رسیور (STB Information)"), ::openStbInfoDialog),
-            Pair(I18n.t("۲. تنظیمات رسیور (تایمر خواب، حالت پاور و کنترل والدین)"), ::openStbSettingsDialog),
-            Pair(I18n.t("۳. تغییر رمز عبور رسیور (Parental PIN)"), ::openChangePasswordDialog),
-            Pair(I18n.t("۴. تنظیمات جامع ضبط و ذخیره‌سازی در گوشی (Recordings)"), ::openRecordingSettingsDialog),
-            Pair(I18n.t("۵. تنظیمات راهنمای برنامه‌ها و اعلام خودکار (EPG & Announcements)"), ::openEpgSettingsDialog),
-            Pair(I18n.t("۶. تنظیمات کنترل صوتی (Voice Assistant)"), ::openVoiceSettingsDialog),
-            Pair(I18n.t("۷. تنظیمات پنل دسترسی سریع رسیور (Quick Access)"), ::openQuickAccessSettingsDialog),
-            Pair(I18n.t("۸. تنظیمات دسترس‌پذیری، ویبره و خروجی صدا (Accessibility)"), ::openAccessibilitySettingsDialog),
-            Pair(I18n.t("۹. تنظیمات اعلان‌ها و هشدارها (Notifications)"), ::openNotificationSettingsDialog),
-            Pair(I18n.t("۱۰. کتابچه راهنمای جامع کاربری نرم‌افزار"), ::openHelpBrowser),
-            Pair(I18n.t("۱۱. راهنمای کامل فرامین صوتی"), ::openVoiceHelpBrowser),
-            Pair(I18n.t("۱۲. درباره نرم‌افزار و مشخصات سازنده"), ::openAboutBrowser)
+            Pair(
+                I18n.t("۱. مشخصات و وضعیت سخت‌افزاری رسیور (STB Information)"),
+                ::openStbInfoDialog
+            ),
+            Pair(
+                I18n.tr(
+                    "۲. تنظیمات عمومی برنامه (زبان برنامه و تم ظاهری)",
+                    "2. General Settings (App Language & Visual Theme)",
+                    "2. الإعدادات العامة (اللغة والمظهر)"
+                ),
+                ::openGeneralSettingsDialog
+            ),
+            Pair(
+                I18n.tr(
+                    "۳. تنظیمات رسیور (تایمر خواب، حالت پاور و کنترل والدین)",
+                    "3. STB Hardware Settings (Sleep Timer, Power & Parental Control)",
+                    "3. إعدادات الرسيفر (مؤقت النوم، الطاقة والرقابة الأبوية)"
+                ),
+                ::openStbSettingsDialog
+            ),
+            Pair(
+                I18n.tr(
+                    "۴. تغییر رمز عبور رسیور (Parental PIN)",
+                    "4. Change Receiver Parental PIN",
+                    "4. تغيير رمز القفل الأبوي للرسيفر"
+                ),
+                ::openChangePasswordDialog
+            ),
+            Pair(
+                I18n.tr(
+                    "۵. تنظیمات جامع ضبط و ذخیره‌سازی در گوشی (Recordings)",
+                    "5. Phone Recording & Storage Settings",
+                    "5. إعدادات التسجيل والتخزين على الهاتف"
+                ),
+                ::openRecordingSettingsDialog
+            ),
+            Pair(
+                I18n.tr(
+                    "۶. تنظیمات راهنمای برنامه‌ها و اعلام خودکار (EPG & Announcements)",
+                    "6. EPG Guide & Auto-Announcement Settings",
+                    "6. إعدادات دليل البرامج والإعلان التلقائي"
+                ),
+                ::openEpgSettingsDialog
+            ),
+            Pair(
+                I18n.tr(
+                    "۷. تنظیمات کنترل صوتی (Voice Assistant)",
+                    "7. Voice Assistant Settings",
+                    "7. إعدادات المساعد الصوتي"
+                ),
+                ::openVoiceSettingsDialog
+            ),
+            Pair(
+                I18n.tr(
+                    "۸. تنظیمات پنل دسترسی سریع رسیور (Quick Access)",
+                    "8. Quick Access Panel Settings",
+                    "8. إعدادات لوحة الوصول السريع"
+                ),
+                ::openQuickAccessSettingsDialog
+            ),
+            Pair(
+                I18n.tr(
+                    "۹. تنظیمات دسترس‌پذیری، ویبره و خروجی صدا (Accessibility)",
+                    "9. Accessibility, Haptics & Audio Settings",
+                    "9. إعدادات إمكانية الوصول والاهتزاز والصوت"
+                ),
+                ::openAccessibilitySettingsDialog
+            ),
+            Pair(
+                I18n.tr(
+                    "۱۰. تنظیمات اعلان‌ها و هشدارها (Notifications)",
+                    "10. Notifications & Alerts Settings",
+                    "10. إعدادات الإشعارات والتنبيهات"
+                ),
+                ::openNotificationSettingsDialog
+            ),
+            Pair(
+                I18n.tr(
+                    "۱۱. کتابچه راهنمای جامع کاربری نرم‌افزار",
+                    "11. Comprehensive User Manual",
+                    "11. دليل المستخدم الشامل"
+                ),
+                ::openHelpBrowser
+            ),
+            Pair(
+                I18n.tr(
+                    "۱۲. راهنمای کامل فرامین صوتی",
+                    "12. Complete Voice Commands Guide",
+                    "12. الدليل الكامل للأوامر الصوتية"
+                ),
+                ::openVoiceHelpBrowser
+            ),
+            Pair(
+                I18n.tr(
+                    "۱۳. درباره نرم‌افزار و مشخصات سازنده",
+                    "13. About GM Screen & Developer",
+                    "13. حول البرنامج ومعلومات المطور"
+                ),
+                ::openAboutBrowser
+            )
         )
 
         for ((title, handler) in categories) {
@@ -1725,8 +1812,9 @@ class SettingsFragment : Fragment() {
                 if (langChanged) {
                     appConfig.appLanguage = draftLang
                     com.gmscreen.accessible.voice.VoiceCustomizationManager.reloadForLanguage(requireContext())
-                    com.gmscreen.accessible.util.I18n.setLanguageAndApply(activity, draftLang)
+                    com.gmscreen.accessible.util.I18n.setLanguageAndApply(activity, draftLang, 5)
                 } else if (themeChanged) {
+                    GMScreenApplication.instance.pendingTabAfterRecreate = 5
                     activity?.recreate()
                 }
                 val msg = I18n.t("تنظیمات عمومی با موفقیت اعمال شد")

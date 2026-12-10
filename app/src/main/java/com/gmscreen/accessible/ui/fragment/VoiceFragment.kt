@@ -2,8 +2,11 @@ package com.gmscreen.accessible.ui.fragment
 
 import com.gmscreen.accessible.util.I18n
 import android.Manifest
+import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.speech.RecognizerIntent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -47,6 +50,41 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
             val msg = I18n.t("مجوز دسترسی به میکروفون داده نشد")
             txtVoiceStatus.text = msg
             AccessibilityHelper.announce(txtVoiceStatus, msg)
+        }
+    }
+
+    private val speechDialogLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        btnMic.text = I18n.t("شروع گفتار")
+        if (result.resultCode == Activity.RESULT_OK) {
+            val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            if (!matches.isNullOrEmpty()) {
+                onResults(matches)
+                return@registerForActivityResult
+            }
+        }
+        txtVoiceStatus.text = I18n.t("شنیدن صدا متوقف شد")
+    }
+
+    override fun onFallbackSpeechDialog(localeTag: String) {
+        if (!isAdded) return
+        try {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, localeTag)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, localeTag)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 10)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_listening))
+            }
+            speechDialogLauncher.launch(intent)
+        } catch (_: Exception) {
+            val err = I18n.tr(
+                "سرویس تبدیل گفتار به متن (Google Speech) روی گوشی یافت نشد",
+                "Speech recognition service not available on this device",
+                "خدمة التعرف الصوتي غير متوفرة على هذا الجهاز"
+            )
+            onError(err)
         }
     }
 

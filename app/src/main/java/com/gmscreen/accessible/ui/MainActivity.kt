@@ -72,6 +72,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         activeInstance = this
         I18n.applyDirection(this)
+        setTitle(getString(R.string.app_name))
         setContentView(R.layout.activity_main)
         ThemeHelper.applyToActivity(this)
 
@@ -110,6 +111,7 @@ class MainActivity : AppCompatActivity() {
             }
             updateThemeLabel()
             btn.setOnClickListener {
+                GMScreenApplication.instance.pendingTabAfterRecreate = viewPager.currentItem
                 ThemeHelper.cycleTheme()
                 recreate()
             }
@@ -311,7 +313,14 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        updateActiveTabUi(0)
+        val restoreTab = GMScreenApplication.instance.pendingTabAfterRecreate
+        GMScreenApplication.instance.pendingTabAfterRecreate = -1
+        if (restoreTab in fragments.indices) {
+            viewPager.setCurrentItem(restoreTab, false)
+            updateActiveTabUi(restoreTab)
+        } else {
+            updateActiveTabUi(0)
+        }
     }
 
     private fun setupTabSelectorDialog() {

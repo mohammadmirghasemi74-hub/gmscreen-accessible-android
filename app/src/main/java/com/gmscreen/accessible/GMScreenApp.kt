@@ -19,6 +19,9 @@ class GMScreenApplication : Application() {
         private set
 
     var isBackgroundModePinned: Boolean = false
+    var hasAnnouncedChannelsIntroInSession: Boolean = false
+    var hasAutoSelectedSatInSession: Boolean = false
+    var pendingTabAfterRecreate: Int = -1
 
     override fun onCreate() {
         super.onCreate()

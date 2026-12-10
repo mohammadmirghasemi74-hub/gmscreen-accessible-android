@@ -526,11 +526,15 @@ class ChannelsFragment : Fragment() {
     private var suppressChannelAnnounceUntil = 0L
 
     private fun observeData() {
+        hasAnnouncedChannelsIntro = GMScreenApplication.instance.hasAnnouncedChannelsIntroInSession
+        hasAutoSelectedSatOnConnect = GMScreenApplication.instance.hasAutoSelectedSatInSession
         viewLifecycleOwner.lifecycleScope.launch {
             repository.channels.collect { allCh ->
                 if (allCh.isEmpty()) {
                     hasAnnouncedChannelsIntro = false
                     hasAutoSelectedSatOnConnect = false
+                    GMScreenApplication.instance.hasAnnouncedChannelsIntroInSession = false
+                    GMScreenApplication.instance.hasAutoSelectedSatInSession = false
                     filterChannels()
                     return@collect
                 }
@@ -538,6 +542,7 @@ class ChannelsFragment : Fragment() {
                     val playingCh = repository.currentChannel.value
                     if (playingCh != null && playingCh.satIndex >= 0) {
                         hasAutoSelectedSatOnConnect = true
+                        GMScreenApplication.instance.hasAutoSelectedSatInSession = true
                         selectedSatelliteId = playingCh.satIndex
                         val satTitle = playingCh.satelliteName.ifBlank { I18n.f("ماهواره #{0}", playingCh.satIndex) }
                         btnSatelliteFilter.text = I18n.f("فیلتر ماهواره: {0}", satTitle)
@@ -547,6 +552,7 @@ class ChannelsFragment : Fragment() {
                 filterChannels()
                 if (!hasAnnouncedChannelsIntro) {
                     hasAnnouncedChannelsIntro = true
+                    GMScreenApplication.instance.hasAnnouncedChannelsIntroInSession = true
                     val radioCount = allCh.count { it.isRadio }
                     val tvCount = allCh.size - radioCount
                     val playingCh = repository.currentChannel.value

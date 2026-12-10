@@ -1,69 +1,75 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>دليل استخدام تطبيق GM Screen Studio Accessible</title>
+    <title>User Manual — GM Screen Accessible</title>
     <style>
-        body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; line-height: 1.9; color: #F8FAFC; background: #0B0F19; margin: 0; padding: 16px 14px 32px 14px; font-size: 14.5px; }
+        body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.85; color: #F8FAFC; background: #0B0F19; margin: 0; padding: 16px 14px 32px 14px; font-size: 14.5px; }
         .header-card, .card { background: #131B2C; border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
         h1 { color: #38BDF8; font-size: 20px; margin: 0 0 6px 0; }
         h2 { color: #34D399; font-size: 16px; margin-top: 0; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px; }
         li { margin-bottom: 8px; color: #CBD5E1; }
         strong { color: #F8FAFC; }
+        .footer { text-align: center; color: #94A3B8; font-size: 13px; margin-top: 20px; }
     </style>
 </head>
 <body>
     <div class="header-card">
-        <h1>دليل المستخدم الشامل — GM Screen Studio</h1>
-        <p style="color:#94A3B8;margin:0;">شرح كامل لجميع تبويبات التطبيق السبعة، الإعدادات العامة، إمكانية الوصول، البث والتسجيل، والنسخ الاحتياطي.</p>
+        <h1>Comprehensive User Manual — GM Screen Accessible</h1>
+        <p style="color:#94A3B8;margin:0;">Complete guide across all 7 tabs: Connection, Channels &amp; Live Streaming, Remote Control, Recording Timers, AI Voice Assistant, Settings, and Backups.</p>
     </div>
     <div class="card">
-        <h2>1. تبويب الاتصال بالرسيفر</h2>
+        <h2>1. Connection Tab</h2>
         <ul>
-            <li>يبحث تلقائياً عن أجهزة الاستقبال المتوافقة على شبكة Wi-Fi عبر المنفذ UDP 25860، مع خيار الإدخال اليدوي لعنوان IP.</li>
-            <li>يعرض الشريط العلوي حالة الاتصال والبث/التسجيل وزر التبديل الفوري للمظهر.</li>
+            <li>Automatically scans Wi-Fi for compatible G-MScreen / ALi SAT&gt;IP receivers on UDP port 25860, with Manual IP Entry as fallback.</li>
+            <li>The Studio top strip displays live connection status, REC/LIVE badges, and a quick theme switch button.</li>
         </ul>
     </div>
     <div class="card">
-        <h2>2. تبويب القنوات والبث المباشر</h2>
+        <h2>2. Channels &amp; Live Streaming Tab</h2>
         <ul>
-            <li>تصفح القنوات التلفزيونية والإذاعية، التصفية حسب القمر الصناعي، والبحث السريع بالاسم أو الرقم.</li>
-            <li>شريط <strong>القناة المشغّلة حالياً</strong> مع أزرار سريعة لتشغيل الفيديو أو الصوت، وتسجيل MP4/MP3، ودليل البرامج EPG، ومعلومات التردد.</li>
-            <li>يمكن لمستخدمي قارئات الشاشة إظهار أو إخفاء أي زر من هذه الأزرار من داخل <strong>إعدادات إمكانية الوصول</strong>.</li>
+            <li>Browse TV/Radio lists, filter by satellite, and search instantly by channel name or number.</li>
+            <li>Features a Now Playing spotlight bar and the quick-action Channel Studio Dock (Play Video, Audio Stream, Record Video, Record Audio, EPG, Info).</li>
+            <li>Screen-reader users can individually show or hide any Studio Dock button in <strong>Accessibility Settings</strong>.</li>
         </ul>
     </div>
     <div class="card">
-        <h2>3. تبويب الريموت كنترول</h2>
+        <h2>3. Remote Control Tab</h2>
         <ul>
-            <li>ريموت كنترول افتراضي متكامل يشمل أزرار الطاقة، إعادة التشغيل، كتم الصوت، الأرقام، الأسهم، الألوان، والتسجيل المتزامن على فلاشة الرسيفر.</li>
+            <li>Full fixed-focus virtual RCU with Power, Reboot, Mute, number keys, directional arrows, color keys, and synchronized USB recording toggle.</li>
         </ul>
     </div>
     <div class="card">
-        <h2>4. تبويب التسجيل و PVR</h2>
+        <h2>4. Recording &amp; Timers Tab</h2>
         <ul>
-            <li>تسجيل مباشر على ذاكرة الهاتف بصيغة <strong>MP4</strong> أو <strong>MP3</strong> مع إشعار دائم يحتوي على زر إيقاف مباشر، إضافة إلى جدولة المؤقتات.</li>
+            <li>Record live video (MP4/MKV/TS) or audio (MP3/M4A/WAV) onto phone storage with compact Stop notifications.</li>
+            <li>Schedule recordings by <strong>Date (Gregorian or Jalali per app settings) &amp; Time</strong> for phone storage, or by <strong>Receiver Gregorian Month/Day &amp; Time</strong> for STB USB drives, with optional Auto Wake, Auto Standby, and Auto Delete (all off by default).</li>
         </ul>
     </div>
     <div class="card">
-        <h2>5. تبويب الأوامر الصوتية الذكية</h2>
+        <h2>5. Voice Assistant Tab</h2>
         <ul>
-            <li>تحكم بالرسيفر والقنوات صوتياً بالعربية أو الإنجليزية أو الفارسية مع مزامنة تلقائية حتى 5000+ قناة.</li>
+            <li>Control channels (1–5000+ auto-synced) and receiver functions by voice in English, Arabic, or Persian with isolated per-language command libraries.</li>
         </ul>
     </div>
     <div class="card">
-        <h2>6. الإعدادات العامة وإمكانية الوصول</h2>
-        <ul>
-            <li><strong>الإعدادات العامة:</strong> تغيير لغة التطبيق (العربية / الإنجليزية / الفارسية) والمظهر (ليلي / نهاري / OLED) في أي وقت.</li>
-            <li><strong>إعدادات إمكانية الوصول:</strong> التحكم بقراءات TalkBack ودليل البرامج EPG وإظهار/إخفاء أزرار شريط القنوات.</li>
-            <li><strong>إعدادات الإشعارات:</strong> إدارة كافة تنبيهات التسجيل والتشغيل في الخلفية.</li>
-        </ul>
+        <h2>6. Settings Tab (13 Sections)</h2>
+        <ol style="padding-left:20px;color:#CBD5E1;">
+            <li><strong>STB Hardware Specs &amp; Live Status</strong></li>
+            <li><strong>General Settings:</strong> Switch Language (English / Arabic / Persian) and Visual Theme (Dark Studio / Light / OLED Pure Black) live without dropping connection.</li>
+            <li><strong>STB Hardware Settings</strong> (Sleep Timer, Power Mode, Parental Locks) &amp; <strong>4. Parental PIN</strong></li>
+            <li><strong>5. Recording &amp; Storage</strong>, <strong>6. EPG &amp; Announcements</strong>, <strong>7. Voice Commands</strong>, <strong>8. Quick Access</strong></li>
+            <li><strong>9. Accessibility Settings</strong> (TalkBack, Haptics, Audio routing &amp; Dock visibility), <strong>10. Notifications</strong></li>
+            <li><strong>11. User Manual</strong>, <strong>12. Voice Guide</strong>, <strong>13. About GM Screen</strong></li>
+        </ol>
     </div>
     <div class="card">
-        <h2>7. تبويب النسخ الاحتياطي وقوائم M3U</h2>
+        <h2>7. Backup &amp; Export Tab</h2>
         <ul>
-            <li>تصدير القنوات بصيغ Word وTXT وHTML وJSON وM3U والنسخ الاحتياطي على فلاشة الرسيفر SDX.</li>
+            <li>Create STB USB SDX hardware backups, generate M3U playlists, and export channels to Word, TXT, HTML, and JSON.</li>
         </ul>
     </div>
+    <div class="footer">Designed and built with equal care for both sighted users and blind/low-vision users.</div>
 </body>
 </html>

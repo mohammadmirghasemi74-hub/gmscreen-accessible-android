@@ -87,12 +87,16 @@ object I18n {
         val loc = localeFor(lang)
         Locale.setDefault(loc)
         try {
-            val tag = when (lang) {
-                LANG_AR -> "ar"
-                LANG_FA -> "fa"
-                else -> "en"
-            }
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+            // Let wrapContext exclusively manage localized resources across API 24-36 without AppCompat per-app locale cache race
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+        } catch (_: Exception) {}
+        try {
+            val app = GMScreenApplication.instance
+            val cfg = Configuration(app.resources.configuration)
+            cfg.setLocale(loc)
+            cfg.setLayoutDirection(loc)
+            @Suppress("DEPRECATION")
+            app.resources.updateConfiguration(cfg, app.resources.displayMetrics)
         } catch (_: Exception) {}
     }
 
@@ -101,9 +105,12 @@ object I18n {
         activity.window.decorView.layoutDirection = dir
     }
 
-    fun setLanguageAndApply(activity: Activity?, newLang: String) {
+    fun setLanguageAndApply(activity: Activity?, newLang: String, targetTabIndex: Int = -1) {
         val clean = if (newLang in setOf(LANG_EN, LANG_AR, LANG_FA)) newLang else LANG_EN
         GMScreenApplication.instance.appConfig.appLanguage = clean
+        if (targetTabIndex >= 0) {
+            GMScreenApplication.instance.pendingTabAfterRecreate = targetTabIndex
+        }
         TtsHelper.updateLanguage(clean)
         applyAppLocales(clean)
         activity?.let {

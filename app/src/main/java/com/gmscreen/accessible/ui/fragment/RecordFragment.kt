@@ -128,7 +128,9 @@ class RecordFragment : Fragment() {
         val autoDelete: Boolean = false,
         var isRecordingActive: Boolean = false,
         var isFinished: Boolean = false,
-        var lastTriggeredDate: String = ""
+        var lastTriggeredDate: String = "",
+        val targetMonth: Int = 0,
+        val targetDay: Int = 0
     )
     private val stbTimers = mutableListOf<StbScheduledTimer>()
     private var isStbWatcherRunning = false
@@ -150,7 +152,11 @@ class RecordFragment : Fragment() {
         val repeatMode: Int = 0,
         val autoWake: Boolean = false,
         val autoPowerOff: Boolean = false,
-        val autoDelete: Boolean = false
+        val autoDelete: Boolean = false,
+        val targetYear: Int = 0,
+        val targetMonth: Int = 0,
+        val targetDay: Int = 0,
+        var lastTriggeredDate: String = ""
     )
     private val phoneTimers = mutableListOf<PhoneScheduledTimer>()
 
@@ -505,6 +511,90 @@ class RecordFragment : Fragment() {
             .show()
     }
 
+    private fun showAccessibleDatePicker(
+        title: String,
+        useJalali: Boolean,
+        includeYear: Boolean,
+        initGy: Int,
+        initGm: Int,
+        initGd: Int,
+        onPicked: (gy: Int, gm: Int, gd: Int) -> Unit
+    ) {
+        val ctx = requireContext()
+        val calNow = Calendar.getInstance()
+        val curGy = calNow.get(Calendar.YEAR)
+
+        fun pickDay(jyOrGy: Int, jmOrGm: Int) {
+            val maxD = if (useJalali) {
+                com.gmscreen.accessible.util.JalaliCalendar.daysInJalaliMonth(jyOrGy, jmOrGm)
+            } else {
+                com.gmscreen.accessible.util.JalaliCalendar.daysInGregorianMonth(jyOrGy, jmOrGm)
+            }
+            val dayLabels = (1..maxD).map { d ->
+                I18n.tr("روز $d", "Day $d", "يوم $d")
+            }.toTypedArray()
+            MaterialAlertDialogBuilder(ctx)
+                .setTitle(I18n.tr("انتخاب روز ماه", "Select Day of Month", "اختر يوم الشهر"))
+                .setItems(dayLabels) { _, dIdx ->
+                    val pickedDay = dIdx + 1
+                    if (useJalali) {
+                        val (gy, gm, gd) = com.gmscreen.accessible.util.JalaliCalendar.jalaliToGregorian(jyOrGy, jmOrGm, pickedDay)
+                        onPicked(gy, gm, gd)
+                    } else {
+                        onPicked(jyOrGy, jmOrGm, pickedDay)
+                    }
+                }
+                .setNegativeButton(I18n.t("انصراف"), null)
+                .show()
+        }
+
+        fun pickMonth(yearVal: Int) {
+            val monthNames = if (useJalali) {
+                (1..12).map { m ->
+                    val faName = com.gmscreen.accessible.util.JalaliCalendar.JALALI_MONTH_NAMES[m]
+                    I18n.tr("$m - $faName", "$m - Jalali Month $m", "$m - شهر $m")
+                }.toTypedArray()
+            } else {
+                val enMonths = arrayOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+                (1..12).map { m ->
+                    "${"%02d".format(m)} - ${enMonths[m - 1]}"
+                }.toTypedArray()
+            }
+            MaterialAlertDialogBuilder(ctx)
+                .setTitle(title)
+                .setItems(monthNames) { _, mIdx ->
+                    pickDay(yearVal, mIdx + 1)
+                }
+                .setNegativeButton(I18n.t("انصراف"), null)
+                .show()
+        }
+
+        if (!includeYear) {
+            pickMonth(initGy)
+            return
+        }
+
+        val baseYear = if (useJalali) {
+            com.gmscreen.accessible.util.JalaliCalendar.gregorianToJalali(initGy, initGm, initGd).first
+        } else {
+            initGy
+        }
+        val curCalYear = if (useJalali) {
+            com.gmscreen.accessible.util.JalaliCalendar.gregorianToJalali(curGy, calNow.get(Calendar.MONTH) + 1, calNow.get(Calendar.DAY_OF_MONTH)).first
+        } else {
+            curGy
+        }
+        val years = listOf(curCalYear, curCalYear + 1).distinct()
+        val yearLabels = years.map { it.toString() }.toTypedArray()
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(I18n.tr("انتخاب سال", "Select Year", "اختر السنة"))
+            .setItems(yearLabels) { _, yIdx ->
+                pickMonth(years[yIdx])
+            }
+            .setNegativeButton(I18n.t("انصراف"), null)
+            .show()
+    }
+
     private fun showAddOrEditStbTimerDialog(existingTimer: StbScheduledTimer? = null) {
         val channels = repository.channels.value
         if (channels.isEmpty()) {
@@ -524,6 +614,9 @@ class RecordFragment : Fragment() {
             repository.currentChannel.value ?: channels.first()
         }
 
+        val curGy = cal.get(Calendar.YEAR)
+        var targetMonth = existingTimer?.targetMonth?.takeIf { it in 1..12 } ?: (cal.get(Calendar.MONTH) + 1)
+        var targetDay = existingTimer?.targetDay?.takeIf { it in 1..31 } ?: cal.get(Calendar.DAY_OF_MONTH)
         var startH = existingTimer?.startHour ?: ((cal.get(Calendar.HOUR_OF_DAY) + if (cal.get(Calendar.MINUTE) >= 55) 1 else 0) % 24)
         var startM = existingTimer?.startMinute ?: (((cal.get(Calendar.MINUTE) / 5) * 5 + 5) % 60)
         var endH = existingTimer?.endHour ?: ((startH + 1) % 24)
@@ -596,6 +689,37 @@ class RecordFragment : Fragment() {
             }
         }
         txtCh = p0.first; rowCh = p0.second
+
+        val stbDateLabel: () -> String = { "%02d-%02d (Gregorian)".format(targetMonth, targetDay) }
+        addRow(
+            I18n.tr(
+                "تاریخ ضبط (روز و ماه میلادی رسیور)",
+                "Recording Date (STB Gregorian Month/Day)",
+                "تاريخ التسجيل (اليوم والشهر الميلادي للرسيفر)"
+            ),
+            stbDateLabel()
+        ) { txt, row ->
+            showAccessibleDatePicker(
+                title = I18n.tr("انتخاب ماه میلادی رسیور", "Select STB Month (Gregorian)", "اختر الشهر الميلادي للرسيفر"),
+                useJalali = false,
+                includeYear = false,
+                initGy = curGy,
+                initGm = targetMonth,
+                initGd = targetDay
+            ) { _, gm, gd ->
+                targetMonth = gm
+                targetDay = gd
+                val lbl = stbDateLabel()
+                txt.text = lbl
+                row.contentDescription = I18n.tr(
+                    "تاریخ ضبط رسیور: $lbl. برای تغییر ضربه بزنید.",
+                    "STB recording date: $lbl. Tap to change.",
+                    "تاريخ تسجيل الرسيفر: $lbl. انقر للتغيير."
+                )
+                AccessibilityHelper.announce(row, lbl)
+                row.requestFocus()
+            }
+        }
 
         val p1 = addRow(I18n.t("۲. ساعت شروع ضبط"), "%02d:00".format(startH)) { txt, row ->
             showAccessibleHourPicker(I18n.t("ساعت شروع ضبط رسیور")) { h ->
@@ -716,7 +840,9 @@ class RecordFragment : Fragment() {
                         autoPowerOff = autoPowerOff,
                         autoDelete = autoDelete,
                         isRecordingActive = false,
-                        isFinished = false
+                        isFinished = false,
+                        targetMonth = targetMonth,
+                        targetDay = targetDay
                     )
                     val idx = stbTimers.indexOfFirst { it.id == existingTimer.id }
                     if (idx != -1) {
@@ -743,13 +869,15 @@ class RecordFragment : Fragment() {
                         repeatMode = repeatMode,
                         autoWake = autoWake,
                         autoPowerOff = autoPowerOff,
-                        autoDelete = autoDelete
+                        autoDelete = autoDelete,
+                        targetMonth = targetMonth,
+                        targetDay = targetDay
                     )
                     stbTimers.add(newTimer)
                     saveStbTimers()
                     renderStbTimers()
 
-                    confirmAndSendStbTimer(targetChannel, startH, startM, endH, endM, repeatMode, autoWake, autoPowerOff, autoDelete)
+                    confirmAndSendStbTimer(targetChannel, targetMonth, targetDay, startH, startM, endH, endM, repeatMode, autoWake, autoPowerOff, autoDelete)
 
                     val msg = I18n.f("زمان‌بندی ضبط {0} روی فلش رسیور از %02d:%02d تا %02d:%02d ثبت شد", targetChannel.serviceName).format(startH, startM, endH, endM)
                     Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
@@ -889,6 +1017,8 @@ class RecordFragment : Fragment() {
 
     private fun confirmAndSendStbTimer(
         channel: Channel,
+        mon: Int,
+        day: Int,
         sh: Int,
         sm: Int,
         eh: Int,
@@ -898,10 +1028,6 @@ class RecordFragment : Fragment() {
         autoPowerOff: Boolean,
         autoDelete: Boolean
     ) {
-        val cal = Calendar.getInstance()
-        val mon = cal.get(Calendar.MONTH) + 1
-        val day = cal.get(Calendar.DAY_OF_MONTH)
-
         val timerPayload = mapOf(
             "TimerIndex" to "0",
             "TimerProgramId" to channel.serviceId,
@@ -954,9 +1080,12 @@ class RecordFragment : Fragment() {
         } else {
             txtNoStbTimers.visibility = View.GONE
             for ((index, t) in stbTimers.withIndex()) {
+                val dateSuffix = if (t.targetMonth in 1..12 && t.targetDay in 1..31) {
+                    " [${"%02d-%02d".format(t.targetMonth, t.targetDay)}]"
+                } else ""
                 val timerText = I18n.f("تایمر {0}: {1} از %02d:%02d تا %02d:%02d روی فلش", index + 1, t.channelName).format(
                     t.startHour, t.startMinute, t.endHour, t.endMinute
-                )
+                ) + dateSuffix
 
                 fun confirmDelete() {
                     MaterialAlertDialogBuilder(requireContext())
@@ -1044,6 +1173,8 @@ class RecordFragment : Fragment() {
                     val cal = Calendar.getInstance()
                     val curH = cal.get(Calendar.HOUR_OF_DAY)
                     val curM = cal.get(Calendar.MINUTE)
+                    val curMonth = cal.get(Calendar.MONTH) + 1
+                    val curDom = cal.get(Calendar.DAY_OF_MONTH)
                     val curDay = cal.get(Calendar.DAY_OF_YEAR)
                     val todayStr = "$curDay-${cal.get(Calendar.YEAR)}"
 
@@ -1051,7 +1182,8 @@ class RecordFragment : Fragment() {
 
                     for (t in stbTimers.toList()) {
                         // Check Start:
-                        val canStartToday = (t.repeatMode != 0) || (t.lastTriggeredDate != todayStr)
+                        val dateOk = (t.repeatMode != 0) || (t.targetMonth !in 1..12) || (t.targetMonth == curMonth && t.targetDay == curDom)
+                        val canStartToday = dateOk && ((t.repeatMode != 0) || (t.lastTriggeredDate != todayStr))
                         if (!t.isRecordingActive && t.startHour == curH && t.startMinute == curM && canStartToday) {
                             t.isRecordingActive = true
                             t.isFinished = false
@@ -1186,6 +1318,10 @@ class RecordFragment : Fragment() {
             repository.currentChannel.value ?: channels.first()
         }
 
+        val useJalaliDate = appConfig.recNamingPattern != "gregorian"
+        var targetYear = existingTimer?.targetYear?.takeIf { it > 2000 } ?: cal.get(Calendar.YEAR)
+        var targetMonth = existingTimer?.targetMonth?.takeIf { it in 1..12 } ?: (cal.get(Calendar.MONTH) + 1)
+        var targetDay = existingTimer?.targetDay?.takeIf { it in 1..31 } ?: cal.get(Calendar.DAY_OF_MONTH)
         var startH = existingTimer?.startHour ?: ((cal.get(Calendar.HOUR_OF_DAY) + if (cal.get(Calendar.MINUTE) >= 55) 1 else 0) % 24)
         var startM = existingTimer?.startMinute ?: (((cal.get(Calendar.MINUTE) / 5) * 5 + 5) % 60)
         var endH = existingTimer?.endHour ?: ((startH + 1) % 24)
@@ -1264,6 +1400,37 @@ class RecordFragment : Fragment() {
             }
         }
         txtCh = p0.first; rowCh = p0.second
+
+        val phoneDateLabel: () -> String = {
+            com.gmscreen.accessible.util.JalaliCalendar.formatDateLabel(targetYear, targetMonth, targetDay, useJalaliDate)
+        }
+        addRow(
+            I18n.tr("تاریخ ضبط در گوشی", "Phone Recording Date", "تاريخ التسجيل على الهاتف"),
+            phoneDateLabel()
+        ) { txt, row ->
+            showAccessibleDatePicker(
+                title = if (useJalaliDate) I18n.tr("انتخاب ماه شمسی", "Select Jalali Month", "اختر الشهر الهجري الشمسي")
+                else I18n.tr("انتخاب ماه میلادی", "Select Month (Gregorian)", "اختر الشهر الميلادي"),
+                useJalali = useJalaliDate,
+                includeYear = true,
+                initGy = targetYear,
+                initGm = targetMonth,
+                initGd = targetDay
+            ) { gy, gm, gd ->
+                targetYear = gy
+                targetMonth = gm
+                targetDay = gd
+                val lbl = phoneDateLabel()
+                txt.text = lbl
+                row.contentDescription = I18n.tr(
+                    "تاریخ ضبط گوشی: $lbl. برای تغییر ضربه بزنید.",
+                    "Phone recording date: $lbl. Tap to change.",
+                    "تاريخ تسجيل الهاتف: $lbl. انقر للتغيير."
+                )
+                AccessibilityHelper.announce(row, lbl)
+                row.requestFocus()
+            }
+        }
 
         val p1 = addRow(I18n.t("۲. ساعت شروع ضبط گوشی"), "%02d:00".format(startH)) { txt, row ->
             showAccessibleHourPicker(I18n.t("ساعت شروع ضبط گوشی")) { h ->
@@ -1394,7 +1561,11 @@ class RecordFragment : Fragment() {
                         autoWake = autoWake,
                         autoPowerOff = autoPowerOff,
                         autoDelete = autoDelete,
-                        isTriggered = false
+                        isTriggered = false,
+                        targetYear = targetYear,
+                        targetMonth = targetMonth,
+                        targetDay = targetDay,
+                        lastTriggeredDate = ""
                     )
                     val idx = phoneTimers.indexOfFirst { it.id == existingTimer.id }
                     if (idx != -1) {
@@ -1421,7 +1592,10 @@ class RecordFragment : Fragment() {
                         repeatMode = repeatMode,
                         autoWake = autoWake,
                         autoPowerOff = autoPowerOff,
-                        autoDelete = autoDelete
+                        autoDelete = autoDelete,
+                        targetYear = targetYear,
+                        targetMonth = targetMonth,
+                        targetDay = targetDay
                     )
                     phoneTimers.add(newTimer)
                     savePhoneTimers()
@@ -1443,11 +1617,15 @@ class RecordFragment : Fragment() {
             txtNoPhoneTimers.visibility = View.VISIBLE
         } else {
             txtNoPhoneTimers.visibility = View.GONE
+            val useJalali = appConfig.recNamingPattern != "gregorian"
             for ((index, t) in phoneTimers.withIndex()) {
                 val formatStr = if (t.isAudioOnly) I18n.t("صوتی") else I18n.t("تصویری")
+                val datePart = if (t.targetYear > 2000 && t.targetMonth in 1..12 && t.targetDay in 1..31) {
+                    " [${com.gmscreen.accessible.util.JalaliCalendar.formatDateLabel(t.targetYear, t.targetMonth, t.targetDay, useJalali)}]"
+                } else ""
                 val textStr = I18n.f("تایمر {0}: {1} ({2}) از %02d:%02d تا %02d:%02d (مدت: {3} دقیقه)", index + 1, t.channelName, formatStr, t.durationMinutes).format(
                     t.startHour, t.startMinute, t.endHour, t.endMinute
-                )
+                ) + datePart
 
                 fun confirmDelete() {
                     MaterialAlertDialogBuilder(requireContext())
@@ -1521,10 +1699,17 @@ class RecordFragment : Fragment() {
                 val cal = Calendar.getInstance()
                 val curH = cal.get(Calendar.HOUR_OF_DAY)
                 val curM = cal.get(Calendar.MINUTE)
+                val curY = cal.get(Calendar.YEAR)
+                val curMo = cal.get(Calendar.MONTH) + 1
+                val curD = cal.get(Calendar.DAY_OF_MONTH)
+                val todayStr = "$curY-$curMo-$curD"
 
                 for (t in phoneTimers.toList()) {
-                    if (!t.isTriggered && t.startHour == curH && t.startMinute == curM) {
+                    val dateOk = (t.repeatMode != 0) || (t.targetYear <= 2000) || (t.targetYear == curY && t.targetMonth == curMo && t.targetDay == curD)
+                    val canRun = if (t.repeatMode != 0) (t.lastTriggeredDate != todayStr) else !t.isTriggered
+                    if (dateOk && canRun && t.startHour == curH && t.startMinute == curM) {
                         t.isTriggered = true
+                        t.lastTriggeredDate = todayStr
 
                         // Auto wake STB if requested
                         if (t.autoWake && repository.isConnected.value) {
