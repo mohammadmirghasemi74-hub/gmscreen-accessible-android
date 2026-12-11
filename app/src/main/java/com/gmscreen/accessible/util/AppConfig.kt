@@ -62,24 +62,29 @@ class AppConfig(context: Context) {
         private const val KEY_QUICK_ACCESS_ITEMS = "quick_access_items"
         private const val KEY_STB_VOLUME = "stb_volume"
         private const val KEY_STB_VOLUME_LEVEL = "stb_volume_level"
+        private const val KEY_STB_MAX_VOLUME = "stb_max_volume"
         private const val KEY_STB_VOLUME_STEP = "stb_volume_step"
         private const val KEY_SHOW_VOLUME_STEP_BUTTONS = "show_volume_step_buttons"
 
-        const val STB_VOLUME_MAX_LEVEL = 30
+        const val DEFAULT_STB_MAX_VOLUME = 25
+        const val MIN_STB_MAX_VOLUME = 5
+        const val MAX_STB_MAX_VOLUME = 200
 
-        fun hardwareLevelToPercent(level: Int): Int {
-            val clamped = level.coerceIn(0, STB_VOLUME_MAX_LEVEL)
+        fun hardwareLevelToPercent(level: Int, maxSteps: Int = DEFAULT_STB_MAX_VOLUME): Int {
+            val safeMax = maxSteps.coerceIn(MIN_STB_MAX_VOLUME, MAX_STB_MAX_VOLUME)
+            val clamped = level.coerceIn(0, safeMax)
             if (clamped == 0) return 0
-            if (clamped == STB_VOLUME_MAX_LEVEL) return 100
-            return Math.round(clamped * 100.0 / STB_VOLUME_MAX_LEVEL.toDouble()).toInt().coerceIn(1, 99)
+            if (clamped == safeMax) return 100
+            return Math.round(clamped * 100.0 / safeMax.toDouble()).toInt().coerceIn(1, 99)
         }
 
-        fun percentToHardwareLevel(pct: Int): Int {
+        fun percentToHardwareLevel(pct: Int, maxSteps: Int = DEFAULT_STB_MAX_VOLUME): Int {
+            val safeMax = maxSteps.coerceIn(MIN_STB_MAX_VOLUME, MAX_STB_MAX_VOLUME)
             val clamped = pct.coerceIn(0, 100)
             if (clamped == 0) return 0
-            if (clamped == 100) return STB_VOLUME_MAX_LEVEL
-            return kotlin.math.ceil(clamped * STB_VOLUME_MAX_LEVEL.toDouble() / 100.0 - 0.5).toInt()
-                .coerceIn(1, STB_VOLUME_MAX_LEVEL - 1)
+            if (clamped == 100) return safeMax
+            return kotlin.math.ceil(clamped * safeMax.toDouble() / 100.0 - 0.5).toInt()
+                .coerceIn(1, safeMax - 1)
         }
         private const val KEY_APP_LANGUAGE = "app_language"
         private const val KEY_APP_THEME = "app_theme"
@@ -387,27 +392,40 @@ class AppConfig(context: Context) {
         }
         set(value) = prefs.edit().putStringSet(KEY_QUICK_ACCESS_ITEMS, value).apply()
 
+    var stbMaxVolume: Int
+        get() = prefs.getInt(KEY_STB_MAX_VOLUME, DEFAULT_STB_MAX_VOLUME)
+            .coerceIn(MIN_STB_MAX_VOLUME, MAX_STB_MAX_VOLUME)
+        set(value) {
+            val clamped = value.coerceIn(MIN_STB_MAX_VOLUME, MAX_STB_MAX_VOLUME)
+            val oldPct = stbVolume
+            prefs.edit().putInt(KEY_STB_MAX_VOLUME, clamped).apply()
+            stbVolumeLevel = percentToHardwareLevel(oldPct, clamped)
+        }
+
     var stbVolume: Int
         get() = prefs.getInt(KEY_STB_VOLUME, 50)
         set(value) = prefs.edit().putInt(KEY_STB_VOLUME, value.coerceIn(0, 100)).apply()
 
     var stbVolumeLevel: Int
         get() {
+            val maxSteps = stbMaxVolume
             return if (prefs.contains(KEY_STB_VOLUME_LEVEL)) {
-                prefs.getInt(KEY_STB_VOLUME_LEVEL, 15).coerceIn(0, STB_VOLUME_MAX_LEVEL)
+                prefs.getInt(KEY_STB_VOLUME_LEVEL, maxSteps / 2).coerceIn(0, maxSteps)
             } else {
-                percentToHardwareLevel(stbVolume)
+                percentToHardwareLevel(stbVolume, maxSteps)
             }
         }
         set(value) {
-            val clamped = value.coerceIn(0, STB_VOLUME_MAX_LEVEL)
+            val maxSteps = stbMaxVolume
+            val clamped = value.coerceIn(0, maxSteps)
             prefs.edit().putInt(KEY_STB_VOLUME_LEVEL, clamped).apply()
         }
 
     fun stepTrackedHardwareVolume(deltaKeys: Int) {
-        val next = (stbVolumeLevel + deltaKeys).coerceIn(0, STB_VOLUME_MAX_LEVEL)
+        val maxSteps = stbMaxVolume
+        val next = (stbVolumeLevel + deltaKeys).coerceIn(0, maxSteps)
         stbVolumeLevel = next
-        stbVolume = hardwareLevelToPercent(next)
+        stbVolume = hardwareLevelToPercent(next, maxSteps)
     }
 
     var volumeStep: Int

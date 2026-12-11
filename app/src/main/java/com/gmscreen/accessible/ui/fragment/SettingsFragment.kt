@@ -1383,18 +1383,22 @@ class SettingsFragment : Fragment() {
             draftShowVolumeStepButtons = newState
         }
 
-        // 3. Volume step size (1%, 5%, 10%)
+        // 3. Volume step size (1-step / 5% / 10%)
         var draftVolumeStepInQuick = appConfig.volumeStep
         val getStepTitle: (Int) -> String = { step ->
+            val maxHw = appConfig.stbMaxVolume
             when (step) {
                 10 -> I18n.tr("۱۰ درصد (۰ تا ۱۰۰٪)", "10% Step (0–100%)", "١٠٪ (٠ إلى ١٠٠٪)")
                 5 -> I18n.tr("۵ درصد (۰ تا ۱۰۰٪)", "5% Step (0–100%)", "٥٪ (٠ إلى ١٠٠٪)")
-                else -> I18n.tr("۱ پله تک‌تک و دقیق (۰ تا ۳۰ — پیش‌فرض)", "1-Step Precise (0–30 Hardware Levels - Default)", "خطوة واحدة دقيقة (٠ إلى ٣٠ - افتراضي)")
+                else -> I18n.tr("۱ پله تک‌تک و دقیق (۰ تا $maxHw — پیش‌فرض)", "1-Step Precise (0–$maxHw Hardware Levels - Default)", "خطوة واحدة دقيقة (٠ إلى $maxHw - افتراضي)")
             }
         }
+        var quickStepValView: TextView? = null
         addSettingRow(contentLayout, I18n.t("۳. مقدار حرکت نوار لغزنده صدا (گام ولوم)"), getStepTitle(draftVolumeStepInQuick)) { txtVal, row ->
+            quickStepValView = txtVal
+            val maxHw = appConfig.stbMaxVolume
             val opts = arrayOf(
-                I18n.tr("۱ پله تک‌تک و دقیق (۰ تا ۳۰ — پیش‌فرض)", "1-Step Precise (0–30 Hardware Levels - Default)", "خطوة واحدة دقيقة (٠ إلى ٣٠ - افتراضي)"),
+                I18n.tr("۱ پله تک‌تک و دقیق (۰ تا $maxHw — پیش‌فرض)", "1-Step Precise (0–$maxHw Hardware Levels - Default)", "خطوة واحدة دقيقة (٠ إلى $maxHw - افتراضي)"),
                 I18n.tr("۵ درصد (۰ تا ۱۰۰٪)", "5% Step (0–100%)", "٥٪ (٠ إلى ١٠٠٪)"),
                 I18n.tr("۱۰ درصد (۰ تا ۱۰۰٪)", "10% Step (0–100%)", "١٠٪ (٠ إلى ١٠٠٪)")
             )
@@ -1413,7 +1417,7 @@ class SettingsFragment : Fragment() {
                     }
                     val label = getStepTitle(draftVolumeStepInQuick)
                     txtVal.text = label
-                    row.contentDescription = I18n.f("مقدار حرکت صدا: {0}", label)
+                    row.contentDescription = I18n.f("گام تغییر ولوم: {0}", label)
                     AccessibilityHelper.announce(row, label)
                     dlg.dismiss()
                 }
@@ -1421,12 +1425,33 @@ class SettingsFragment : Fragment() {
                 .show()
         }
 
-        // 4. Customize quick access items
+        // 4. Receiver Max Volume Steps (25 default, 30, 32, 35, 50, 100, custom)
+        val getMaxVolSummary: (Int) -> String = { m ->
+            I18n.tr(
+                "$m پله (به‌خاطر تفاوت مدل رسیورها؛ راهنما در بخش «تنظیم دقیق پله‌های صدای رسیور»)",
+                "$m steps (varies by receiver model — see Manual: Calibrating Receiver Volume Steps)",
+                "$m درجة (يختلف حسب الرسيفر — راجع قسم ضبط درجات صوت الرسيفر بالدليل)"
+            )
+        }
+        addSettingRow(
+            contentLayout,
+            I18n.tr("۴. سقف پله‌های صدای رسیور (حداکثر ولوم دستگاه)", "4. Receiver Max Volume Steps", "4. الحد الأقصى لدرجات صوت الرسيفر"),
+            getMaxVolSummary(appConfig.stbMaxVolume)
+        ) { txtVal, row ->
+            QuickAccessDialog.showMaxVolumeStepsDialog(requireContext(), appConfig) { newMax ->
+                val summary = getMaxVolSummary(newMax)
+                txtVal.text = summary
+                row.contentDescription = summary
+                quickStepValView?.text = getStepTitle(draftVolumeStepInQuick)
+            }
+        }
+
+        // 5. Customize quick access items
         val getQuickItemsSummary: () -> String = {
             val count = appConfig.quickAccessItems.size
             I18n.f("{0} کلید انتخاب شده (کلیک برای ویرایش)", count)
         }
-        addSettingRow(contentLayout, I18n.t("۴. سفارشی‌سازی کلیدها و چینش پنل دسترسی سریع"), getQuickItemsSummary()) { txtVal, row ->
+        addSettingRow(contentLayout, I18n.tr("۵. سفارشی‌سازی کلیدها و چینش پنل دسترسی سریع", "5. Customize Quick Access Buttons & Layout", "5. تخصيص أزرار لوحة الوصول السريع"), getQuickItemsSummary()) { txtVal, row ->
             QuickAccessDialog.showCustomizeKeysDialog(requireContext(), appConfig) {
                 val summary = getQuickItemsSummary()
                 txtVal.text = summary
@@ -1434,8 +1459,8 @@ class SettingsFragment : Fragment() {
             }
         }
 
-        // 5. Test and open Quick Access Dialog directly
-        addSettingRow(contentLayout, I18n.t("۵. آزمایش و باز کردن پنل دسترسی سریع"), I18n.t("برای مشاهده پنل لمس کنید")) { _, _ ->
+        // 6. Test and open Quick Access Dialog directly
+        addSettingRow(contentLayout, I18n.tr("۶. آزمایش و باز کردن پنل دسترسی سریع", "6. Test & Open Quick Access Panel", "6. تجربة وفتح لوحة الوصول السريع"), I18n.t("برای مشاهده پنل لمس کنید")) { _, _ ->
             QuickAccessDialog.show(requireActivity())
         }
 
@@ -1560,19 +1585,23 @@ class SettingsFragment : Fragment() {
 
         // 4. Volume slider step
         val getVolumeStepTitle: (Int) -> String = { step ->
+            val maxHw = appConfig.stbMaxVolume
             when (step) {
                 10 -> I18n.tr("۱۰ درصد (۰ تا ۱۰۰٪)", "10% Step (0–100%)", "١٠٪ (٠ إلى ١٠٠٪)")
                 5 -> I18n.tr("۵ درصد (۰ تا ۱۰۰٪)", "5% Step (0–100%)", "٥٪ (٠ إلى ١٠٠٪)")
-                else -> I18n.tr("۱ پله تک‌تک و دقیق (۰ تا ۳۰ — پیش‌فرض)", "1-Step Precise (0–30 Hardware Levels - Default)", "خطوة واحدة دقيقة (٠ إلى ٣٠ - افتراضي)")
+                else -> I18n.tr("۱ پله تک‌تک و دقیق (۰ تا $maxHw — پیش‌فرض)", "1-Step Precise (0–$maxHw Hardware Levels - Default)", "خطوة واحدة دقيقة (٠ إلى $maxHw - افتراضي)")
             }
         }
+        var accStepValView: TextView? = null
         addSettingRow(
             contentLayout,
             I18n.tr("۴. گام تغییر ولوم لغزنده رسیور (اسلایدر دسترسی سریع)", "4. Receiver Volume Step Size (Quick Slider)", "4. خطوة تغيير صوت الرسيفر (شريط الوصول السريع)"),
             getVolumeStepTitle(draftVolumeStep)
         ) { txtVal, row ->
+            accStepValView = txtVal
+            val maxHw = appConfig.stbMaxVolume
             val opts = arrayOf(
-                I18n.tr("۱ پله تک‌تک و دقیق (۰ تا ۳۰ — پیش‌فرض)", "1-Step Precise (0–30 Hardware Levels - Default)", "خطوة واحدة دقيقة (٠ إلى ٣٠ - افتراضي)"),
+                I18n.tr("۱ پله تک‌تک و دقیق (۰ تا $maxHw — پیش‌فرض)", "1-Step Precise (0–$maxHw Hardware Levels - Default)", "خطوة واحدة دقيقة (٠ إلى $maxHw - افتراضي)"),
                 I18n.tr("۵ درصد (۰ تا ۱۰۰٪)", "5% Step (0–100%)", "٥٪ (٠ إلى ١٠٠٪)"),
                 I18n.tr("۱۰ درصد (۰ تا ۱۰۰٪)", "10% Step (0–100%)", "١٠٪ (٠ إلى ١٠٠٪)")
             )
@@ -1598,6 +1627,27 @@ class SettingsFragment : Fragment() {
                 .setNegativeButton(I18n.t("انصراف"), null)
                 .show()
             I18n.applyDirection(dlg)
+        }
+
+        // 4b. Receiver Max Volume Steps
+        val getAccMaxVolSummary: (Int) -> String = { m ->
+            I18n.tr(
+                "$m پله (پیش‌فرض ۲۵؛ راهنما در بخش «تنظیم دقیق پله‌های صدای رسیور»)",
+                "$m steps (default 25 — see User Manual: Calibrating Receiver Volume Steps)",
+                "$m درجة (الافتراضي ٢٥ — راجع دليل المستخدم: ضبط درجات صوت الرسيفر)"
+            )
+        }
+        addSettingRow(
+            contentLayout,
+            I18n.tr("سقف پله‌های صدای رسیور (حداکثر ولوم)", "Receiver Max Volume Steps", "الحد الأقصى لدرجات صوت الرسيفر"),
+            getAccMaxVolSummary(appConfig.stbMaxVolume)
+        ) { txtVal, row ->
+            QuickAccessDialog.showMaxVolumeStepsDialog(requireContext(), appConfig) { newMax ->
+                val summary = getAccMaxVolSummary(newMax)
+                txtVal.text = summary
+                row.contentDescription = summary
+                accStepValView?.text = getVolumeStepTitle(draftVolumeStep)
+            }
         }
 
         // 5. Auto-select current channel's satellite on connect

@@ -37,8 +37,8 @@ import kotlinx.coroutines.withContext
 object QuickAccessDialog {
 
     private sealed class VolumeCommand {
-        object ResetToZero : VolumeCommand()
-        object ForceMax : VolumeCommand()
+        data class ResetToZero(val maxSteps: Int) : VolumeCommand()
+        data class ForceMax(val maxSteps: Int) : VolumeCommand()
         data class StepDelta(val delta: Int) : VolumeCommand()
     }
 
@@ -55,14 +55,16 @@ object QuickAccessDialog {
                     if (!repository.isConnected.value) continue
                     when (item) {
                         is VolumeCommand.ResetToZero -> {
-                            for (i in 0 until 35) {
+                            val totalDowns = (item.maxSteps + 5).coerceAtLeast(15)
+                            for (i in 0 until totalDowns) {
                                 if (!repository.isConnected.value) break
                                 repository.sendRcuKey(RcuKey.VOL_DOWN, trackVolume = false)
                                 delay(15)
                             }
                         }
                         is VolumeCommand.ForceMax -> {
-                            for (i in 0 until 35) {
+                            val totalUps = (item.maxSteps + 5).coerceAtLeast(15)
+                            for (i in 0 until totalUps) {
                                 if (!repository.isConnected.value) break
                                 repository.sendRcuKey(RcuKey.VOL_UP, trackVolume = false)
                                 delay(15)
@@ -204,8 +206,8 @@ object QuickAccessDialog {
         lateinit var dialog: AlertDialog
 
         // 1. Setup Volume Slider & Step Buttons
-        val maxHw = AppConfig.STB_VOLUME_MAX_LEVEL
-        var currentHwLevel = appConfig.stbVolumeLevel.coerceIn(0, maxHw)
+        fun currentMaxHw(): Int = appConfig.stbMaxVolume
+        var currentHwLevel = appConfig.stbVolumeLevel.coerceIn(0, currentMaxHw())
 
         fun normalizedStep(): Int = when (appConfig.volumeStep) {
             10 -> 10
@@ -213,7 +215,7 @@ object QuickAccessDialog {
             else -> 1
         }
 
-        fun maxUiForStep(step: Int): Int = if (step == 1) maxHw else 100
+        fun maxUiForStep(step: Int): Int = if (step == 1) currentMaxHw() else 100
 
         fun snapUiValue(raw: Int, step: Int): Int {
             val maxUi = maxUiForStep(step)
@@ -222,12 +224,14 @@ object QuickAccessDialog {
         }
 
         fun hwToUiValue(hw: Int, step: Int): Int {
+            val maxHw = currentMaxHw()
             val clampedHw = hw.coerceIn(0, maxHw)
-            return if (step == 1) clampedHw else snapUiValue(AppConfig.hardwareLevelToPercent(clampedHw), step)
+            return if (step == 1) clampedHw else snapUiValue(AppConfig.hardwareLevelToPercent(clampedHw, maxHw), step)
         }
 
         fun uiToHwLevel(uiVal: Int, step: Int): Int {
-            return if (step == 1) uiVal.coerceIn(0, maxHw) else AppConfig.percentToHardwareLevel(uiVal)
+            val maxHw = currentMaxHw()
+            return if (step == 1) uiVal.coerceIn(0, maxHw) else AppConfig.percentToHardwareLevel(uiVal, maxHw)
         }
 
         var currentUiVal = hwToUiValue(currentHwLevel, normalizedStep())
@@ -240,23 +244,24 @@ object QuickAccessDialog {
 
         fun updateVolumeDisplay(uiVal: Int, updateSeekBar: Boolean = true) {
             val step = normalizedStep()
+            val maxHw = currentMaxHw()
             val clamped = uiVal.coerceIn(0, maxUiForStep(step))
             currentUiVal = clamped
             if (step == 1) {
-                val pct = AppConfig.hardwareLevelToPercent(clamped)
+                val pct = AppConfig.hardwareLevelToPercent(clamped, maxHw)
                 if (clamped == 0) {
-                    txtVolumeBadge.text = I18n.tr("۰ از ۳۰ (بی‌صدا)", "0 / 30 (Muted)", "٠ من ٣٠ (مكتوم)")
+                    txtVolumeBadge.text = I18n.tr("۰ از $maxHw (بی‌صدا)", "0 / $maxHw (Muted)", "٠ من $maxHw (مكتوم)")
                     seekBarVolume.contentDescription = I18n.tr(
-                        "ولوم صدای رسیور: ۰ از ۳۰، صدا کاملاً قطع و بی‌صدا است",
-                        "Receiver volume: 0 of 30, completely muted",
-                        "مستوى صوت الرسيفر: ٠ من ٣٠، الصوت مكتوم بالكامل"
+                        "ولوم صدای رسیور: ۰ از $maxHw، صدا کاملاً قطع و بی‌صدا است",
+                        "Receiver volume: 0 of $maxHw, completely muted",
+                        "مستوى صوت الرسيفر: ٠ من $maxHw، الصوت مكتوم بالكامل"
                     )
                 } else {
-                    txtVolumeBadge.text = I18n.tr("$clamped از ۳۰", "$clamped / 30", "$clamped من ٣٠")
+                    txtVolumeBadge.text = I18n.tr("$clamped از $maxHw", "$clamped / $maxHw", "$clamped من $maxHw")
                     seekBarVolume.contentDescription = I18n.tr(
-                        "ولوم صدای رسیور: $clamped از ۳۰ ($pct درصد)",
-                        "Receiver volume: $clamped of 30 ($pct percent)",
-                        "مستوى صوت الرسيفر: $clamped من ٣٠ ($pct بالمئة)"
+                        "ولوم صدای رسیور: $clamped از $maxHw ($pct درصد)",
+                        "Receiver volume: $clamped of $maxHw ($pct percent)",
+                        "مستوى صوت الرسيفر: $clamped من $maxHw ($pct بالمئة)"
                     )
                 }
             } else {
@@ -275,11 +280,13 @@ object QuickAccessDialog {
 
         fun refreshStepModeUi() {
             val step = normalizedStep()
+            val maxHw = currentMaxHw()
+            currentHwLevel = appConfig.stbVolumeLevel.coerceIn(0, maxHw)
             seekBarVolume.max = maxUiForStep(step)
             txtVolumeTitle.text = when (step) {
                 10 -> I18n.tr("🔊 ولوم رسیور (گام ۱۰٪)", "🔊 STB Volume (10% Step)", "🔊 صوت الرسيفر (خطوة ١٠٪)")
                 5 -> I18n.tr("🔊 ولوم رسیور (گام ۵٪)", "🔊 STB Volume (5% Step)", "🔊 صوت الرسيفر (خطوة ٥٪)")
-                else -> I18n.tr("🔊 ولوم رسیور (۱ پله‌ای)", "🔊 STB Volume (1-Step)", "🔊 صوت الرسيفر (خطوة ١)")
+                else -> I18n.tr("🔊 ولوم رسیور (۱ پله از $maxHw)", "🔊 STB Volume (1-Step / $maxHw)", "🔊 صوت الرسيفر (١ من $maxHw)")
             }
             if (step == 1) {
                 btnVolMinus5.text = I18n.tr("➖ ۱ پله کمتر", "➖ -1 Step", "➖ خطوة أقل")
@@ -321,6 +328,7 @@ object QuickAccessDialog {
                 return
             }
             val step = normalizedStep()
+            val maxHw = currentMaxHw()
             val maxUi = maxUiForStep(step)
             val snappedTarget = snapUiValue(targetUi, step)
             val newHw = uiToHwLevel(snappedTarget, step)
@@ -332,15 +340,15 @@ object QuickAccessDialog {
 
             currentHwLevel = newHw
             appConfig.stbVolumeLevel = newHw
-            appConfig.stbVolume = if (step == 1) AppConfig.hardwareLevelToPercent(newHw) else snappedTarget
+            appConfig.stbVolume = if (step == 1) AppConfig.hardwareLevelToPercent(newHw, maxHw) else snappedTarget
             updateVolumeDisplay(snappedTarget, updateSeekBar = true)
 
             val announceText = if (step == 1) {
-                val pct = AppConfig.hardwareLevelToPercent(newHw)
+                val pct = AppConfig.hardwareLevelToPercent(newHw, maxHw)
                 when {
-                    newHw == 0 -> I18n.tr("صدای رسیور کاملاً قطع شد (۰ از ۳۰)", "Receiver audio muted (0 of 30)", "تم كتم صوت الرسيفر (٠ من ٣٠)")
-                    newHw >= oldHw -> I18n.tr("افزایش صدا: $newHw از ۳۰ ($pct درصد)", "Volume increased: $newHw of 30 ($pct%)", "تم رفع الصوت: $newHw من ٣٠ ($pct٪)")
-                    else -> I18n.tr("کاهش صدا: $newHw از ۳۰ ($pct درصد)", "Volume decreased: $newHw of 30 ($pct%)", "تم خفض الصوت: $newHw من ٣٠ ($pct٪)")
+                    newHw == 0 -> I18n.tr("صدای رسیور کاملاً قطع شد (۰ از $maxHw)", "Receiver audio muted (0 of $maxHw)", "تم كتم صوت الرسيفر (٠ من $maxHw)")
+                    newHw >= oldHw -> I18n.tr("افزایش صدا: $newHw از $maxHw ($pct درصد)", "Volume increased: $newHw of $maxHw ($pct%)", "تم رفع الصوت: $newHw من $maxHw ($pct٪)")
+                    else -> I18n.tr("کاهش صدا: $newHw از $maxHw ($pct درصد)", "Volume decreased: $newHw of $maxHw ($pct%)", "تم خفض الصوت: $newHw من $maxHw ($pct٪)")
                 }
             } else {
                 when {
@@ -352,8 +360,8 @@ object QuickAccessDialog {
             AccessibilityHelper.announce(seekBarVolume, announceText)
 
             when {
-                snappedTarget == 0 -> enqueueVolumeCommand(VolumeCommand.ResetToZero)
-                snappedTarget == maxUi && (fromDrag || newHw - oldHw > 1) -> enqueueVolumeCommand(VolumeCommand.ForceMax)
+                snappedTarget == 0 -> enqueueVolumeCommand(VolumeCommand.ResetToZero(maxHw))
+                snappedTarget == maxUi && (fromDrag || newHw - oldHw > 1) -> enqueueVolumeCommand(VolumeCommand.ForceMax(maxHw))
                 else -> {
                     val hwDelta = newHw - oldHw
                     if (hwDelta != 0) {
@@ -365,6 +373,7 @@ object QuickAccessDialog {
 
         val adjustVolumeBy = { delta: Int ->
             val step = normalizedStep()
+            val maxHw = currentMaxHw()
             val baseUi = hwToUiValue(currentHwLevel, step)
             val targetUi = (baseUi + delta).coerceIn(0, maxUiForStep(step))
             if (targetUi != currentUiVal || (targetUi == 0 && currentHwLevel > 0) || (targetUi == maxUiForStep(step) && currentHwLevel < maxHw)) {
@@ -400,12 +409,13 @@ object QuickAccessDialog {
                 info.addAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_FORWARD)
                 info.addAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_BACKWARD)
                 val step = normalizedStep()
+                val maxHw = currentMaxHw()
                 if (step == 1) {
-                    val pct = AppConfig.hardwareLevelToPercent(currentUiVal)
+                    val pct = AppConfig.hardwareLevelToPercent(currentUiVal, maxHw)
                     info.text = I18n.tr(
-                        "ولوم صدای رسیور: $currentUiVal از ۳۰ ($pct درصد). با کشیدن انگشت به بالا ۱ پله زیاد و با کشیدن به پایین ۱ پله کم می‌شود",
-                        "Receiver volume: $currentUiVal of 30 ($pct%). Swipe up to increase by 1 step or down to decrease by 1 step.",
-                        "صوت الرسيفر: $currentUiVal من ٣٠ ($pct٪). اسحب للأعلى لزيادة خطوة أو للأسفل لخفض خطوة."
+                        "ولوم صدای رسیور: $currentUiVal از $maxHw ($pct درصد). با کشیدن انگشت به بالا ۱ پله زیاد و با کشیدن به پایین ۱ پله کم می‌شود",
+                        "Receiver volume: $currentUiVal of $maxHw ($pct%). Swipe up to increase by 1 step or down to decrease by 1 step.",
+                        "صوت الرسيفر: $currentUiVal من $maxHw ($pct٪). اسحب للأعلى لزيادة خطوة أو للأسفل لخفض خطوة."
                     )
                 } else {
                     info.text = I18n.f("ولوم صدای رسیور: {0} درصد. با کشیدن انگشت به بالا صدا {1} درصد زیاد و با کشیدن به پایین {2} درصد کم می‌شود", currentUiVal, step, step)
@@ -549,10 +559,11 @@ object QuickAccessDialog {
         // 3. Settings Button: Full options including jump to Tab 6
         btnSettings.setOnClickListener {
             val curStep = normalizedStep()
+            val maxHw = currentMaxHw()
             val curStepDesc = when (curStep) {
                 10 -> I18n.t("۱۰ درصد")
                 5 -> I18n.tr("۵ درصد", "5%", "5%")
-                else -> I18n.tr("۱ پله (۰ تا ۳۰)", "1-Step (0-30)", "خطوة ١ (٠-٣٠)")
+                else -> I18n.tr("۱ پله (۰ تا $maxHw)", "1-Step (0-$maxHw)", "خطوة ١ (٠-$maxHw)")
             }
             val options = arrayOf(
                 I18n.t("۱. سفارشی‌سازی کلیدها (انتخاب کلیدهای فعال در پنل)"),
@@ -561,9 +572,14 @@ object QuickAccessDialog {
                     "2. Change Volume Step (Current: $curStepDesc)",
                     "2. تغيير خطوة الصوت (الحالي: $curStepDesc)"
                 ),
-                I18n.t("۳. تغییر نمایش دکمه‌های کم و زیاد ولوم در پنل"),
-                I18n.t("۴. تغییر نمایش کلید دسترسی سریع بالای برنامه"),
-                I18n.t("۵. ⚙️ رفتن به سربرگ تنظیمات برنامه (سربرگ ۶)")
+                I18n.tr(
+                    "۳. تنظیم حداکثر پله صدای رسیور (اکنون: $maxHw پله)",
+                    "3. Receiver Max Volume Steps (Current: $maxHw)",
+                    "3. عدد درجات صوت الرسيفر (الحالي: $maxHw)"
+                ),
+                I18n.t("۴. تغییر نمایش دکمه‌های کم و زیاد ولوم در پنل"),
+                I18n.t("۵. تغییر نمایش کلید دسترسی سریع بالای برنامه"),
+                I18n.t("۶. ⚙️ رفتن به سربرگ تنظیمات برنامه (سربرگ ۶)")
             )
             MaterialAlertDialogBuilder(context)
                 .setTitle(I18n.t("تنظیمات پنل دسترسی سریع"))
@@ -573,14 +589,29 @@ object QuickAccessDialog {
                         1 -> showVolumeStepDialog(context, appConfig) {
                             refreshStepModeUi()
                             val newStep = normalizedStep()
+                            val newMax = currentMaxHw()
                             val announceStep = if (newStep == 1) {
-                                I18n.tr("گام حرکت ولوم روی ۱ پله دقیق (۰ تا ۳۰) تنظیم شد", "Volume step set to 1-Step precise (0-30)", "تم ضبط خطوة الصوت على خطوة واحدة (٠-٣٠)")
+                                I18n.tr(
+                                    "گام حرکت ولوم روی ۱ پله دقیق (۰ تا $newMax) تنظیم شد",
+                                    "Volume step set to 1-Step precise (0-$newMax)",
+                                    "تم ضبط خطوة الصوت على خطوة واحدة (٠-$newMax)"
+                                )
                             } else {
                                 I18n.f("گام حرکت ولوم روی {0} درصد تنظیم شد", newStep)
                             }
                             AccessibilityHelper.announce(btnSettings, announceStep)
                         }
-                        2 -> {
+                        2 -> showMaxVolumeStepsDialog(context, appConfig) {
+                            refreshStepModeUi()
+                            val newMax = currentMaxHw()
+                            val msg = I18n.tr(
+                                "حداکثر پله صدای رسیور روی $newMax تنظیم شد",
+                                "Receiver max volume steps set to $newMax",
+                                "تم ضبط الحد الأقصى لدرجات صوت الرسيفر على $newMax"
+                            )
+                            AccessibilityHelper.announce(btnSettings, msg)
+                        }
+                        3 -> {
                             appConfig.showVolumeStepButtons = !appConfig.showVolumeStepButtons
                             val show = appConfig.showVolumeStepButtons
                             btnVolMinus5.visibility = if (show) View.VISIBLE else View.GONE
@@ -589,14 +620,14 @@ object QuickAccessDialog {
                             AccessibilityHelper.announce(btnSettings, msg)
                             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                         }
-                        3 -> {
+                        4 -> {
                             appConfig.quickAccessEnabled = !appConfig.quickAccessEnabled
                             (activity as? com.gmscreen.accessible.ui.MainActivity)?.updateQuickAccessVisibility()
                             val msg = if (appConfig.quickAccessEnabled) I18n.t("کلید دسترسی سریع فعال شد") else I18n.t("کلید دسترسی سریع مخفی شد")
                             AccessibilityHelper.announce(btnSettings, msg)
                             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                         }
-                        4 -> {
+                        5 -> {
                             dialog.dismiss()
                             (activity as? com.gmscreen.accessible.ui.MainActivity)?.switchToTab(5)
                         }
@@ -937,8 +968,9 @@ object QuickAccessDialog {
     )
 
     fun showVolumeStepDialog(context: Context, appConfig: AppConfig, onStepChanged: (() -> Unit)? = null) {
+        val maxHw = appConfig.stbMaxVolume
         val steps = arrayOf(
-            I18n.tr("۱ پله تک‌تک و دقیق (۰ تا ۳۰ — پیش‌فرض)", "1-Step Precise (0–30 Hardware Levels - Default)", "خطوة واحدة دقيقة (٠ إلى ٣٠ - افتراضي)"),
+            I18n.tr("۱ پله تک‌تک و دقیق (۰ تا $maxHw — پیش‌فرض)", "1-Step Precise (0–$maxHw Hardware Levels - Default)", "خطوة واحدة دقيقة (٠ إلى $maxHw - افتراضي)"),
             I18n.tr("۵ درصد (۰ تا ۱۰۰٪)", "5% Step (0–100%)", "٥٪ (٠ إلى ١٠٠٪)"),
             I18n.tr("۱۰ درصد (۰ تا ۱۰۰٪)", "10% Step (0–100%)", "١٠٪ (٠ إلى ١٠٠٪)")
         )
@@ -960,7 +992,7 @@ object QuickAccessDialog {
                 val label = when (newStep) {
                     10 -> I18n.t("۱۰ درصد")
                     5 -> I18n.t("۵ درصد")
-                    else -> I18n.tr("۱ پله دقیق (۰ تا ۳۰)", "1-Step (0–30)", "خطوة واحدة (٠-٣٠)")
+                    else -> I18n.tr("۱ پله دقیق (۰ تا $maxHw)", "1-Step (0–$maxHw)", "خطوة واحدة (٠-$maxHw)")
                 }
                 val msg = I18n.f("گام حرکت لغزنده صدا روی {0} تنظیم شد", label)
                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
@@ -968,6 +1000,128 @@ object QuickAccessDialog {
             }
             .setNegativeButton(I18n.t("انصراف"), null)
             .show()
+    }
+
+    fun showMaxVolumeStepsDialog(context: Context, appConfig: AppConfig, onChanged: ((Int) -> Unit)? = null) {
+        val presets = intArrayOf(25, 30, 32, 35, 50, 100)
+        val curMax = appConfig.stbMaxVolume
+
+        val scroll = android.widget.ScrollView(context)
+        val container = android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(44, 24, 44, 16)
+        }
+        scroll.addView(container)
+
+        val infoText = TextView(context).apply {
+            textSize = 13f
+            setLineSpacing(4f, 1.15f)
+            text = I18n.tr(
+                "چرا این بخش وجود دارد؟\n" +
+                    "رسیورها سقف صدای یکسانی ندارند و پروتکل شبکه عدد ولوم را ارسال نمی‌کند. مثلاً مدیااستار MS-4030 معمولاً ۲۵ پله است، اما مدل‌های دیگر ممکن است ۳۰، ۳۲، ۳۵، ۵۰ یا ۱۰۰ پله باشند.\n\n" +
+                    "چطور بفهمیم رسیور چند پله دارد؟\n" +
+                    "• با کنترل یا ریموت صدا را به صفر (سکوت کامل) ببرید و دانه دانه زیاد کردن صدا را بشمارید تا صدا دیگر بلندتر نشود.\n" +
+                    "• یا روی تلویزیون به آخرین عدد نوار صدا نگاه کنید (و اگر از ۰ تا ۱۰۰ مثلاً ۴ تا ۴ تا بالا می‌رود، یعنی ۲۵ پله دارید).\n\n" +
+                    "برای آموزش کامل به بخش «تنظیم دقیق پله‌های صدای رسیور» در راهنمای برنامه (تنظیمات ← کتابچه راهنمای کاربری) مراجعه کنید.",
+                "Why is this setting here?\n" +
+                    "Different receivers have different volume step counts and the G-MScreen protocol cannot auto-read your TV volume bar. For example, MediaStar MS-4030 uses 25 steps, while other models use 30, 32, 35, 50, or 100 steps.\n\n" +
+                    "How to check your receiver:\n" +
+                    "• Lower STB volume to silence (0), then press Volume + one by one and count until audio stops getting louder.\n" +
+                    "• Or look at the max number on your TV bar (note: if 0–100 jumps by 4 per click, your receiver has 25 steps).\n\n" +
+                    "For full instructions, see the \"Calibrating Receiver Volume Steps\" section in the User Manual (Settings -> User Manual).",
+                "لماذا يوجد هذا الإعداد؟\n" +
+                    "تختلف أجهزة الاستقبال في عدد درجات الصوت ولا يرسل بروتوكول الشبكة رقم الصوت الفعلي. فمثلاً MediaStar MS-4030 يستخدم ٢٥ درجة، بينما قد تستخدم موديلات أخرى ٣٠ أو ٣٢ أو ٣٥ أو ٥٠ أو ١٠٠ درجة.\n\n" +
+                    "كيف تعرف عدد درجات الرسيفر؟\n" +
+                    "• اخفض الصوت حتى الصمت التام ثم اضغط رفع الصوت خطوة بخطوة وعدّها حتى يتوقف الصوت عن الارتفاع.\n" +
+                    "• أو انظر إلى أعلى رقم على شاشة التلفزيون (وإذا كان يقفز ٤ درجات مثلاً من ٠ إلى ١٠٠، فعدد درجاته ٢٥).\n\n" +
+                    "للتفاصيل الكاملة راجع قسم «ضبط درجات صوت الرسيفر بدقة» في دليل المستخدم."
+            )
+            setPadding(0, 0, 0, 20)
+        }
+        container.addView(infoText)
+
+        val labels = arrayOf(
+            I18n.tr("۲۵ پله — پیش‌فرض (مدیااستار و اکثر مدل‌های ALi)", "25 Steps — Default (MediaStar & common ALi)", "٢٥ درجة — افتراضي (ميدياستار ومعظم أجهزة ALi)"),
+            I18n.tr("۳۰ پله (برخی مدل‌های استارست و ALi)", "30 Steps (Some StarSat / ALi models)", "٣٠ درجة (بعض موديلات ستارسات و ALi)"),
+            I18n.tr("۳۲ پله", "32 Steps", "٣٢ درجة"),
+            I18n.tr("۳۵ پله", "35 Steps", "٣٥ درجة"),
+            I18n.tr("۵۰ پله (نمایش ۰ تا ۱۰۰ با گام ۲ تایی)", "50 Steps (0–100 bar jumping by 2)", "٥٠ درجة (شريط ٠-١٠٠ يقفز درجتين)"),
+            I18n.tr("۱۰۰ پله (نمایش ۰ تا ۱۰۰ تک‌تک)", "100 Steps (Full 0–100 bar 1 by 1)", "١٠٠ درجة (شريط ٠-١٠٠ خطوة بخطوة)"),
+            I18n.tr("ورود عدد دلخواه (مثلاً ۱۸، ۴۰، ۶۰...) — اکنون: $curMax", "Enter Custom Number... (Current: $curMax)", "إدخال رقم مخصص... (الحالي: $curMax)")
+        )
+
+        val radioGroup = android.widget.RadioGroup(context)
+        val curPresetIdx = presets.indexOf(curMax)
+        val initialSelected = if (curPresetIdx >= 0) curPresetIdx else labels.lastIndex
+        labels.forEachIndexed { idx, txt ->
+            val rb = android.widget.RadioButton(context).apply {
+                id = 1000 + idx
+                text = txt
+                setPadding(12, 14, 12, 14)
+            }
+            radioGroup.addView(rb)
+        }
+        radioGroup.check(1000 + initialSelected)
+        container.addView(radioGroup)
+
+        com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(scroll)
+        val dlg = MaterialAlertDialogBuilder(context)
+            .setTitle(I18n.tr("سقف پله‌های صدای رسیور", "Receiver Max Volume Steps", "الحد الأقصى لدرجات صوت الرسيفر"))
+            .setView(scroll)
+            .setPositiveButton(I18n.t("ذخیره")) { _, _ ->
+                val chosenIdx = radioGroup.checkedRadioButtonId - 1000
+                if (chosenIdx in presets.indices) {
+                    val chosen = presets[chosenIdx]
+                    appConfig.stbMaxVolume = chosen
+                    onChanged?.invoke(chosen)
+                    val msg = I18n.tr(
+                        "سقف ولوم رسیور روی $chosen پله تنظیم شد",
+                        "Receiver max volume set to $chosen steps",
+                        "تم ضبط الحد الأقصى للصوت على $chosen درجة"
+                    )
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                } else {
+                    val input = android.widget.EditText(context).apply {
+                        inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                        setText(curMax.toString())
+                        hint = I18n.tr("عدد بین ۵ تا ۲۰۰ (مثلاً ۲۵ یا ۳۵)", "Number 5–200 (e.g. 25 or 35)", "رقم من ٥ إلى ٢٠٠ (مثل ٢٥ أو ٣٥)")
+                    }
+                    MaterialAlertDialogBuilder(context)
+                        .setTitle(I18n.tr("ورود تعداد پله‌های ولوم رسیور", "Enter Receiver Max Volume Steps", "أدخل عدد درجات صوت الرسيفر"))
+                        .setView(input)
+                        .setPositiveButton(I18n.t("ذخیره")) { _, _ ->
+                            val parsed = input.text?.toString()?.trim()?.toIntOrNull()
+                            if (parsed == null || parsed < AppConfig.MIN_STB_MAX_VOLUME || parsed > AppConfig.MAX_STB_MAX_VOLUME) {
+                                Toast.makeText(
+                                    context,
+                                    I18n.tr("لطفاً عددی بین ۵ تا ۲۰۰ وارد کنید", "Please enter a number between 5 and 200", "يرجى إدخال رقم بين ٥ و ٢٠٠"),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                appConfig.stbMaxVolume = parsed
+                                onChanged?.invoke(parsed)
+                                val msg = I18n.tr(
+                                    "سقف ولوم رسیور روی $parsed پله تنظیم شد",
+                                    "Receiver max volume set to $parsed steps",
+                                    "تم ضبط الحد الأقصى للصوت على $parsed درجة"
+                                )
+                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                        .setNegativeButton(I18n.t("انصراف"), null)
+                        .show()
+                }
+            }
+            .setNeutralButton(I18n.tr("📖 راهنما", "📖 Guide", "📖 الدليل")) { _, _ ->
+                com.gmscreen.accessible.ui.InternalBrowserActivity.open(
+                    context,
+                    I18n.helpAsset("help"),
+                    I18n.t("کتابچه راهنمای جامع کاربری")
+                )
+            }
+            .setNegativeButton(I18n.t("انصراف"), null)
+            .show()
+        I18n.applyDirection(dlg)
     }
 
     fun showCustomizeKeysDialog(context: Context, appConfig: AppConfig, onSaved: () -> Unit) {

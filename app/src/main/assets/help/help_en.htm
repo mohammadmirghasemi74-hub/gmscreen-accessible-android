@@ -59,13 +59,23 @@
             <li><strong>STB Hardware Specs &amp; Live Status</strong></li>
             <li><strong>2. General Settings:</strong> Switch Language (English / Arabic / Persian) seamlessly without reconnecting or reloading channels, choose Calendar (Gregorian / Jalali), pick Visual Theme (Dark Studio / Light / OLED Pure Black), and set Video Orientation (Portrait / True Fullscreen Landscape).</li>
             <li><strong>3. STB Hardware Settings:</strong> Live Receiver Sleep Timer, Screen Lock, and Parental Locks, plus <strong>4. Parental PIN Change</strong>.</li>
-            <li><strong>5. Recording &amp; Storage</strong>, <strong>6. EPG &amp; Announcements</strong>, <strong>7. Voice Commands</strong>, <strong>8. Quick Access</strong></li>
-            <li><strong>9. Accessibility Settings</strong> (TalkBack, Haptics, Audio routing &amp; Dock visibility), <strong>10. Notifications</strong></li>
+            <li><strong>5. Recording &amp; Storage</strong>, <strong>6. EPG &amp; Announcements</strong>, <strong>7. Voice Commands</strong>, <strong>8. Quick Access</strong> (1-Step Hardware Scale, 5%, or 10% + Configurable Receiver Max Volume Steps)</li>
+            <li><strong>9. Accessibility Settings</strong> (TalkBack, Haptics, Audio routing, Dock visibility &amp; Receiver Max Volume Steps), <strong>10. Notifications</strong></li>
             <li><strong>11. User Manual</strong>, <strong>12. Voice Guide</strong>, <strong>13. About GM Screen</strong></li>
         </ol>
     </div>
     <div class="card">
-        <h2>7. Backup &amp; Export Tab</h2>
+        <h2>7. Calibrating Receiver Volume Steps (25, 30, 35, 50, 100...)</h2>
+        <ul>
+            <li><strong>Why is this setting needed?</strong> The G-MScreen receiver protocol only accepts remote Volume Up / Volume Down key presses and does not report the receiver's numeric volume or maximum scale back to the phone. Different brands and firmware versions (MediaStar, StarSat, Geant, Tiger, Viark) use different hardware step counts — for instance, MediaStar <code>MS-4030 PRO</code> has <strong>25 steps</strong>, while other receivers use <strong>30, 32, 35, 50, or 100 steps</strong>.</li>
+            <li><strong>Method 1 — Visual check (Sighted users):</strong> Raise volume to maximum using your remote and check the final number on your TV screen. <em>Important:</em> If the TV displays <code>0–100</code>, notice how much a single press increases the number — if each click jumps by <code>4</code> (0, 4, 8… 100), your receiver actually has <strong>25 key steps</strong> (<code>100 ÷ 4</code>); if it jumps by <code>2</code>, it has <strong>50 steps</strong>; if it increases by <code>1</code>, it has <strong>100 steps</strong>.</li>
+            <li><strong>Method 2 — Count upward from silence (Blind &amp; low-vision friendly):</strong> Press <em>Volume Down</em> repeatedly until audio is completely silent. Then press <em>Volume Up</em> one click at a time, counting each press until the sound stops getting louder. That count is your receiver's exact step limit (e.g., <strong>25</strong>).</li>
+            <li><strong>Method 3 — Count downward from maximum:</strong> Hold/press <em>Volume Up</em> until loudness stops increasing, then count single <em>Volume Down</em> presses down to total silence. Enter that number under <em>Settings → Quick Access (or Accessibility) → Receiver Max Volume Steps</em> (default is <strong>25</strong>).</li>
+            <li><strong>How the 3 step modes work:</strong> <strong>1-Step Precise</strong> maps the slider directly <code>0..Max</code> (every tap/swipe = 1 real hardware click); <strong>5%</strong> and <strong>10%</strong> scale smoothly across <code>0–100%</code> without dead clicks; reaching <code>0</code> sends enough Volume Down presses to guarantee true silence on any receiver.</li>
+        </ul>
+    </div>
+    <div class="card">
+        <h2>8. Backup &amp; Export Tab</h2>
         <ul>
             <li>Create STB USB SDX hardware backups across MediaStar, StarSat ALi/Hyper, Geant, Tiger (Yellow Upload), GX/Mini, and Universal/Sunplus menus with automatic timed <strong>Exit</strong> presses to return directly to live TV playback.</li>
             <li>Generate individual or combined M3U playlists for VLC/media players and export channel lists to Word (.docx), TXT, HTML, and JSON.</li>
