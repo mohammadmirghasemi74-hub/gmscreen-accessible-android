@@ -190,6 +190,7 @@ object QuickAccessDialog {
         val btnCloseBottom = dialogView.findViewById<MaterialButton>(R.id.btnCloseQuickAccessBottom)
         val btnSettings = dialogView.findViewById<MaterialButton>(R.id.btnCustomizeQuickAccess)
         val cardVolume = dialogView.findViewById<MaterialCardView>(R.id.cardVolumeControl)
+        val txtVolumeTitle = dialogView.findViewById<TextView>(R.id.txtVolumeTitle)
         val txtVolumeBadge = dialogView.findViewById<TextView>(R.id.txtVolumeBadge)
         val seekBarVolume = dialogView.findViewById<SeekBar>(R.id.seekBarVolume)
         val btnVolMinus5 = dialogView.findViewById<MaterialButton>(R.id.btnVolMinus5)
@@ -251,7 +252,7 @@ object QuickAccessDialog {
                         "مستوى صوت الرسيفر: ٠ من ٣٠، الصوت مكتوم بالكامل"
                     )
                 } else {
-                    txtVolumeBadge.text = I18n.tr("$clamped از ۳۰ ($pct٪)", "$clamped / 30 ($pct%)", "$clamped من ٣٠ ($pct٪)")
+                    txtVolumeBadge.text = I18n.tr("$clamped از ۳۰", "$clamped / 30", "$clamped من ٣٠")
                     seekBarVolume.contentDescription = I18n.tr(
                         "ولوم صدای رسیور: $clamped از ۳۰ ($pct درصد)",
                         "Receiver volume: $clamped of 30 ($pct percent)",
@@ -275,6 +276,11 @@ object QuickAccessDialog {
         fun refreshStepModeUi() {
             val step = normalizedStep()
             seekBarVolume.max = maxUiForStep(step)
+            txtVolumeTitle.text = when (step) {
+                10 -> I18n.tr("🔊 ولوم رسیور (گام ۱۰٪)", "🔊 STB Volume (10% Step)", "🔊 صوت الرسيفر (خطوة ١٠٪)")
+                5 -> I18n.tr("🔊 ولوم رسیور (گام ۵٪)", "🔊 STB Volume (5% Step)", "🔊 صوت الرسيفر (خطوة ٥٪)")
+                else -> I18n.tr("🔊 ولوم رسیور (۱ پله‌ای)", "🔊 STB Volume (1-Step)", "🔊 صوت الرسيفر (خطوة ١)")
+            }
             if (step == 1) {
                 btnVolMinus5.text = I18n.tr("➖ ۱ پله کمتر", "➖ -1 Step", "➖ خطوة أقل")
                 btnVolPlus5.text = I18n.tr("➕ ۱ پله بیشتر", "➕ +1 Step", "➕ خطوة أعلى")
