@@ -377,7 +377,7 @@ object QuickAccessDialog {
                     adjustVolumeBy(-step)
                     return true
                 } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N &&
-                    action == android.view.accessibility.AccessibilityNodeInfo.ACTION_SET_PROGRESS &&
+                    action == androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SET_PROGRESS.id &&
                     args != null && args.containsKey(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.ACTION_ARGUMENT_PROGRESS_VALUE)
                 ) {
                     val requested = kotlin.math.round(
