@@ -1387,16 +1387,16 @@ class SettingsFragment : Fragment() {
         var draftVolumeStepInQuick = appConfig.volumeStep
         val getStepTitle: (Int) -> String = { step ->
             when (step) {
-                10 -> I18n.t("۱۰ درصد")
-                5 -> I18n.tr("۵ درصد", "5%", "5%")
-                else -> I18n.tr("۱ درصد (تک‌تک و دقیق - پیش‌فرض)", "1% (Step-by-step - Default)", "1% (خطوة بخطوة - افتراضي)")
+                10 -> I18n.tr("۱۰ درصد (۰ تا ۱۰۰٪)", "10% Step (0–100%)", "١٠٪ (٠ إلى ١٠٠٪)")
+                5 -> I18n.tr("۵ درصد (۰ تا ۱۰۰٪)", "5% Step (0–100%)", "٥٪ (٠ إلى ١٠٠٪)")
+                else -> I18n.tr("۱ پله تک‌تک و دقیق (۰ تا ۳۰ — پیش‌فرض)", "1-Step Precise (0–30 Hardware Levels - Default)", "خطوة واحدة دقيقة (٠ إلى ٣٠ - افتراضي)")
             }
         }
         addSettingRow(contentLayout, I18n.t("۳. مقدار حرکت نوار لغزنده صدا (گام ولوم)"), getStepTitle(draftVolumeStepInQuick)) { txtVal, row ->
             val opts = arrayOf(
-                I18n.tr("۱ درصد (تک‌تک و دقیق - پیش‌فرض)", "1% (Step-by-step - Default)", "1% (خطوة بخطوة - افتراضي)"),
-                I18n.tr("۵ درصد", "5%", "5%"),
-                I18n.t("۱۰ درصد")
+                I18n.tr("۱ پله تک‌تک و دقیق (۰ تا ۳۰ — پیش‌فرض)", "1-Step Precise (0–30 Hardware Levels - Default)", "خطوة واحدة دقيقة (٠ إلى ٣٠ - افتراضي)"),
+                I18n.tr("۵ درصد (۰ تا ۱۰۰٪)", "5% Step (0–100%)", "٥٪ (٠ إلى ١٠٠٪)"),
+                I18n.tr("۱۰ درصد (۰ تا ۱۰۰٪)", "10% Step (0–100%)", "١٠٪ (٠ إلى ١٠٠٪)")
             )
             val currentIdx = when (draftVolumeStepInQuick) {
                 10 -> 2
@@ -1561,9 +1561,9 @@ class SettingsFragment : Fragment() {
         // 4. Volume slider step
         val getVolumeStepTitle: (Int) -> String = { step ->
             when (step) {
-                10 -> I18n.t("۱۰ درصد")
-                5 -> I18n.tr("۵ درصد", "5%", "5%")
-                else -> I18n.tr("۱ درصد (تک‌تک و دقیق - پیش‌فرض)", "1% (Step-by-step - Default)", "1% (خطوة بخطوة - افتراضي)")
+                10 -> I18n.tr("۱۰ درصد (۰ تا ۱۰۰٪)", "10% Step (0–100%)", "١٠٪ (٠ إلى ١٠٠٪)")
+                5 -> I18n.tr("۵ درصد (۰ تا ۱۰۰٪)", "5% Step (0–100%)", "٥٪ (٠ إلى ١٠٠٪)")
+                else -> I18n.tr("۱ پله تک‌تک و دقیق (۰ تا ۳۰ — پیش‌فرض)", "1-Step Precise (0–30 Hardware Levels - Default)", "خطوة واحدة دقيقة (٠ إلى ٣٠ - افتراضي)")
             }
         }
         addSettingRow(
@@ -1572,9 +1572,9 @@ class SettingsFragment : Fragment() {
             getVolumeStepTitle(draftVolumeStep)
         ) { txtVal, row ->
             val opts = arrayOf(
-                I18n.tr("۱ درصد (تک‌تک و دقیق - پیش‌فرض)", "1% (Step-by-step - Default)", "1% (خطوة بخطوة - افتراضي)"),
-                I18n.tr("۵ درصد", "5%", "5%"),
-                I18n.t("۱۰ درصد")
+                I18n.tr("۱ پله تک‌تک و دقیق (۰ تا ۳۰ — پیش‌فرض)", "1-Step Precise (0–30 Hardware Levels - Default)", "خطوة واحدة دقيقة (٠ إلى ٣٠ - افتراضي)"),
+                I18n.tr("۵ درصد (۰ تا ۱۰۰٪)", "5% Step (0–100%)", "٥٪ (٠ إلى ١٠٠٪)"),
+                I18n.tr("۱۰ درصد (۰ تا ۱۰۰٪)", "10% Step (0–100%)", "١٠٪ (٠ إلى ١٠٠٪)")
             )
             val currentIdx = when (draftVolumeStep) {
                 10 -> 2

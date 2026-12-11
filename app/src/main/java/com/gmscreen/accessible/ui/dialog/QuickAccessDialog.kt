@@ -27,12 +27,62 @@ import com.gmscreen.accessible.util.AppLogger
 import com.gmscreen.accessible.util.StatusHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 object QuickAccessDialog {
+
+    private sealed class VolumeCommand {
+        object ResetToZero : VolumeCommand()
+        object ForceMax : VolumeCommand()
+        data class StepDelta(val delta: Int) : VolumeCommand()
+    }
+
+    private val volumeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val volumeChannel = Channel<VolumeCommand>(Channel.UNLIMITED)
+    private var volumeWorkerStarted = false
+
+    @Synchronized
+    private fun enqueueVolumeCommand(cmd: VolumeCommand) {
+        if (!volumeWorkerStarted) {
+            volumeWorkerStarted = true
+            volumeScope.launch {
+                for (item in volumeChannel) {
+                    if (!repository.isConnected.value) continue
+                    when (item) {
+                        is VolumeCommand.ResetToZero -> {
+                            for (i in 0 until 35) {
+                                if (!repository.isConnected.value) break
+                                repository.sendRcuKey(RcuKey.VOL_DOWN, trackVolume = false)
+                                delay(15)
+                            }
+                        }
+                        is VolumeCommand.ForceMax -> {
+                            for (i in 0 until 35) {
+                                if (!repository.isConnected.value) break
+                                repository.sendRcuKey(RcuKey.VOL_UP, trackVolume = false)
+                                delay(15)
+                            }
+                        }
+                        is VolumeCommand.StepDelta -> {
+                            val key = if (item.delta > 0) RcuKey.VOL_UP else RcuKey.VOL_DOWN
+                            val count = kotlin.math.abs(item.delta)
+                            for (i in 0 until count) {
+                                if (!repository.isConnected.value) break
+                                repository.sendRcuKey(key, trackVolume = false)
+                                delay(18)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        volumeChannel.trySend(cmd)
+    }
 
     data class ActionItem(
         val id: String,
@@ -153,126 +203,187 @@ object QuickAccessDialog {
         lateinit var dialog: AlertDialog
 
         // 1. Setup Volume Slider & Step Buttons
-        val volStep = appConfig.volumeStep
-        var currentVol = appConfig.stbVolume.coerceIn(0, 100)
-        currentVol = ((currentVol + (volStep / 2)) / volStep) * volStep
-        var trackingStartVol = currentVol
+        val maxHw = AppConfig.STB_VOLUME_MAX_LEVEL
+        var currentHwLevel = appConfig.stbVolumeLevel.coerceIn(0, maxHw)
+
+        fun normalizedStep(): Int = when (appConfig.volumeStep) {
+            10 -> 10
+            5 -> 5
+            else -> 1
+        }
+
+        fun maxUiForStep(step: Int): Int = if (step == 1) maxHw else 100
+
+        fun snapUiValue(raw: Int, step: Int): Int {
+            val maxUi = maxUiForStep(step)
+            val clamped = raw.coerceIn(0, maxUi)
+            return if (step == 1) clamped else (((clamped + (step / 2)) / step) * step).coerceIn(0, 100)
+        }
+
+        fun hwToUiValue(hw: Int, step: Int): Int {
+            val clampedHw = hw.coerceIn(0, maxHw)
+            return if (step == 1) clampedHw else snapUiValue(AppConfig.hardwareLevelToPercent(clampedHw), step)
+        }
+
+        fun uiToHwLevel(uiVal: Int, step: Int): Int {
+            return if (step == 1) uiVal.coerceIn(0, maxHw) else AppConfig.percentToHardwareLevel(uiVal)
+        }
+
+        var currentUiVal = hwToUiValue(currentHwLevel, normalizedStep())
+        var trackingStartUi = currentUiVal
+        var isBlockedTouch = false
 
         val showStepBtns = appConfig.showVolumeStepButtons
         btnVolMinus5.visibility = if (showStepBtns) View.VISIBLE else View.GONE
         btnVolPlus5.visibility = if (showStepBtns) View.VISIBLE else View.GONE
-        btnVolMinus5.text = I18n.f("➖ {0}٪ کمتر", volStep)
-        btnVolPlus5.text = I18n.f("➕ {0}٪ بیشتر", volStep)
-        btnVolMinus5.contentDescription = I18n.f("کاهش {0} درصد صدای رسیور", volStep)
-        btnVolPlus5.contentDescription = I18n.f("افزایش {0} درصد صدای رسیور", volStep)
 
-        fun updateVolumeDisplay(vol: Int) {
-            currentVol = vol.coerceIn(0, 100)
-            if (currentVol == 0) {
-                txtVolumeBadge.text = I18n.t("۰٪ (بی‌صدا)")
-                seekBarVolume.contentDescription = I18n.t("ولوم صدای رسیور: ۰ درصد، صدا کاملاً قطع و بی‌صدا است")
+        fun updateVolumeDisplay(uiVal: Int, updateSeekBar: Boolean = true) {
+            val step = normalizedStep()
+            val clamped = uiVal.coerceIn(0, maxUiForStep(step))
+            currentUiVal = clamped
+            if (step == 1) {
+                val pct = AppConfig.hardwareLevelToPercent(clamped)
+                if (clamped == 0) {
+                    txtVolumeBadge.text = I18n.tr("۰ از ۳۰ (بی‌صدا)", "0 / 30 (Muted)", "٠ من ٣٠ (مكتوم)")
+                    seekBarVolume.contentDescription = I18n.tr(
+                        "ولوم صدای رسیور: ۰ از ۳۰، صدا کاملاً قطع و بی‌صدا است",
+                        "Receiver volume: 0 of 30, completely muted",
+                        "مستوى صوت الرسيفر: ٠ من ٣٠، الصوت مكتوم بالكامل"
+                    )
+                } else {
+                    txtVolumeBadge.text = I18n.tr("$clamped از ۳۰ ($pct٪)", "$clamped / 30 ($pct%)", "$clamped من ٣٠ ($pct٪)")
+                    seekBarVolume.contentDescription = I18n.tr(
+                        "ولوم صدای رسیور: $clamped از ۳۰ ($pct درصد)",
+                        "Receiver volume: $clamped of 30 ($pct percent)",
+                        "مستوى صوت الرسيفر: $clamped من ٣٠ ($pct بالمئة)"
+                    )
+                }
             } else {
-                txtVolumeBadge.text = I18n.f("{0}٪", currentVol)
-                seekBarVolume.contentDescription = I18n.f("ولوم صدای رسیور: {0} درصد", currentVol)
+                if (clamped == 0) {
+                    txtVolumeBadge.text = I18n.t("۰٪ (بی‌صدا)")
+                    seekBarVolume.contentDescription = I18n.t("ولوم صدای رسیور: ۰ درصد، صدا کاملاً قطع و بی‌صدا است")
+                } else {
+                    txtVolumeBadge.text = I18n.f("{0}٪", clamped)
+                    seekBarVolume.contentDescription = I18n.f("ولوم صدای رسیور: {0} درصد", clamped)
+                }
             }
-            seekBarVolume.progress = currentVol
+            if (updateSeekBar && seekBarVolume.progress != clamped) {
+                seekBarVolume.progress = clamped
+            }
         }
 
-        updateVolumeDisplay(currentVol)
-
-        var volumeJob: kotlinx.coroutines.Job? = null
-
-        fun volToStbLevel(vol: Int): Int {
-            if (vol <= 0) return 0
-            if (vol >= 100) return 30
-            // Exact linear scale matched to STB 0..30 hardware volume:
-            // 0% -> level 0 (کاملاً قطع و بی‌صدا)
-            // 5% -> level 1 (صدای بسیار آرام و ملایم، اولین پله صدا)
-            // 10% -> level 3 (صدای ملایم)
-            // 15% -> level 5 (صدای مناسب و آرام)
-            // 20% -> level 6
-            // 50% -> level 15 (دقیقاً نصف ولوم رسیور)
-            // 100% -> level 30 (حداکثر ولوم رسیور)
-            val mapped = Math.round(vol * 30.0 / 100.0).toInt()
-            return if (vol in 1..5) 1 else mapped.coerceIn(1, 29)
+        fun refreshStepModeUi() {
+            val step = normalizedStep()
+            seekBarVolume.max = maxUiForStep(step)
+            if (step == 1) {
+                btnVolMinus5.text = I18n.tr("➖ ۱ پله کمتر", "➖ -1 Step", "➖ خطوة أقل")
+                btnVolPlus5.text = I18n.tr("➕ ۱ پله بیشتر", "➕ +1 Step", "➕ خطوة أعلى")
+                btnVolMinus5.contentDescription = I18n.tr("کاهش ۱ پله صدای رسیور", "Decrease receiver volume by 1 step", "خفض صوت الرسيفر خطوة واحدة")
+                btnVolPlus5.contentDescription = I18n.tr("افزایش ۱ پله صدای رسیور", "Increase receiver volume by 1 step", "رفع صوت الرسيفر خطوة واحدة")
+            } else {
+                btnVolMinus5.text = I18n.f("➖ {0}٪ کمتر", step)
+                btnVolPlus5.text = I18n.f("➕ {0}٪ بیشتر", step)
+                btnVolMinus5.contentDescription = I18n.f("کاهش {0} درصد صدای رسیور", step)
+                btnVolPlus5.contentDescription = I18n.f("افزایش {0} درصد صدای رسیور", step)
+            }
+            currentUiVal = hwToUiValue(currentHwLevel, step)
+            trackingStartUi = currentUiVal
+            updateVolumeDisplay(currentUiVal, updateSeekBar = true)
         }
 
-        val applyVolumeChange = { oldVol: Int, newVol: Int ->
-            val oldLevel = volToStbLevel(oldVol)
-            val newLevel = volToStbLevel(newVol)
-            volumeJob?.cancel()
-            volumeJob = dialogScope.launch(Dispatchers.IO) {
-                if (repository.isConnected.value) {
-                    if (newVol == 0) {
-                        for (i in 0 until 10) {
-                            if (!isActive) break
-                            repository.sendRcuKey(RcuKey.VOL_DOWN)
-                            delay(25)
-                        }
-                    } else if (newVol == 100) {
-                        for (i in 0 until 15) {
-                            if (!isActive) break
-                            repository.sendRcuKey(RcuKey.VOL_UP)
-                            delay(25)
-                        }
-                    } else if (oldVol == 0 && newVol > 0) {
-                        for (i in 0 until newLevel) {
-                            if (!isActive) break
-                            repository.sendRcuKey(RcuKey.VOL_UP)
-                            delay(25)
-                        }
-                    } else {
-                        val levelDelta = newLevel - oldLevel
-                        if (levelDelta > 0) {
-                            for (i in 0 until levelDelta) {
-                                if (!isActive) break
-                                repository.sendRcuKey(RcuKey.VOL_UP)
-                                delay(25)
-                            }
-                        } else if (levelDelta < 0) {
-                            for (i in 0 until Math.abs(levelDelta)) {
-                                if (!isActive) break
-                                repository.sendRcuKey(RcuKey.VOL_DOWN)
-                                delay(25)
-                            }
-                        }
+        refreshStepModeUi()
+
+        fun ensureStbReadyForVolume(): Boolean {
+            if (!repository.isConnected.value) {
+                val msg = I18n.t("رسیور متصل نیست. لطفاً ابتدا به رسیور متصل شوید.")
+                AccessibilityHelper.announce(seekBarVolume, msg)
+                Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+                return false
+            }
+            if (!repository.isStbPowerOn.value) {
+                val msg = I18n.t("رسیور خاموش (آماده‌به‌کار) است. ابتدا کلید پاور را بزنید.")
+                AccessibilityHelper.announce(seekBarVolume, msg)
+                Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+                return false
+            }
+            return true
+        }
+
+        fun commitVolumeChange(targetUi: Int, fromDrag: Boolean) {
+            if (!ensureStbReadyForVolume()) {
+                updateVolumeDisplay(currentUiVal, updateSeekBar = true)
+                return
+            }
+            val step = normalizedStep()
+            val maxUi = maxUiForStep(step)
+            val snappedTarget = snapUiValue(targetUi, step)
+            val newHw = uiToHwLevel(snappedTarget, step)
+            val oldHw = currentHwLevel
+
+            if (!fromDrag && snappedTarget == currentUiVal && newHw == oldHw) {
+                return
+            }
+
+            currentHwLevel = newHw
+            appConfig.stbVolumeLevel = newHw
+            appConfig.stbVolume = if (step == 1) AppConfig.hardwareLevelToPercent(newHw) else snappedTarget
+            updateVolumeDisplay(snappedTarget, updateSeekBar = true)
+
+            val announceText = if (step == 1) {
+                val pct = AppConfig.hardwareLevelToPercent(newHw)
+                when {
+                    newHw == 0 -> I18n.tr("صدای رسیور کاملاً قطع شد (۰ از ۳۰)", "Receiver audio muted (0 of 30)", "تم كتم صوت الرسيفر (٠ من ٣٠)")
+                    newHw >= oldHw -> I18n.tr("افزایش صدا: $newHw از ۳۰ ($pct درصد)", "Volume increased: $newHw of 30 ($pct%)", "تم رفع الصوت: $newHw من ٣٠ ($pct٪)")
+                    else -> I18n.tr("کاهش صدا: $newHw از ۳۰ ($pct درصد)", "Volume decreased: $newHw of 30 ($pct%)", "تم خفض الصوت: $newHw من ٣٠ ($pct٪)")
+                }
+            } else {
+                when {
+                    snappedTarget == 0 -> I18n.t("صدای رسیور کاملاً قطع شد (۰ درصد)")
+                    newHw >= oldHw -> I18n.f("افزایش صدا: {0} درصد", snappedTarget)
+                    else -> I18n.f("کاهش صدا: {0} درصد", snappedTarget)
+                }
+            }
+            AccessibilityHelper.announce(seekBarVolume, announceText)
+
+            when {
+                snappedTarget == 0 -> enqueueVolumeCommand(VolumeCommand.ResetToZero)
+                snappedTarget == maxUi && (fromDrag || newHw - oldHw > 1) -> enqueueVolumeCommand(VolumeCommand.ForceMax)
+                else -> {
+                    val hwDelta = newHw - oldHw
+                    if (hwDelta != 0) {
+                        enqueueVolumeCommand(VolumeCommand.StepDelta(hwDelta))
                     }
                 }
             }
         }
 
         val adjustVolumeBy = { delta: Int ->
-            if (!repository.isConnected.value) {
-                val msg = I18n.t("رسیور متصل نیست. لطفاً ابتدا به رسیور متصل شوید.")
-                AccessibilityHelper.announce(seekBarVolume, msg)
-                Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
-            } else if (!repository.isStbPowerOn.value) {
-                val msg = I18n.t("رسیور خاموش (آماده‌به‌کار) است. ابتدا کلید پاور را بزنید.")
-                AccessibilityHelper.announce(seekBarVolume, msg)
-                Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
-            } else {
-                val oldVol = currentVol
-                val newVol = (currentVol + delta).coerceIn(0, 100)
-                if (newVol != oldVol) {
-                    currentVol = newVol
-                    appConfig.stbVolume = newVol
-                    updateVolumeDisplay(newVol)
-                    val announceText = if (newVol == 0) I18n.t("صدای رسیور کاملاً قطع شد (۰ درصد)") else if (delta > 0) I18n.f("افزایش صدا: {0} درصد", newVol) else I18n.f("کاهش صدا: {0} درصد", newVol)
-                    AccessibilityHelper.announce(seekBarVolume, announceText)
-                    applyVolumeChange(oldVol, newVol)
-                }
+            val step = normalizedStep()
+            val baseUi = hwToUiValue(currentHwLevel, step)
+            val targetUi = (baseUi + delta).coerceIn(0, maxUiForStep(step))
+            if (targetUi != currentUiVal || (targetUi == 0 && currentHwLevel > 0) || (targetUi == maxUiForStep(step) && currentHwLevel < maxHw)) {
+                commitVolumeChange(targetUi, fromDrag = false)
             }
         }
 
-        // Accessibility Delegate for TalkBack gestures on Slider
+        // Accessibility Delegate for TalkBack gestures & slider actions
         androidx.core.view.ViewCompat.setAccessibilityDelegate(seekBarVolume, object : androidx.core.view.AccessibilityDelegateCompat() {
             override fun performAccessibilityAction(host: View, action: Int, args: android.os.Bundle?): Boolean {
-                val step = appConfig.volumeStep
+                val step = normalizedStep()
                 if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) {
                     adjustVolumeBy(step)
                     return true
                 } else if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
                     adjustVolumeBy(-step)
+                    return true
+                } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N &&
+                    action == android.view.accessibility.AccessibilityNodeInfo.ACTION_SET_PROGRESS &&
+                    args != null && args.containsKey(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.ACTION_ARGUMENT_PROGRESS_VALUE)
+                ) {
+                    val requested = kotlin.math.round(
+                        args.getFloat(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.ACTION_ARGUMENT_PROGRESS_VALUE)
+                    ).toInt()
+                    commitVolumeChange(requested, fromDrag = true)
                     return true
                 }
                 return super.performAccessibilityAction(host, action, args)
@@ -282,58 +393,65 @@ object QuickAccessDialog {
                 super.onInitializeAccessibilityNodeInfo(host, info)
                 info.addAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_FORWARD)
                 info.addAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_BACKWARD)
-                val step = appConfig.volumeStep
-                info.text = I18n.f("ولوم صدای رسیور: {0} درصد. با کشیدن انگشت به بالا صدا {1} درصد زیاد و با کشیدن به پایین {2} درصد کم می‌شود", currentVol, step, step)
+                val step = normalizedStep()
+                if (step == 1) {
+                    val pct = AppConfig.hardwareLevelToPercent(currentUiVal)
+                    info.text = I18n.tr(
+                        "ولوم صدای رسیور: $currentUiVal از ۳۰ ($pct درصد). با کشیدن انگشت به بالا ۱ پله زیاد و با کشیدن به پایین ۱ پله کم می‌شود",
+                        "Receiver volume: $currentUiVal of 30 ($pct%). Swipe up to increase by 1 step or down to decrease by 1 step.",
+                        "صوت الرسيفر: $currentUiVal من ٣٠ ($pct٪). اسحب للأعلى لزيادة خطوة أو للأسفل لخفض خطوة."
+                    )
+                } else {
+                    info.text = I18n.f("ولوم صدای رسیور: {0} درصد. با کشیدن انگشت به بالا صدا {1} درصد زیاد و با کشیدن به پایین {2} درصد کم می‌شود", currentUiVal, step, step)
+                }
             }
         })
 
         seekBarVolume.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onStartTrackingTouch(sb: SeekBar?) {
-                if (!repository.isConnected.value) {
-                    val msg = I18n.t("رسیور متصل نیست. لطفاً ابتدا به رسیور متصل شوید.")
-                    AccessibilityHelper.announce(seekBarVolume, msg)
-                    Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+                if (!ensureStbReadyForVolume()) {
+                    isBlockedTouch = true
+                    updateVolumeDisplay(currentUiVal, updateSeekBar = true)
                     return
                 }
-                trackingStartVol = currentVol
+                isBlockedTouch = false
+                trackingStartUi = currentUiVal
             }
 
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser) {
-                    if (!repository.isConnected.value) return
-                    val step = appConfig.volumeStep
-                    val snapped = ((progress + (step / 2)) / step) * step
-                    currentVol = snapped
-                    if (snapped == 0) {
-                        txtVolumeBadge.text = I18n.t("۰٪ (بی‌صدا)")
-                        seekBarVolume.contentDescription = I18n.t("ولوم صدای رسیور: ۰ درصد، بی‌صدا")
-                    } else {
-                        txtVolumeBadge.text = I18n.f("{0}٪", snapped)
-                        seekBarVolume.contentDescription = I18n.f("ولوم صدای رسیور: {0} درصد", snapped)
+                    if (isBlockedTouch || !repository.isConnected.value || !repository.isStbPowerOn.value) {
+                        sb?.progress = trackingStartUi
+                        return
                     }
+                    val snapped = snapUiValue(progress, normalizedStep())
+                    updateVolumeDisplay(snapped, updateSeekBar = false)
                 }
             }
 
             override fun onStopTrackingTouch(sb: SeekBar?) {
-                if (!repository.isConnected.value) {
-                    val msg = I18n.t("رسیور متصل نیست. لطفاً ابتدا به رسیور متصل شوید.")
-                    AccessibilityHelper.announce(seekBarVolume, msg)
-                    Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+                if (isBlockedTouch) {
+                    isBlockedTouch = false
+                    updateVolumeDisplay(currentUiVal, updateSeekBar = true)
                     return
                 }
-                val finalVol = currentVol
-                if (finalVol != trackingStartVol) {
-                    appConfig.stbVolume = finalVol
-                    val announceText = if (finalVol == 0) I18n.t("صدای رسیور کاملاً قطع شد (۰ درصد)") else I18n.f("صدای رسیور: {0} درصد", finalVol)
-                    AccessibilityHelper.announce(seekBarVolume, announceText)
-                    applyVolumeChange(trackingStartVol, finalVol)
-                    trackingStartVol = finalVol
+                if (!ensureStbReadyForVolume()) {
+                    updateVolumeDisplay(trackingStartUi, updateSeekBar = true)
+                    return
+                }
+                val finalUi = currentUiVal
+                val maxUi = maxUiForStep(normalizedStep())
+                if (finalUi != trackingStartUi || finalUi == 0 || finalUi == maxUi) {
+                    commitVolumeChange(finalUi, fromDrag = true)
+                    trackingStartUi = finalUi
+                } else {
+                    updateVolumeDisplay(finalUi, updateSeekBar = true)
                 }
             }
         })
 
-        btnVolMinus5.setOnClickListener { adjustVolumeBy(-appConfig.volumeStep) }
-        btnVolPlus5.setOnClickListener { adjustVolumeBy(appConfig.volumeStep) }
+        btnVolMinus5.setOnClickListener { adjustVolumeBy(-normalizedStep()) }
+        btnVolPlus5.setOnClickListener { adjustVolumeBy(normalizedStep()) }
 
         // 2. Setup Action Buttons Pager (Carousel)
         lateinit var refreshActionButtons: () -> Unit
@@ -424,10 +542,19 @@ object QuickAccessDialog {
 
         // 3. Settings Button: Full options including jump to Tab 6
         btnSettings.setOnClickListener {
-            val curStep = appConfig.volumeStep
+            val curStep = normalizedStep()
+            val curStepDesc = when (curStep) {
+                10 -> I18n.t("۱۰ درصد")
+                5 -> I18n.tr("۵ درصد", "5%", "5%")
+                else -> I18n.tr("۱ پله (۰ تا ۳۰)", "1-Step (0-30)", "خطوة ١ (٠-٣٠)")
+            }
             val options = arrayOf(
                 I18n.t("۱. سفارشی‌سازی کلیدها (انتخاب کلیدهای فعال در پنل)"),
-                I18n.f("۲. تغییر گام حرکت ولوم (اکنون: {0} درصد - انتخاب بین ۱٪، ۵٪ و ۱۰٪)", curStep),
+                I18n.tr(
+                    "۲. تغییر گام حرکت ولوم (اکنون: $curStepDesc)",
+                    "2. Change Volume Step (Current: $curStepDesc)",
+                    "2. تغيير خطوة الصوت (الحالي: $curStepDesc)"
+                ),
                 I18n.t("۳. تغییر نمایش دکمه‌های کم و زیاد ولوم در پنل"),
                 I18n.t("۴. تغییر نمایش کلید دسترسی سریع بالای برنامه"),
                 I18n.t("۵. ⚙️ رفتن به سربرگ تنظیمات برنامه (سربرگ ۶)")
@@ -438,12 +565,14 @@ object QuickAccessDialog {
                     when (which) {
                         0 -> showCustomizeKeysDialog(context, appConfig) { refreshActionButtons() }
                         1 -> showVolumeStepDialog(context, appConfig) {
-                            val newStep = appConfig.volumeStep
-                            btnVolMinus5.text = I18n.f("➖ {0}٪ کمتر", newStep)
-                            btnVolPlus5.text = I18n.f("➕ {0}٪ بیشتر", newStep)
-                            btnVolMinus5.contentDescription = I18n.f("کاهش {0} درصد صدای رسیور", newStep)
-                            btnVolPlus5.contentDescription = I18n.f("افزایش {0} درصد صدای رسیور", newStep)
-                            AccessibilityHelper.announce(btnSettings, I18n.f("گام حرکت ولوم روی {0} درصد تنظیم شد", newStep))
+                            refreshStepModeUi()
+                            val newStep = normalizedStep()
+                            val announceStep = if (newStep == 1) {
+                                I18n.tr("گام حرکت ولوم روی ۱ پله دقیق (۰ تا ۳۰) تنظیم شد", "Volume step set to 1-Step precise (0-30)", "تم ضبط خطوة الصوت على خطوة واحدة (٠-٣٠)")
+                            } else {
+                                I18n.f("گام حرکت ولوم روی {0} درصد تنظیم شد", newStep)
+                            }
+                            AccessibilityHelper.announce(btnSettings, announceStep)
                         }
                         2 -> {
                             appConfig.showVolumeStepButtons = !appConfig.showVolumeStepButtons
@@ -802,26 +931,30 @@ object QuickAccessDialog {
     )
 
     fun showVolumeStepDialog(context: Context, appConfig: AppConfig, onStepChanged: (() -> Unit)? = null) {
-        val steps = arrayOf(I18n.t("۱ درصد (تک‌تک و دقیق)"), I18n.t("۵ درصد (پیش‌فرض)"), I18n.t("۱۰ درصد"))
+        val steps = arrayOf(
+            I18n.tr("۱ پله تک‌تک و دقیق (۰ تا ۳۰ — پیش‌فرض)", "1-Step Precise (0–30 Hardware Levels - Default)", "خطوة واحدة دقيقة (٠ إلى ٣٠ - افتراضي)"),
+            I18n.tr("۵ درصد (۰ تا ۱۰۰٪)", "5% Step (0–100%)", "٥٪ (٠ إلى ١٠٠٪)"),
+            I18n.tr("۱۰ درصد (۰ تا ۱۰۰٪)", "10% Step (0–100%)", "١٠٪ (٠ إلى ١٠٠٪)")
+        )
         val currentIdx = when (appConfig.volumeStep) {
-            1 -> 0
             10 -> 2
-            else -> 1
+            5 -> 1
+            else -> 0
         }
         MaterialAlertDialogBuilder(context)
             .setTitle(I18n.t("انتخاب مقدار حرکت نوار لغزنده صدا"))
             .setSingleChoiceItems(steps, currentIdx) { dlg, which ->
                 val newStep = when (which) {
-                    0 -> 1
+                    1 -> 5
                     2 -> 10
-                    else -> 5
+                    else -> 1
                 }
                 appConfig.volumeStep = newStep
                 onStepChanged?.invoke()
                 val label = when (newStep) {
-                    1 -> I18n.t("۱ درصد")
                     10 -> I18n.t("۱۰ درصد")
-                    else -> I18n.t("۵ درصد")
+                    5 -> I18n.t("۵ درصد")
+                    else -> I18n.tr("۱ پله دقیق (۰ تا ۳۰)", "1-Step (0–30)", "خطوة واحدة (٠-٣٠)")
                 }
                 val msg = I18n.f("گام حرکت لغزنده صدا روی {0} تنظیم شد", label)
                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()

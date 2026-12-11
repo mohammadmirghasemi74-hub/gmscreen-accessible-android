@@ -11,8 +11,8 @@ android {
         applicationId 'com.gmscreen.accessible'
         minSdk 24
         targetSdk 34
-        versionCode 67
-        versionName '2.5.2'
+        versionCode 68
+        versionName '2.5.3'
 
         ndk {
             abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'

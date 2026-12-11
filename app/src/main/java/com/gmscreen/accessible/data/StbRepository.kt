@@ -430,11 +430,18 @@ class StbRepository(private val context: Context) {
         return client.saveStbSettings(settings)
     }
 
-    suspend fun sendRcuKey(keyCode: Int): Boolean {
+    suspend fun sendRcuKey(keyCode: Int, trackVolume: Boolean = true): Boolean {
         if (!client.isConnected) return false
         val ok = client.sendRcuKey(keyCode)
-        if (ok && (keyCode == 1041 || keyCode == RcuKey.POWER_TOGGLE)) {
-            _isStbPowerOn.value = !_isStbPowerOn.value
+        if (ok) {
+            if (keyCode == 1041 || keyCode == RcuKey.POWER_TOGGLE) {
+                _isStbPowerOn.value = !_isStbPowerOn.value
+            } else if (trackVolume) {
+                when (keyCode) {
+                    RcuKey.VOL_UP -> appConfig.stepTrackedHardwareVolume(1)
+                    RcuKey.VOL_DOWN -> appConfig.stepTrackedHardwareVolume(-1)
+                }
+            }
         }
         return ok
     }

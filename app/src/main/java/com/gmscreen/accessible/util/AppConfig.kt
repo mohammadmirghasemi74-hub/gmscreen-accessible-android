@@ -61,8 +61,26 @@ class AppConfig(context: Context) {
         private const val KEY_QUICK_ACCESS_ENABLED = "quick_access_enabled"
         private const val KEY_QUICK_ACCESS_ITEMS = "quick_access_items"
         private const val KEY_STB_VOLUME = "stb_volume"
+        private const val KEY_STB_VOLUME_LEVEL = "stb_volume_level"
         private const val KEY_STB_VOLUME_STEP = "stb_volume_step"
         private const val KEY_SHOW_VOLUME_STEP_BUTTONS = "show_volume_step_buttons"
+
+        const val STB_VOLUME_MAX_LEVEL = 30
+
+        fun hardwareLevelToPercent(level: Int): Int {
+            val clamped = level.coerceIn(0, STB_VOLUME_MAX_LEVEL)
+            if (clamped == 0) return 0
+            if (clamped == STB_VOLUME_MAX_LEVEL) return 100
+            return Math.round(clamped * 100.0 / STB_VOLUME_MAX_LEVEL.toDouble()).toInt().coerceIn(1, 99)
+        }
+
+        fun percentToHardwareLevel(pct: Int): Int {
+            val clamped = pct.coerceIn(0, 100)
+            if (clamped == 0) return 0
+            if (clamped == 100) return STB_VOLUME_MAX_LEVEL
+            return kotlin.math.ceil(clamped * STB_VOLUME_MAX_LEVEL.toDouble() / 100.0 - 0.5).toInt()
+                .coerceIn(1, STB_VOLUME_MAX_LEVEL - 1)
+        }
         private const val KEY_APP_LANGUAGE = "app_language"
         private const val KEY_APP_THEME = "app_theme"
         private const val KEY_SHOW_PLAY_VIDEO_BTN = "show_play_video_in_channels"
@@ -371,7 +389,26 @@ class AppConfig(context: Context) {
 
     var stbVolume: Int
         get() = prefs.getInt(KEY_STB_VOLUME, 50)
-        set(value) = prefs.edit().putInt(KEY_STB_VOLUME, value).apply()
+        set(value) = prefs.edit().putInt(KEY_STB_VOLUME, value.coerceIn(0, 100)).apply()
+
+    var stbVolumeLevel: Int
+        get() {
+            return if (prefs.contains(KEY_STB_VOLUME_LEVEL)) {
+                prefs.getInt(KEY_STB_VOLUME_LEVEL, 15).coerceIn(0, STB_VOLUME_MAX_LEVEL)
+            } else {
+                percentToHardwareLevel(stbVolume)
+            }
+        }
+        set(value) {
+            val clamped = value.coerceIn(0, STB_VOLUME_MAX_LEVEL)
+            prefs.edit().putInt(KEY_STB_VOLUME_LEVEL, clamped).apply()
+        }
+
+    fun stepTrackedHardwareVolume(deltaKeys: Int) {
+        val next = (stbVolumeLevel + deltaKeys).coerceIn(0, STB_VOLUME_MAX_LEVEL)
+        stbVolumeLevel = next
+        stbVolume = hardwareLevelToPercent(next)
+    }
 
     var volumeStep: Int
         get() = prefs.getInt(KEY_STB_VOLUME_STEP, 1)
