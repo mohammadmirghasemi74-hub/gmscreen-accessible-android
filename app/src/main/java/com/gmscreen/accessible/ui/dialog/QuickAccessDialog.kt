@@ -1009,34 +1009,34 @@ object QuickAccessDialog {
         val scroll = android.widget.ScrollView(context)
         val container = android.widget.LinearLayout(context).apply {
             orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(44, 24, 44, 16)
+            setPadding(56, 24, 56, 16)
         }
         scroll.addView(container)
 
         val infoText = TextView(context).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = 20
+            }
             textSize = 13f
-            setLineSpacing(4f, 1.15f)
+            gravity = android.view.Gravity.START
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+            setLineSpacing(5f, 1.15f)
+            setPadding(24, 18, 24, 18)
+            setBackgroundColor(android.graphics.Color.parseColor("#1E293B"))
             text = I18n.tr(
-                "چرا این بخش وجود دارد؟\n" +
-                    "رسیورها سقف صدای یکسانی ندارند و پروتکل شبکه عدد ولوم را ارسال نمی‌کند. مثلاً مدیااستار MS-4030 معمولاً ۲۵ پله است، اما مدل‌های دیگر ممکن است ۳۰، ۳۲، ۳۵، ۵۰ یا ۱۰۰ پله باشند.\n\n" +
-                    "چطور بفهمیم رسیور چند پله دارد؟\n" +
-                    "• با کنترل یا ریموت صدا را به صفر (سکوت کامل) ببرید و دانه دانه زیاد کردن صدا را بشمارید تا صدا دیگر بلندتر نشود.\n" +
-                    "• یا روی تلویزیون به آخرین عدد نوار صدا نگاه کنید (و اگر از ۰ تا ۱۰۰ مثلاً ۴ تا ۴ تا بالا می‌رود، یعنی ۲۵ پله دارید).\n\n" +
-                    "برای آموزش کامل به بخش «تنظیم دقیق پله‌های صدای رسیور» در راهنمای برنامه (تنظیمات ← کتابچه راهنمای کاربری) مراجعه کنید.",
-                "Why is this setting here?\n" +
-                    "Different receivers have different volume step counts and the G-MScreen protocol cannot auto-read your TV volume bar. For example, MediaStar MS-4030 uses 25 steps, while other models use 30, 32, 35, 50, or 100 steps.\n\n" +
-                    "How to check your receiver:\n" +
-                    "• Lower STB volume to silence (0), then press Volume + one by one and count until audio stops getting louder.\n" +
-                    "• Or look at the max number on your TV bar (note: if 0–100 jumps by 4 per click, your receiver has 25 steps).\n\n" +
-                    "For full instructions, see the \"Calibrating Receiver Volume Steps\" section in the User Manual (Settings -> User Manual).",
-                "لماذا يوجد هذا الإعداد؟\n" +
-                    "تختلف أجهزة الاستقبال في عدد درجات الصوت ولا يرسل بروتوكول الشبكة رقم الصوت الفعلي. فمثلاً MediaStar MS-4030 يستخدم ٢٥ درجة، بينما قد تستخدم موديلات أخرى ٣٠ أو ٣٢ أو ٣٥ أو ٥٠ أو ١٠٠ درجة.\n\n" +
-                    "كيف تعرف عدد درجات الرسيفر؟\n" +
-                    "• اخفض الصوت حتى الصمت التام ثم اضغط رفع الصوت خطوة بخطوة وعدّها حتى يتوقف الصوت عن الارتفاع.\n" +
-                    "• أو انظر إلى أعلى رقم على شاشة التلفزيون (وإذا كان يقفز ٤ درجات مثلاً من ٠ إلى ١٠٠، فعدد درجاته ٢٥).\n\n" +
-                    "للتفاصيل الكاملة راجع قسم «ضبط درجات صوت الرسيفر بدقة» في دليل المستخدم."
+                "چرا این بخش هست؟ پروتکل رسیور سقف ولوم را گزارش نمی‌دهد؛ مثلاً مدیااستار ۲۵ پله و بعضی مدل‌ها ۳۰، ۳۲، ۳۵، ۵۰ یا ۱۰۰ پله دارند.\n\n" +
+                    "روش تشخیص: صدا را به صفر (سکوت) ببرید و افزایش صدا را دانه دانه بشمارید تا دیگر بلندتر نشود (یا روی تلویزیون عدد حداکثر را ببینید؛ اگر ۰ تا ۱۰۰ چهار تا چهار تا پرید یعنی ۲۵ پله است).\n\n" +
+                    "برای آموزش کامل بخش «تنظیم دقیق پله‌های صدای رسیور» در راهنما را ببینید یا دکمه «راهنما» را بزنید.",
+                "Why this exists: Receivers do not report their volume bar max over G-MScreen (e.g. MediaStar uses 25 steps; others use 30, 32, 35, 50, or 100).\n\n" +
+                    "How to check: Mute down to silence (0) and count single Volume + presses until loudness stops rising (or check max bar on TV; jumping by 4 on 0–100 means 25 steps).\n\n" +
+                    "See \"Calibrating Receiver Volume Steps\" in User Manual or tap Guide below.",
+                "لماذا يوجد هذا الإعداد؟ لا يرسل بروتوكول الرسيفر الحد الأقصى للصوت (مثلاً ميدياستار ٢٥ درجة وغيرها ٣٠ أو ٣٢ أو ٣٥ أو ٥٠ أو ١٠٠).\n\n" +
+                    "طريقة المعرفة: اخفض الصوت للصمت وعدّ ضغطات الرفع واحدة تلو الأخرى حتى يتوقف عن الارتفاع (أو اقرأ أعلى رقم على التلفزيون؛ القفز بـ ٤ على شريط ٠-١٠٠ يعني ٢٥ درجة).\n\n" +
+                    "للتفاصيل راجع «ضبط درجات صوت الرسيفر» في الدليل أو اضغط الدليل."
             )
-            setPadding(0, 0, 0, 20)
         }
         container.addView(infoText)
 
@@ -1050,14 +1050,25 @@ object QuickAccessDialog {
             I18n.tr("ورود عدد دلخواه (مثلاً ۱۸، ۴۰، ۶۰...) — اکنون: $curMax", "Enter Custom Number... (Current: $curMax)", "إدخال رقم مخصص... (الحالي: $curMax)")
         )
 
-        val radioGroup = android.widget.RadioGroup(context)
+        val radioGroup = android.widget.RadioGroup(context).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
         val curPresetIdx = presets.indexOf(curMax)
         val initialSelected = if (curPresetIdx >= 0) curPresetIdx else labels.lastIndex
         labels.forEachIndexed { idx, txt ->
             val rb = android.widget.RadioButton(context).apply {
                 id = 1000 + idx
+                layoutParams = android.widget.RadioGroup.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                )
                 text = txt
-                setPadding(12, 14, 12, 14)
+                gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
+                textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                setPadding(16, 16, 16, 16)
             }
             radioGroup.addView(rb)
         }
@@ -1065,6 +1076,8 @@ object QuickAccessDialog {
         container.addView(radioGroup)
 
         com.gmscreen.accessible.util.ThemeHelper.applyToViewTree(scroll)
+        infoText.setBackgroundColor(androidx.core.content.ContextCompat.getColor(context, com.gmscreen.accessible.R.color.card_bg_subtle))
+        infoText.setTextColor(androidx.core.content.ContextCompat.getColor(context, com.gmscreen.accessible.R.color.text_primary))
         val dlg = MaterialAlertDialogBuilder(context)
             .setTitle(I18n.tr("سقف پله‌های صدای رسیور", "Receiver Max Volume Steps", "الحد الأقصى لدرجات صوت الرسيفر"))
             .setView(scroll)
