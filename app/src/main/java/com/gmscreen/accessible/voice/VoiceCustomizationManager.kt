@@ -685,7 +685,12 @@ object VoiceCustomizationManager {
             for (p in phrases) {
                 val pNorm = cachedNormalize(p)
                 if (pNorm.isNotBlank()) {
-                    if (norm == pNorm || norm.contains(pNorm)) return action.id
+                    val matched = if (pNorm.length <= 4) {
+                        norm == pNorm || Regex("(^|\\s)${Regex.escape(pNorm)}($|\\s)").containsMatchIn(norm)
+                    } else {
+                        norm == pNorm || norm.contains(pNorm)
+                    }
+                    if (matched) return action.id
                     if (norm.length >= 4 && pNorm.contains(norm) && norm.length >= (pNorm.length * 0.78).toInt()) {
                         return action.id
                     }

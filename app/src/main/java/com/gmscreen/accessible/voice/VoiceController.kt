@@ -235,7 +235,7 @@ class VoiceController(
             }
             val am = audioManager ?: return
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val req = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                val req = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                     .setAudioAttributes(
                         AudioAttributes.Builder()
                             .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
@@ -247,7 +247,7 @@ class VoiceController(
                 am.requestAudioFocus(req)
             } else {
                 @Suppress("DEPRECATION")
-                am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
             }
         } catch (_: Exception) {}
     }
@@ -305,9 +305,12 @@ class VoiceController(
                 pendingStartRunnable = null
                 if (!isListening) return@Runnable
                 try {
-                    try { speechRecognizer?.destroy() } catch (_: Exception) {}
-                    speechRecognizer = SpeechRecognizer.createSpeechRecognizer(appContext).also { sr ->
-                        sr.setRecognitionListener(this)
+                    if (speechRecognizer == null) {
+                        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(appContext).also { sr ->
+                            sr.setRecognitionListener(this)
+                        }
+                    } else {
+                        try { speechRecognizer?.cancel() } catch (_: Exception) {}
                     }
 
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -319,16 +322,13 @@ class VoiceController(
                         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 10)
                         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                         putExtra(RecognizerIntent.EXTRA_CONFIDENCE_SCORES, true)
-                        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1500L)
-                        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2200L)
-                        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1800L)
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            putStringArrayListExtra("android.speech.extra.BIASING_STRINGS", buildChannelBiasStrings())
-                        }
+                        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 800L)
+                        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
+                        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1000L)
                     }
 
                     speechRecognizer?.startListening(intent)
-                    mainHandler.postDelayed(readyWatchdog, 2200L)
+                    mainHandler.postDelayed(readyWatchdog, 4000L)
                 } catch (e: Exception) {
                     Log.e(TAG, "Error starting voice recognition: ${e.message}")
                     com.gmscreen.accessible.util.AppLogger.e(TAG, "startListening exception -> fallback", e)
@@ -400,8 +400,6 @@ class VoiceController(
     override fun onEndOfSpeech() {
         hasReceivedReadyOrError = true
         mainHandler.removeCallbacks(readyWatchdog)
-        isListening = false
-        abandonVoiceAudioFocus()
     }
 
     override fun onError(error: Int) {
@@ -409,6 +407,10 @@ class VoiceController(
         mainHandler.removeCallbacks(readyWatchdog)
         isListening = false
         abandonVoiceAudioFocus()
+        if (error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
+            try { speechRecognizer?.destroy() } catch (_: Exception) {}
+            speechRecognizer = null
+        }
         com.gmscreen.accessible.util.AppLogger.w(TAG, "SpeechRecognizer onError code=$error")
         val partial = latestPartialMatch?.trim()
         if ((error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) && !partial.isNullOrBlank()) {

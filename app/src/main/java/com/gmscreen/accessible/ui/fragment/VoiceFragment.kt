@@ -166,9 +166,9 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
         }
         val cueDelayMs = if (appConfig.soundCuesEnabled) {
             AccessibilityHelper.playSoundCue()
-            280L
+            380L
         } else {
-            120L
+            160L
         }
         // Keep TalkBack silent while opening the mic; only update visual label in onReady/onListening
         btnMic.text = I18n.t("در حال گوش دادن…")

@@ -1536,9 +1536,9 @@ class ChannelsFragment : Fragment() {
                     btnBottomMic.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
                     val cueDelayMs = if (appConfig.soundCuesEnabled) {
                         AccessibilityHelper.playSoundCue()
-                        280L
+                        380L
                     } else {
-                        120L
+                        160L
                     }
                     btnBottomMic.text = I18n.t("🎙 در حال گوش دادن...")
                     channelVoiceController?.startListening(delayBeforeStartMs = cueDelayMs)

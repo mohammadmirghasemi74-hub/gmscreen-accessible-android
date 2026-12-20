@@ -437,7 +437,8 @@ object ChannelMatcher {
         if (norm.contains("صدا زیاد") || norm.contains("صدای بیشتر") || norm.contains("افزایش صدا") || norm.contains("بلندتر") || norm.contains("ببر بالا") || norm.contains("صدا رو زیاد")) return "vol_up"
         if (norm.contains("صدا کم") || norm.contains("صدای کمتر") || norm.contains("کاهش صدا") || norm.contains("آهسته تر") || norm.contains("اروم تر") || norm.contains("صدا رو کم")) return "vol_down"
         if (norm.contains("بی صدا") || norm.contains("بیصدا") || norm.contains("قطع صدا") || norm.contains("وصل صدا") || norm.contains("میوت") || norm.contains("سایلنت")) return "mute"
-        if (norm.contains("منو") || norm.contains("فهرست")) return "menu"
+        if (norm.contains("منوتو") || norm.contains("منو تو") || norm.contains("من و تو")) return null
+        if (Regex("(^|\\s)منو($|\\s)").containsMatchIn(norm) || norm.contains("منوی") || norm.contains("فهرست")) return "menu"
         if (norm.contains("خروج") || norm.contains("بستن پنجره") || norm.contains("برگشت") || norm.contains("برگرد") || norm.contains("کنسل")) return "rcu_exit"
         if (norm.contains("تایید") || norm.contains("اوکی") || norm.contains("قبول")) return "ok"
         if (norm.contains("ای پی جی") || norm.contains("جدول برنامه") || norm.contains("راهنمای برنامه")) return "epg"
