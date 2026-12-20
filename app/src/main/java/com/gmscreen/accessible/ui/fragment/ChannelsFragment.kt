@@ -1534,14 +1534,11 @@ class ChannelsFragment : Fragment() {
             val startChannelListening = {
                 if (isAdded) {
                     btnBottomMic.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
-                    val cueDelayMs = if (appConfig.soundCuesEnabled) {
+                    if (appConfig.soundCuesEnabled) {
                         AccessibilityHelper.playSoundCue()
-                        380L
-                    } else {
-                        160L
                     }
                     btnBottomMic.text = I18n.t("🎙 در حال گوش دادن...")
-                    channelVoiceController?.startListening(delayBeforeStartMs = cueDelayMs)
+                    channelVoiceController?.startListening()
                 }
             }
             if (I18n.isAr() &&

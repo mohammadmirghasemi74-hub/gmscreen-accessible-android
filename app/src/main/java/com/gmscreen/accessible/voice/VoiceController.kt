@@ -32,23 +32,9 @@ class VoiceController(
     private val appContext = context.applicationContext
     private var speechRecognizer: SpeechRecognizer? = null
     private var isListening: Boolean = false
-    private var hasReceivedReadyOrError: Boolean = false
     private val mainHandler = Handler(Looper.getMainLooper())
     private var audioManager: AudioManager? = null
     private var audioFocusRequest: AudioFocusRequest? = null
-    private var pendingStartRunnable: Runnable? = null
-    private val readyWatchdog = Runnable {
-        if (isListening && !hasReceivedReadyOrError) {
-            Log.w(TAG, "SpeechRecognizer did not respond within timeout; falling back to system dialog")
-            com.gmscreen.accessible.util.AppLogger.w(TAG, "SpeechRecognizer watchdog timeout -> opening dialog fallback")
-            isListening = false
-            abandonVoiceAudioFocus()
-            com.gmscreen.accessible.player.AudioStreamPlayer.resumeAfterVoice()
-            try { speechRecognizer?.destroy() } catch (_: Exception) {}
-            speechRecognizer = null
-            listener.onFallbackSpeechDialog(speechLocaleTag())
-        }
-    }
 
     companion object {
         private const val TAG = "VoiceController"
@@ -200,11 +186,6 @@ class VoiceController(
         }
     }
 
-    private var latestPartialMatch: String? = null
-    private var listenStartElapsedMs: Long = 0L
-
-    fun isCurrentlyListening(): Boolean = isListening
-
     private fun speechLocaleTag(): String {
         return when (I18n.currentLang()) {
             I18n.LANG_EN -> "en-US"
@@ -216,7 +197,7 @@ class VoiceController(
     private fun ensureMicUnmuted() {
         try {
             if (audioManager == null) {
-                audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             }
             audioManager?.let { am ->
                 if (am.isMicrophoneMute) {
@@ -231,25 +212,32 @@ class VoiceController(
     private fun requestVoiceAudioFocus() {
         try {
             if (audioManager == null) {
-                audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             }
             val am = audioManager ?: return
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val req = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                val req = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
                     .setAudioAttributes(
                         AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                             .build()
                     )
                     .setAcceptsDelayedFocusGain(false)
+                    .setOnAudioFocusChangeListener { /* no-op */ }
                     .build().also { audioFocusRequest = it }
                 am.requestAudioFocus(req)
             } else {
                 @Suppress("DEPRECATION")
-                am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                am.requestAudioFocus(
+                    { /* no-op */ },
+                    AudioManager.STREAM_MUSIC,
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE
+                )
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            Log.w(TAG, "Audio focus request notice: ${e.message}")
+        }
     }
 
     private fun abandonVoiceAudioFocus() {
@@ -257,103 +245,60 @@ class VoiceController(
             val am = audioManager ?: return
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 audioFocusRequest?.let { am.abandonAudioFocusRequest(it) }
+                audioFocusRequest = null
             } else {
                 @Suppress("DEPRECATION")
-                am.abandonAudioFocus(null)
+                am.abandonAudioFocus { /* no-op */ }
             }
-        } catch (_: Exception) {}
-    }
-
-    private fun buildChannelBiasStrings(): ArrayList<String> {
-        val list = linkedSetOf<String>().apply {
-            addAll(ChannelMatcher.sttBiasHints())
+        } catch (e: Exception) {
+            Log.w(TAG, "Audio focus release notice: ${e.message}")
         }
-        try {
-            val channels = com.gmscreen.accessible.GMScreenApplication.instance.repository.channels.value
-            for (ch in channels) {
-                val name = ch.serviceName.trim()
-                if (name.isNotBlank()) list.add(name)
-                if (list.size >= 85) break
-            }
-        } catch (_: Exception) {}
-        return ArrayList(list)
     }
 
-    fun startListening(delayBeforeStartMs: Long = 260L) {
+    fun startListening(delayBeforeStartMs: Long = 0L) {
         mainHandler.post {
             val sttLang = speechLocaleTag()
-            val avail = SpeechRecognizer.isRecognitionAvailable(appContext)
-            com.gmscreen.accessible.util.AppLogger.i(TAG, "startListening(lang=$sttLang, delay=$delayBeforeStartMs, avail=$avail)")
-            if (!avail) {
+            if (!SpeechRecognizer.isRecognitionAvailable(appContext)) {
                 listener.onFallbackSpeechDialog(sttLang)
                 return@post
             }
+            try {
+                com.gmscreen.accessible.player.AudioStreamPlayer.pauseForVoice()
+                ensureMicUnmuted()
+                requestVoiceAudioFocus()
 
-            pendingStartRunnable?.let { mainHandler.removeCallbacks(it) }
-            mainHandler.removeCallbacks(readyWatchdog)
-            com.gmscreen.accessible.util.TtsHelper.stop()
-            com.gmscreen.accessible.player.AudioStreamPlayer.pauseForVoice()
-            ensureMicUnmuted()
-            requestVoiceAudioFocus()
-
-            latestPartialMatch = null
-            listenStartElapsedMs = android.os.SystemClock.elapsedRealtime()
-            hasReceivedReadyOrError = false
-            isListening = true
-
-            val startAction = Runnable {
-                pendingStartRunnable = null
-                if (!isListening) return@Runnable
-                try {
-                    if (speechRecognizer == null) {
-                        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(appContext).also { sr ->
-                            sr.setRecognitionListener(this)
-                        }
-                    } else {
-                        try { speechRecognizer?.cancel() } catch (_: Exception) {}
-                    }
-
-                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, sttLang)
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, sttLang)
-                        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
-                        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 10)
-                        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                        putExtra(RecognizerIntent.EXTRA_CONFIDENCE_SCORES, true)
-                        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 800L)
-                        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
-                        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1000L)
-                    }
-
-                    speechRecognizer?.startListening(intent)
-                    mainHandler.postDelayed(readyWatchdog, 4000L)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error starting voice recognition: ${e.message}")
-                    com.gmscreen.accessible.util.AppLogger.e(TAG, "startListening exception -> fallback", e)
-                    mainHandler.removeCallbacks(readyWatchdog)
-                    isListening = false
-                    abandonVoiceAudioFocus()
-                    com.gmscreen.accessible.player.AudioStreamPlayer.resumeAfterVoice()
-                    listener.onFallbackSpeechDialog(sttLang)
+                if (speechRecognizer == null) {
+                    speechRecognizer = SpeechRecognizer.createSpeechRecognizer(context)
+                    speechRecognizer?.setRecognitionListener(this)
                 }
-            }
 
-            if (delayBeforeStartMs > 0L) {
-                pendingStartRunnable = startAction
-                mainHandler.postDelayed(startAction, delayBeforeStartMs)
-            } else {
-                startAction.run()
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, sttLang)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, sttLang)
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 10)
+                    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 3500L)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
+                    putExtra(RecognizerIntent.EXTRA_CONFIDENCE_SCORES, true)
+                    putExtra("android.speech.extra.DICTATION_MODE", false)
+                }
+
+                speechRecognizer?.startListening(intent)
+                isListening = true
+            } catch (e: Exception) {
+                Log.e(TAG, "Error starting voice recognition: ${e.message}")
+                isListening = false
+                abandonVoiceAudioFocus()
+                com.gmscreen.accessible.player.AudioStreamPlayer.resumeAfterVoice()
+                listener.onError(I18n.tr("خطا در راه‌اندازی ضبط صدا", "Error starting voice recognition", "خطأ في بدء التسجيل الصوتي"))
             }
         }
     }
 
     fun stopListening() {
         mainHandler.post {
-            pendingStartRunnable?.let { mainHandler.removeCallbacks(it) }
-            pendingStartRunnable = null
-            mainHandler.removeCallbacks(readyWatchdog)
             try {
                 speechRecognizer?.stopListening()
             } catch (e: Exception) {
@@ -367,9 +312,6 @@ class VoiceController(
 
     fun destroy() {
         mainHandler.post {
-            pendingStartRunnable?.let { mainHandler.removeCallbacks(it) }
-            pendingStartRunnable = null
-            mainHandler.removeCallbacks(readyWatchdog)
             try {
                 speechRecognizer?.destroy()
                 speechRecognizer = null
@@ -382,8 +324,6 @@ class VoiceController(
     }
 
     override fun onReadyForSpeech(params: Bundle?) {
-        hasReceivedReadyOrError = true
-        mainHandler.removeCallbacks(readyWatchdog)
         listener.onReady()
     }
 
@@ -398,37 +338,13 @@ class VoiceController(
     override fun onBufferReceived(buffer: ByteArray?) {}
 
     override fun onEndOfSpeech() {
-        hasReceivedReadyOrError = true
-        mainHandler.removeCallbacks(readyWatchdog)
+        isListening = false
+        abandonVoiceAudioFocus()
     }
 
     override fun onError(error: Int) {
-        hasReceivedReadyOrError = true
-        mainHandler.removeCallbacks(readyWatchdog)
         isListening = false
         abandonVoiceAudioFocus()
-        if (error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
-            try { speechRecognizer?.destroy() } catch (_: Exception) {}
-            speechRecognizer = null
-        }
-        com.gmscreen.accessible.util.AppLogger.w(TAG, "SpeechRecognizer onError code=$error")
-        val partial = latestPartialMatch?.trim()
-        if ((error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) && !partial.isNullOrBlank()) {
-            listener.onResults(listOf(partial))
-            return
-        }
-        // Only fall back to system dialog when the recognizer service/network itself is broken —
-        // NEVER on normal NO_MATCH / SPEECH_TIMEOUT / BUSY, which would flash Google's system-locale popup ("امتحان مجدد")!
-        val shouldUseDialogFallback =
-            error == SpeechRecognizer.ERROR_CLIENT ||
-            error == SpeechRecognizer.ERROR_SERVER ||
-            error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
-            error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
-        if (shouldUseDialogFallback) {
-            com.gmscreen.accessible.player.AudioStreamPlayer.resumeAfterVoice()
-            listener.onFallbackSpeechDialog(speechLocaleTag())
-            return
-        }
         com.gmscreen.accessible.player.AudioStreamPlayer.resumeAfterVoice()
         val message = when (error) {
             SpeechRecognizer.ERROR_AUDIO -> I18n.tr("خطای ضبط صدا", "Audio recording error", "خطأ في تسجيل الصوت")
@@ -446,29 +362,18 @@ class VoiceController(
     }
 
     override fun onResults(results: Bundle?) {
-        hasReceivedReadyOrError = true
-        mainHandler.removeCallbacks(readyWatchdog)
         isListening = false
         abandonVoiceAudioFocus()
         val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf()
-        val partial = latestPartialMatch?.trim()
         if (matches.isNotEmpty()) {
             listener.onResults(matches)
-        } else if (!partial.isNullOrBlank()) {
-            listener.onResults(listOf(partial))
         } else {
             com.gmscreen.accessible.player.AudioStreamPlayer.resumeAfterVoice()
             listener.onError(I18n.tr("فرمانی شناسایی نشد", "No command recognized", "لم يتم التعرف على أي أمر"))
         }
     }
 
-    override fun onPartialResults(partialResults: Bundle?) {
-        val partials = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-        val first = partials?.firstOrNull()?.trim()
-        if (!first.isNullOrBlank()) {
-            latestPartialMatch = first
-        }
-    }
+    override fun onPartialResults(partialResults: Bundle?) {}
 
     override fun onEvent(eventType: Int, params: Bundle?) {}
 }
