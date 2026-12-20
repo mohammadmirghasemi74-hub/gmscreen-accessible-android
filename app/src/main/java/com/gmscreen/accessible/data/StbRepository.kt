@@ -135,18 +135,28 @@ class StbRepository(private val context: Context) {
         monitorJob?.cancel()
         monitorJob = repoScope.launch {
             var consecutiveErrors = 0
+            var standbyPollTicks = 0
             while (isActive && client.isConnected) {
                 delay(800)
                 if (!client.isConnected) break
-                // If STB is detected as off/standby, do not query or jump playing channel
-                if (!_isStbPowerOn.value) {
-                    delay(1200)
-                    continue
-                }
                 // Avoid socket conflicts if user sent a command recently (matching Windows architecture)
                 if (System.currentTimeMillis() - client.lastUserCmdTime < 1200L) {
                     continue
                 }
+                // If STB was marked off/standby, still periodically probe hardware so manual remote wakeups stay synced
+                if (!_isStbPowerOn.value) {
+                    standbyPollTicks++
+                    if (standbyPollTicks >= 4) {
+                        standbyPollTicks = 0
+                        try {
+                            if (client.isStbPowerOn()) {
+                                _isStbPowerOn.value = true
+                            }
+                        } catch (_: Exception) {}
+                    }
+                    continue
+                }
+                standbyPollTicks = 0
                 try {
                     val pid = client.getPlayingChannel()
                     if (pid != null) {
@@ -493,28 +503,30 @@ class StbRepository(private val context: Context) {
 
     suspend fun togglePowerWithState(): Boolean {
         if (!client.isConnected) return false
-        val wasOn = _isStbPowerOn.value
+        val wasOn = client.isStbPowerOn()
+        _isStbPowerOn.value = wasOn
         if (wasOn) {
             try {
                 com.gmscreen.accessible.player.AudioStreamPlayer.stop()
             } catch (_: Exception) {}
         }
-        client.sendRcuKey(RcuKey.POWER_TOGGLE)
-        val newState = !wasOn
+        val pm = client.togglePowerMode()
+        val newState = when (pm) {
+            1 -> true
+            0 -> false
+            else -> !wasOn
+        }
         _isStbPowerOn.value = newState
         if (newState) {
             lastKnownMuteState = null
         }
-        AppLogger.i("StbRepository", "togglePowerWithState: wasOn=$wasOn -> newState=$newState")
+        AppLogger.i("StbRepository", "togglePowerWithState: wasOn=$wasOn -> pm=$pm -> newState=$newState")
         return newState
     }
 
     suspend fun isStbPowerOn(): Boolean {
         if (!client.isConnected) {
             _isStbPowerOn.value = false
-            return false
-        }
-        if (!_isStbPowerOn.value) {
             return false
         }
         val on = client.isStbPowerOn()

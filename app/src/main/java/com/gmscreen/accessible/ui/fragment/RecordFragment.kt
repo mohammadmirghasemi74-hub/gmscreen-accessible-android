@@ -1276,12 +1276,12 @@ class RecordFragment : Fragment() {
                             saveStbTimers()
 
                             try {
-                                // 1. Auto wake ONLY if STB is actually in standby
+                                // 1. Auto wake ONLY if STB is actually in standby, then allow USB/tuner time to boot
                                 if (t.autoWake && repository.isConnected.value) {
                                     try {
                                         if (!repository.isStbPowerOn()) {
                                             repository.togglePowerWithState()
-                                            kotlinx.coroutines.delay(3500)
+                                            kotlinx.coroutines.delay(6000)
                                         }
                                     } catch (_: Exception) {}
                                 }
@@ -1290,7 +1290,7 @@ class RecordFragment : Fragment() {
                                 val ch = repository.channels.value.find { it.serviceId == t.channelId }
                                 if (ch != null && repository.currentChannel.value?.serviceId != ch.serviceId) {
                                     repository.switchChannel(ch)
-                                    kotlinx.coroutines.delay(1500)
+                                    kotlinx.coroutines.delay(2500)
                                 }
 
                                 // 3. Send RcuKey.RECORD to start PVR recording on STB USB
@@ -1857,7 +1857,7 @@ class RecordFragment : Fragment() {
                                 try {
                                     if (!repository.isStbPowerOn()) {
                                         repository.togglePowerWithState()
-                                        kotlinx.coroutines.delay(3500)
+                                        kotlinx.coroutines.delay(5500)
                                     }
                                 } catch (_: Exception) {}
                             }
@@ -1868,7 +1868,7 @@ class RecordFragment : Fragment() {
 
                             if (repository.currentChannel.value?.serviceId != ch.serviceId) {
                                 repository.switchChannel(ch)
-                                kotlinx.coroutines.delay(1500)
+                                kotlinx.coroutines.delay(2000)
                             }
 
                             val appCtx = GMScreenApplication.instance.applicationContext
