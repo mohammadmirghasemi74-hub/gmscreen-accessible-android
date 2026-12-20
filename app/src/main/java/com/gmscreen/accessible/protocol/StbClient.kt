@@ -129,11 +129,23 @@ class StbClient {
     }
 
     fun disconnect() {
+        // Close underlying socket first so any blocked read/write on clientLock aborts immediately
+        try { socket?.close() } catch (_: Exception) {}
         synchronized(clientLock) {
             keepaliveJob?.cancel()
             keepaliveJob = null
             disconnectLocked()
         }
+    }
+
+    fun forceDisconnectNoBlock() {
+        isConnected = false
+        keepaliveJob?.cancel()
+        keepaliveJob = null
+        try { socket?.close() } catch (_: Exception) {}
+        socket = null
+        inputStream = null
+        outputStream = null
     }
 
     private fun disconnectLocked() {
@@ -471,7 +483,7 @@ class StbClient {
         val maxIndex = toIndex ?: 4999
         val step = 100
         var cur = 0
-        while (cur <= maxIndex) {
+        while (cur <= maxIndex && isConnected) {
             val stop = minOf(cur + step - 1, maxIndex)
             val fields = mapOf(
                 "array" to listOf(
@@ -481,10 +493,10 @@ class StbClient {
                     )
                 )
             )
-            var res = sendCmd(0, fields, expectReply = true, timeoutMs = 8000)
-            if (res.isNullOrEmpty()) {
+            var res = sendCmd(0, fields, expectReply = true, timeoutMs = 5000)
+            if (res.isNullOrEmpty() && isConnected) {
                 kotlinx.coroutines.delay(200)
-                res = sendCmd(0, fields, expectReply = true, timeoutMs = 8000)
+                res = sendCmd(0, fields, expectReply = true, timeoutMs = 5000)
             }
             if (res.isNullOrEmpty()) break
 
@@ -824,15 +836,7 @@ class StbClient {
     suspend fun isStbPowerOn(): Boolean = withContext(Dispatchers.IO) {
         if (!isConnected) return@withContext false
         try {
-            val res13 = sendCmd(13, timeoutMs = 1200)
-            if (!res13.isNullOrEmpty()) {
-                val d = res13[0]
-                val standby = d["Standby"]?.toString()?.toIntOrNull()
-                val mode = d["PowerMode"]?.toString()?.toIntOrNull()
-                if (standby == 1) return@withContext false
-                if (mode != null) return@withContext (mode == 1)
-            }
-            val res14 = sendCmd(14, timeoutMs = 1200)
+            val res14 = sendCmd(14, timeoutMs = 1800)
             if (!res14.isNullOrEmpty()) {
                 val d = res14[0]
                 val standby = d["Standby"]?.toString()?.toIntOrNull()
@@ -842,6 +846,16 @@ class StbClient {
                 val curProg = d["CurProgNumber"]?.toString()?.trim()
                 if (!curProg.isNullOrBlank() && curProg != "0") return@withContext true
             }
+            val res13 = sendCmd(13, timeoutMs = 1800)
+            if (!res13.isNullOrEmpty()) {
+                val d = res13[0]
+                val standby = d["Standby"]?.toString()?.toIntOrNull()
+                val mode = d["PowerMode"]?.toString()?.toIntOrNull()
+                if (standby == 1) return@withContext false
+                if (mode != null) return@withContext (mode == 1)
+            }
+            val playing = getPlayingChannel()
+            if (!playing.isNullOrBlank() && playing.trim() != "0") return@withContext true
         } catch (_: Exception) {}
         // When in standby, ALi STBs keep port 20000 socket open but do not reply to high-level commands
         false

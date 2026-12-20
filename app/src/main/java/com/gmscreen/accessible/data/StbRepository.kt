@@ -191,15 +191,16 @@ class StbRepository(private val context: Context) {
                     }
                 }
 
-                // Only disconnect/reconnect on true socket loss, never because STB didn't answer while busy/standby
-                if (!client.isConnected || (!isBusy && consecutiveErrors >= 6)) {
-                    if (client.isConnected) {
-                        _isStbPowerOn.value = false
-                        consecutiveErrors = 0
-                        delay(1500)
-                        continue
-                    }
+                // Only disconnect/reconnect on true socket loss, never blindly flip _isStbPowerOn = false on busy/missed reply
+                if (!client.isConnected) {
                     break
+                }
+                if (!isBusy && consecutiveErrors >= 6) {
+                    val stillOn = try { client.isStbPowerOn() } catch (_: Exception) { false }
+                    _isStbPowerOn.value = stillOn
+                    consecutiveErrors = 0
+                    delay(1500)
+                    continue
                 }
             }
 
@@ -297,6 +298,20 @@ class StbRepository(private val context: Context) {
                 }
             }
         }
+    }
+
+    fun forceDisconnectFast() {
+        isUserInitiatedDisconnect = true
+        reconnectJob?.cancel()
+        reconnectJob = null
+        _isReconnecting.value = false
+        monitorJob?.cancel()
+        monitorJob = null
+        client.forceDisconnectNoBlock()
+        _isConnected.value = false
+        _isStbPowerOn.value = false
+        _currentChannel.value = null
+        _currentState.value = null
     }
 
     fun disconnect() {

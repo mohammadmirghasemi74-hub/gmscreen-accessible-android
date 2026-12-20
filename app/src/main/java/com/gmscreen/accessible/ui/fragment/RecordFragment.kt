@@ -127,7 +127,8 @@ class RecordFragment : Fragment() {
         var lastTriggeredDate: String = "",
         val targetMonth: Int = 0,
         val targetDay: Int = 0,
-        var activeEndMs: Long = 0L
+        var activeEndMs: Long = 0L,
+        var preWakeDate: String = ""
     )
     // Local Phone Timers list
     data class PhoneScheduledTimer(
@@ -148,7 +149,8 @@ class RecordFragment : Fragment() {
         val targetYear: Int = 0,
         val targetMonth: Int = 0,
         val targetDay: Int = 0,
-        var lastTriggeredDate: String = ""
+        var lastTriggeredDate: String = "",
+        var preWakeDate: String = ""
     )
 
     companion object {
@@ -161,6 +163,16 @@ class RecordFragment : Fragment() {
         @Volatile private var activePhoneTimer: PhoneScheduledTimer? = null
         @Volatile private var activePhoneTimerEndMs: Long = 0L
         @Volatile private var timerWakeLock: android.os.PowerManager.WakeLock? = null
+
+        private fun computeStartWallMs(startH: Int, startM: Int): Long {
+            val startCal = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, startH)
+                set(Calendar.MINUTE, startM)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            return startCal.timeInMillis
+        }
 
         private fun computeExactEndWallMs(startH: Int, startM: Int, endH: Int, endM: Int): Long {
             val endCal = Calendar.getInstance().apply {
@@ -1327,9 +1339,33 @@ class RecordFragment : Fragment() {
                     val toDelete = mutableListOf<StbScheduledTimer>()
 
                     for (t in stbTimers.toList()) {
-                        // Check Start:
+                        // Check Pre-Wake (18s before startHour:startMinute:00 so recording starts at exact :00):
                         val dateOk = (t.repeatMode != 0) || (t.targetMonth !in 1..12) || (t.targetMonth == curMonth && t.targetDay == curDom)
                         val canStartToday = dateOk && ((t.repeatMode != 0) || (t.lastTriggeredDate != todayStr))
+                        val startWallMs = computeStartWallMs(t.startHour, t.startMinute)
+                        if (!t.isRecordingActive && canStartToday && t.autoWake && t.preWakeDate != todayStr &&
+                            nowMs in (startWallMs - 18_000L) until startWallMs && repository.isConnected.value
+                        ) {
+                            t.preWakeDate = todayStr
+                            updateRecWakeLock(appCtx)
+                            repository.isRecordingOrTimerBusy = true
+                            try {
+                                if (!repository.isStbPowerOn()) {
+                                    repository.togglePowerWithState()
+                                    kotlinx.coroutines.delay(6000)
+                                }
+                                val ch = repository.channels.value.find { it.serviceId == t.channelId }
+                                if (ch != null && repository.currentChannel.value?.serviceId != ch.serviceId) {
+                                    repository.switchChannel(ch)
+                                    kotlinx.coroutines.delay(2500)
+                                }
+                            } catch (_: Exception) {
+                            } finally {
+                                repository.isRecordingOrTimerBusy = false
+                            }
+                        }
+
+                        // Check Start:
                         if (!t.isRecordingActive && t.startHour == curH && t.startMinute == curM && canStartToday) {
                             t.isRecordingActive = true
                             t.isFinished = false
@@ -1420,10 +1456,15 @@ class RecordFragment : Fragment() {
                                     }
                                 }
 
-                                // 2. Auto poweroff STB ONLY if currently ON
+                                // 2. Auto poweroff STB ONLY if currently ON (wait 4s for USB file close so isStbPowerOn responds cleanly)
                                 if (t.autoPowerOff && repository.isConnected.value) {
-                                    kotlinx.coroutines.delay(2500)
-                                    if (repository.isStbPowerOn()) {
+                                    kotlinx.coroutines.delay(4000)
+                                    var isOnNow = repository.isStbPowerOn()
+                                    if (!isOnNow) {
+                                        kotlinx.coroutines.delay(1500)
+                                        isOnNow = repository.isStbPowerOn()
+                                    }
+                                    if (isOnNow) {
                                         repository.togglePowerWithState()
                                         withContext(Dispatchers.Main) {
                                             val pMsg = I18n.t("رسیور پس از اتمام ضبط به حالت آماده‌به‌کار خاموش شد.")
@@ -1924,10 +1965,33 @@ class RecordFragment : Fragment() {
                         }
                     }
 
-                    // 2. Check pending phone timers to start
+                    // 2. Check pending phone timers (pre-wake 18s early + start at :00)
                     for (t in phoneTimers.toList()) {
                         val dateOk = (t.repeatMode != 0) || (t.targetYear <= 2000) || (t.targetYear == curY && t.targetMonth == curMo && t.targetDay == curD)
                         val canRun = if (t.repeatMode != 0) (t.lastTriggeredDate != todayStr) else !t.isTriggered
+                        val startWallMs = computeStartWallMs(t.startHour, t.startMinute)
+                        if (dateOk && canRun && t.autoWake && t.preWakeDate != todayStr &&
+                            nowMs in (startWallMs - 18_000L) until startWallMs && repository.isConnected.value
+                        ) {
+                            t.preWakeDate = todayStr
+                            updateRecWakeLock(appCtx)
+                            repository.isRecordingOrTimerBusy = true
+                            try {
+                                if (!repository.isStbPowerOn()) {
+                                    repository.togglePowerWithState()
+                                    kotlinx.coroutines.delay(5500)
+                                }
+                                val ch = repository.channels.value.find { it.serviceId == t.channelId }
+                                if (ch != null && repository.currentChannel.value?.serviceId != ch.serviceId) {
+                                    repository.switchChannel(ch)
+                                    kotlinx.coroutines.delay(2000)
+                                }
+                            } catch (_: Exception) {
+                            } finally {
+                                repository.isRecordingOrTimerBusy = false
+                            }
+                        }
+
                         if (dateOk && canRun && t.startHour == curH && t.startMinute == curM) {
                             t.isTriggered = true
                             t.lastTriggeredDate = todayStr

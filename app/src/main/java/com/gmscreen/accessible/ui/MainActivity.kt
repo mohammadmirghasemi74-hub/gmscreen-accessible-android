@@ -248,7 +248,7 @@ class MainActivity : AppCompatActivity() {
                 com.gmscreen.accessible.player.StreamRecorderManager.flushAndCloseRecordingSync()
                 com.gmscreen.accessible.player.StreamRecorderManager.stopStream(false)
                 com.gmscreen.accessible.util.TtsHelper.stop()
-                GMScreenApplication.instance.repository.disconnect()
+                GMScreenApplication.instance.repository.forceDisconnectFast()
                 com.gmscreen.accessible.service.GMScreenBackgroundService.cancelAllNotificationsAndStop(this)
                 finishAffinity()
                 android.os.Process.killProcess(android.os.Process.myPid())
