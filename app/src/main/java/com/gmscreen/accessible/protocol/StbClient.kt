@@ -806,36 +806,42 @@ class StbClient {
     }
 
     suspend fun checkTcpReachable(timeoutMs: Int = 800): Boolean = withContext(Dispatchers.IO) {
+        // Never open a duplicate TCP socket to port 20000 while already connected;
+        // single-client ALi STBs drop/reset the primary session on a second connection.
+        val sock = socket
+        if (isConnected && sock != null && sock.isConnected && !sock.isClosed) {
+            return@withContext true
+        }
         val ip = currentIp
         if (ip.isBlank()) return@withContext false
-        var testSock: java.net.Socket? = null
-        try {
-            testSock = java.net.Socket()
-            testSock.connect(java.net.InetSocketAddress(ip, ProtocolConstants.DEFAULT_PORT), timeoutMs)
-            true
+        return@withContext try {
+            java.net.InetAddress.getByName(ip).isReachable(timeoutMs)
         } catch (_: Exception) {
             false
-        } finally {
-            try { testSock?.close() } catch (_: Exception) {}
         }
     }
 
     suspend fun isStbPowerOn(): Boolean = withContext(Dispatchers.IO) {
         if (!isConnected) return@withContext false
         try {
-            var res = sendCmd(14, timeoutMs = 1500)
-            if (res.isNullOrEmpty()) res = sendCmd(13, timeoutMs = 1500)
-            if (!res.isNullOrEmpty()) {
-                val d = res[0]
+            val res13 = sendCmd(13, timeoutMs = 1200)
+            if (!res13.isNullOrEmpty()) {
+                val d = res13[0]
+                val standby = d["Standby"]?.toString()?.toIntOrNull()
+                val mode = d["PowerMode"]?.toString()?.toIntOrNull()
+                if (standby == 1) return@withContext false
+                if (mode != null) return@withContext (mode == 1)
+            }
+            val res14 = sendCmd(14, timeoutMs = 1200)
+            if (!res14.isNullOrEmpty()) {
+                val d = res14[0]
                 val standby = d["Standby"]?.toString()?.toIntOrNull()
                 val mode = d["PowerMode"]?.toString()?.toIntOrNull()
                 if (standby == 1) return@withContext false
                 if (mode != null) return@withContext (mode == 1)
                 val curProg = d["CurProgNumber"]?.toString()?.trim()
-                if (curProg == "0") return@withContext false
+                if (!curProg.isNullOrBlank() && curProg != "0") return@withContext true
             }
-            val playing = getPlayingChannel()
-            if (!playing.isNullOrBlank() && playing.trim() != "0") return@withContext true
         } catch (_: Exception) {}
         // When in standby, ALi STBs keep port 20000 socket open but do not reply to high-level commands
         false

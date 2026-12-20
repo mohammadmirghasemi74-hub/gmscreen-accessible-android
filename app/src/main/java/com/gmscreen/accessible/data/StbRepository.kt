@@ -96,6 +96,9 @@ class StbRepository(private val context: Context) {
         }
     }
 
+    @Volatile
+    var isRecordingOrTimerBusy: Boolean = false
+
     private var monitorJob: Job? = null
     private val repoScope = CoroutineScope(Dispatchers.IO)
 
@@ -137,16 +140,20 @@ class StbRepository(private val context: Context) {
             var consecutiveErrors = 0
             var standbyPollTicks = 0
             while (isActive && client.isConnected) {
-                delay(800)
+                val isBusy = isRecordingOrTimerBusy ||
+                    com.gmscreen.accessible.player.StreamRecorderManager.isRecording ||
+                    com.gmscreen.accessible.player.StreamRecorderManager.isStreaming ||
+                    _isStbRecording.value
+                delay(if (isBusy) 4000L else 800L)
                 if (!client.isConnected) break
-                // Avoid socket conflicts if user sent a command recently (matching Windows architecture)
-                if (System.currentTimeMillis() - client.lastUserCmdTime < 1200L) {
+                // Avoid socket conflicts during recent user/timer commands or active wake/switch transitions
+                if (isRecordingOrTimerBusy || (System.currentTimeMillis() - client.lastUserCmdTime < 3000L)) {
                     continue
                 }
-                // If STB was marked off/standby, still periodically probe hardware so manual remote wakeups stay synced
+                // If STB was marked off/standby, probe gently every ~8s without triggering false reconnects
                 if (!_isStbPowerOn.value) {
                     standbyPollTicks++
-                    if (standbyPollTicks >= 4) {
+                    if (standbyPollTicks >= 10) {
                         standbyPollTicks = 0
                         try {
                             if (client.isStbPowerOn()) {
@@ -174,23 +181,22 @@ class StbRepository(private val context: Context) {
                                 _currentChannel.value = ch
                             }
                         }
-                    } else {
+                    } else if (!isBusy) {
                         consecutiveErrors++
                     }
                 } catch (e: Exception) {
-                    consecutiveErrors++
+                    if (!isBusy) consecutiveErrors++
                     if (e is java.net.SocketTimeoutException || e is java.io.IOException) {
                         delay(1200)
                     }
                 }
 
-                // Detect real connection loss vs STB entering Standby
-                if (!client.isConnected || consecutiveErrors >= 6) {
-                    if (client.isConnected && client.checkTcpReachable()) {
-                        // TCP port 20000 still responds -> STB entered standby, not Wi-Fi disconnect!
+                // Only disconnect/reconnect on true socket loss, never because STB didn't answer while busy/standby
+                if (!client.isConnected || (!isBusy && consecutiveErrors >= 6)) {
+                    if (client.isConnected) {
                         _isStbPowerOn.value = false
                         consecutiveErrors = 0
-                        delay(1200)
+                        delay(1500)
                         continue
                     }
                     break
@@ -273,7 +279,15 @@ class StbRepository(private val context: Context) {
                 if (!silent) {
                     _reconnectEvent.tryEmit(ReconnectEvent.Reconnected(activeIp))
                 }
-                refreshData()
+                if (_channels.value.isNotEmpty()) {
+                    // Preserve existing 5,000-channel cache on quick reconnect so active recording/timers are never choked
+                    try {
+                        _currentState.value = client.fetchStbState()
+                    } catch (_: Exception) {}
+                    startChannelMonitor()
+                } else {
+                    refreshData()
+                }
             } else {
                 _isConnected.value = false
                 _currentState.value = null
@@ -510,17 +524,13 @@ class StbRepository(private val context: Context) {
                 com.gmscreen.accessible.player.AudioStreamPlayer.stop()
             } catch (_: Exception) {}
         }
-        val pm = client.togglePowerMode()
-        val newState = when (pm) {
-            1 -> true
-            0 -> false
-            else -> !wasOn
-        }
+        client.sendRcuKey(RcuKey.POWER_TOGGLE)
+        val newState = !wasOn
         _isStbPowerOn.value = newState
         if (newState) {
             lastKnownMuteState = null
         }
-        AppLogger.i("StbRepository", "togglePowerWithState: wasOn=$wasOn -> pm=$pm -> newState=$newState")
+        AppLogger.i("StbRepository", "togglePowerWithState: wasOn=$wasOn -> newState=$newState")
         return newState
     }
 

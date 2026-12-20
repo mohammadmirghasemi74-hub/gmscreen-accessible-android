@@ -126,20 +126,9 @@ class RecordFragment : Fragment() {
         var isFinished: Boolean = false,
         var lastTriggeredDate: String = "",
         val targetMonth: Int = 0,
-        val targetDay: Int = 0
+        val targetDay: Int = 0,
+        var activeEndMs: Long = 0L
     )
-    companion object {
-        private val watcherScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
-        @Volatile private var isStbWatcherRunning = false
-        @Volatile private var isPhoneWatcherRunning = false
-        @Volatile private var activeFragmentRef: java.lang.ref.WeakReference<RecordFragment>? = null
-        @Volatile private var activePhoneTimer: PhoneScheduledTimer? = null
-        @Volatile private var activePhoneTimerEndMs: Long = 0L
-    }
-
-    private val stbTimers = mutableListOf<StbScheduledTimer>()
-    private var isScheduledPhoneRecordingActive = false
-
     // Local Phone Timers list
     data class PhoneScheduledTimer(
         val id: String,
@@ -161,7 +150,72 @@ class RecordFragment : Fragment() {
         val targetDay: Int = 0,
         var lastTriggeredDate: String = ""
     )
-    private val phoneTimers = mutableListOf<PhoneScheduledTimer>()
+
+    companion object {
+        private val watcherScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+        private val stbTimers = java.util.concurrent.CopyOnWriteArrayList<StbScheduledTimer>()
+        private val phoneTimers = java.util.concurrent.CopyOnWriteArrayList<PhoneScheduledTimer>()
+        @Volatile private var isStbWatcherRunning = false
+        @Volatile private var isPhoneWatcherRunning = false
+        @Volatile private var activeFragmentRef: java.lang.ref.WeakReference<RecordFragment>? = null
+        @Volatile private var activePhoneTimer: PhoneScheduledTimer? = null
+        @Volatile private var activePhoneTimerEndMs: Long = 0L
+        @Volatile private var timerWakeLock: android.os.PowerManager.WakeLock? = null
+
+        private fun computeExactEndWallMs(startH: Int, startM: Int, endH: Int, endM: Int): Long {
+            val endCal = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, endH)
+                set(Calendar.MINUTE, endM)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val startTotal = startH * 60 + startM
+            val endTotal = endH * 60 + endM
+            if (endTotal <= startTotal) {
+                endCal.add(Calendar.DAY_OF_MONTH, 1)
+            }
+            return endCal.timeInMillis
+        }
+
+        private fun updateRecWakeLock(ctx: Context) {
+            val needLock = (activePhoneTimer != null) || stbTimers.any { it.isRecordingActive }
+            try {
+                if (needLock) {
+                    if (timerWakeLock == null) {
+                        val pm = ctx.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+                        timerWakeLock = pm?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "GMScreen:ScheduledTimer")?.apply {
+                            setReferenceCounted(false)
+                        }
+                    }
+                    if (timerWakeLock?.isHeld == false) {
+                        timerWakeLock?.acquire(6 * 60 * 60 * 1000L)
+                    }
+                } else {
+                    if (timerWakeLock?.isHeld == true) {
+                        timerWakeLock?.release()
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+
+        private fun saveStbTimersWithCtx(ctx: Context) {
+            val file = File(StorageManager.getRecordingsDir(ctx), "stb_scheduled_timers.json")
+            try {
+                val json = Gson().toJson(stbTimers.toList())
+                file.writeText(json, Charsets.UTF_8)
+            } catch (_: Exception) {}
+        }
+
+        private fun savePhoneTimersWithCtx(ctx: Context) {
+            val file = File(StorageManager.getRecordingsDir(ctx), "scheduled_timers.json")
+            try {
+                val json = Gson().toJson(phoneTimers.toList())
+                file.writeText(json, Charsets.UTF_8)
+            } catch (_: Exception) {}
+        }
+    }
+
+    private var isScheduledPhoneRecordingActive = false
 
     private val repository get() = GMScreenApplication.instance.repository
     private val appConfig get() = GMScreenApplication.instance.appConfig
@@ -259,6 +313,7 @@ class RecordFragment : Fragment() {
         if (isRec) {
             isRecordingOnPhone = true
             lastRecordingWasAudio = com.gmscreen.accessible.player.StreamRecorderManager.isRecordingAudioOnly
+            recSeconds = com.gmscreen.accessible.player.StreamRecorderManager.recordingElapsedSeconds.toInt()
             val chName = com.gmscreen.accessible.player.StreamRecorderManager.currentChannel?.serviceName ?: I18n.t("شبکه")
             txtInstantRecStatus.text = I18n.f("در حال ضبط روی گوشی ({0})...", chName)
             applyPhoneRecordingToggleUi(lastRecordingWasAudio)
@@ -1224,12 +1279,8 @@ class RecordFragment : Fragment() {
     }
 
     private fun saveStbTimers() {
-        val ctx = context ?: return
-        val file = File(StorageManager.getRecordingsDir(ctx), "stb_scheduled_timers.json")
-        try {
-            val json = Gson().toJson(stbTimers)
-            file.writeText(json, Charsets.UTF_8)
-        } catch (_: Exception) {}
+        val ctx = context ?: GMScreenApplication.instance.applicationContext
+        saveStbTimersWithCtx(ctx)
     }
 
     private fun loadStbTimers() {
@@ -1240,8 +1291,16 @@ class RecordFragment : Fragment() {
                 val json = file.readText(Charsets.UTF_8)
                 val type = object : TypeToken<List<StbScheduledTimer>>() {}.type
                 val loaded: List<StbScheduledTimer> = Gson().fromJson(json, type)
+                val existingActive = stbTimers.filter { it.isRecordingActive }.associateBy { it.id }
                 stbTimers.clear()
-                stbTimers.addAll(loaded)
+                for (item in loaded) {
+                    val live = existingActive[item.id]
+                    if (live != null) {
+                        item.isRecordingActive = live.isRecordingActive
+                        item.activeEndMs = live.activeEndMs
+                    }
+                    stbTimers.add(item)
+                }
             } catch (_: Exception) {}
         }
         renderStbTimers()
@@ -1253,9 +1312,11 @@ class RecordFragment : Fragment() {
         isStbWatcherRunning = true
 
         watcherScope.launch {
+            val appCtx = GMScreenApplication.instance.applicationContext
             while (true) {
                 try {
                     val cal = Calendar.getInstance()
+                    val nowMs = cal.timeInMillis
                     val curH = cal.get(Calendar.HOUR_OF_DAY)
                     val curM = cal.get(Calendar.MINUTE)
                     val curMonth = cal.get(Calendar.MONTH) + 1
@@ -1273,8 +1334,11 @@ class RecordFragment : Fragment() {
                             t.isRecordingActive = true
                             t.isFinished = false
                             t.lastTriggeredDate = todayStr
-                            saveStbTimers()
+                            t.activeEndMs = computeExactEndWallMs(t.startHour, t.startMinute, t.endHour, t.endMinute)
+                            saveStbTimersWithCtx(appCtx)
+                            updateRecWakeLock(appCtx)
 
+                            repository.isRecordingOrTimerBusy = true
                             try {
                                 // 1. Auto wake ONLY if STB is actually in standby, then allow USB/tuner time to boot
                                 if (t.autoWake && repository.isConnected.value) {
@@ -1298,7 +1362,7 @@ class RecordFragment : Fragment() {
 
                                 withContext(Dispatchers.Main) {
                                     val startMsg = I18n.f("ضبط زمان‌بندی‌شده شبکه {0} بر روی حافظه فلش رسیور آغاز شد.", t.channelName)
-                                    if (!com.gmscreen.accessible.GMScreenApplication.instance.isAppInForeground) {
+                                    if (!GMScreenApplication.instance.isAppInForeground) {
                                         TtsHelper.speak(startMsg)
                                     }
                                     com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(true, t.channelName)
@@ -1312,15 +1376,26 @@ class RecordFragment : Fragment() {
                                 }
                             } catch (e: Exception) {
                                 Log.e("RecordFragment", "Error starting scheduled STB recording", e)
+                            } finally {
+                                repository.isRecordingOrTimerBusy = false
                             }
                         }
 
-                        // Check End:
-                        if (t.isRecordingActive && t.endHour == curH && t.endMinute == curM && !t.isFinished) {
+                        // Check End (exact wall-clock check so Doze never misses endMinute):
+                        val fallbackEndMs = if (t.activeEndMs > 0L) t.activeEndMs else computeExactEndWallMs(t.startHour, t.startMinute, t.endHour, t.endMinute)
+                        val shouldStopByClock = if (t.activeEndMs > 0L) {
+                            nowMs >= fallbackEndMs
+                        } else {
+                            (curH == t.endHour && curM == t.endMinute)
+                        }
+                        if (t.isRecordingActive && !t.isFinished && shouldStopByClock) {
                             t.isFinished = true
                             t.isRecordingActive = false
-                            saveStbTimers()
+                            t.activeEndMs = 0L
+                            saveStbTimersWithCtx(appCtx)
+                            updateRecWakeLock(appCtx)
 
+                            repository.isRecordingOrTimerBusy = true
                             try {
                                 // 1. Send STOP -> 800ms -> OK -> 500ms -> EXIT
                                 repository.sendRcuKey(RcuKey.STOP)
@@ -1331,7 +1406,7 @@ class RecordFragment : Fragment() {
 
                                 withContext(Dispatchers.Main) {
                                     val endMsg = I18n.f("ضبط زمان‌بندی‌شده شبکه {0} بر روی حافظه فلش به پایان رسید.", t.channelName)
-                                    if (!com.gmscreen.accessible.GMScreenApplication.instance.isAppInForeground) {
+                                    if (!GMScreenApplication.instance.isAppInForeground) {
                                         TtsHelper.speak(endMsg)
                                     }
                                     com.gmscreen.accessible.service.GMScreenBackgroundService.notifyStbRecordingState(false, "")
@@ -1347,12 +1422,12 @@ class RecordFragment : Fragment() {
 
                                 // 2. Auto poweroff STB ONLY if currently ON
                                 if (t.autoPowerOff && repository.isConnected.value) {
-                                    kotlinx.coroutines.delay(3000)
+                                    kotlinx.coroutines.delay(2500)
                                     if (repository.isStbPowerOn()) {
                                         repository.togglePowerWithState()
                                         withContext(Dispatchers.Main) {
                                             val pMsg = I18n.t("رسیور پس از اتمام ضبط به حالت آماده‌به‌کار خاموش شد.")
-                                            if (!com.gmscreen.accessible.GMScreenApplication.instance.isAppInForeground) {
+                                            if (!GMScreenApplication.instance.isAppInForeground) {
                                                 TtsHelper.speak(pMsg)
                                             }
                                             val frag = activeFragmentRef?.get()
@@ -1364,6 +1439,8 @@ class RecordFragment : Fragment() {
                                 }
                             } catch (e: Exception) {
                                 Log.e("RecordFragment", "Error stopping scheduled STB recording", e)
+                            } finally {
+                                repository.isRecordingOrTimerBusy = false
                             }
 
                             // 3. Auto delete if enabled
@@ -1374,15 +1451,16 @@ class RecordFragment : Fragment() {
                     }
 
                     if (toDelete.isNotEmpty()) {
-                        stbTimers.removeAll(toDelete)
-                        saveStbTimers()
+                        stbTimers.removeAll(toDelete.toSet())
+                        saveStbTimersWithCtx(appCtx)
                         withContext(Dispatchers.Main) {
                             activeFragmentRef?.get()?.let { if (it.isAdded) it.renderStbTimers() }
                         }
                     }
                 } catch (_: Exception) {}
 
-                kotlinx.coroutines.delay(5000) // check every 5 seconds
+                val anyActive = stbTimers.any { it.isRecordingActive }
+                kotlinx.coroutines.delay(if (anyActive) 1500L else 2500L)
             }
         }
     }
@@ -1758,15 +1836,13 @@ class RecordFragment : Fragment() {
     }
 
     private fun savePhoneTimers() {
-        val file = File(StorageManager.getRecordingsDir(requireContext()), "scheduled_timers.json")
-        try {
-            val json = Gson().toJson(phoneTimers)
-            file.writeText(json, Charsets.UTF_8)
-        } catch (_: Exception) {}
+        val ctx = context ?: GMScreenApplication.instance.applicationContext
+        savePhoneTimersWithCtx(ctx)
     }
 
     private fun loadPhoneTimers() {
-        val file = File(StorageManager.getRecordingsDir(requireContext()), "scheduled_timers.json")
+        val ctx = context ?: return
+        val file = File(StorageManager.getRecordingsDir(ctx), "scheduled_timers.json")
         if (file.exists()) {
             try {
                 val json = file.readText(Charsets.UTF_8)
@@ -1784,9 +1860,11 @@ class RecordFragment : Fragment() {
         if (isPhoneWatcherRunning) return
         isPhoneWatcherRunning = true
         watcherScope.launch {
+            val appCtx = GMScreenApplication.instance.applicationContext
             while (true) {
                 try {
                     val cal = Calendar.getInstance()
+                    val nowMs = cal.timeInMillis
                     val curH = cal.get(Calendar.HOUR_OF_DAY)
                     val curM = cal.get(Calendar.MINUTE)
                     val curY = cal.get(Calendar.YEAR)
@@ -1801,39 +1879,47 @@ class RecordFragment : Fragment() {
                             // User stopped recording manually before timer ended -> cancel scheduled auto-stop/poweroff
                             activePhoneTimer = null
                             activePhoneTimerEndMs = 0L
-                        } else if (System.currentTimeMillis() >= activePhoneTimerEndMs) {
+                            updateRecWakeLock(appCtx)
+                        } else if (nowMs >= activePhoneTimerEndMs) {
                             activePhoneTimer = null
                             activePhoneTimerEndMs = 0L
-                            com.gmscreen.accessible.player.StreamRecorderManager.stopRecording()
-                            // Allow SAT>IP TEARDOWN to finish cleanly before touching STB power
-                            kotlinx.coroutines.delay(800)
+                            updateRecWakeLock(appCtx)
 
-                            val endMsg = I18n.f("ضبط زمان‌بندی‌شده {0} در گوشی به پایان رسید", activeTimer.channelName)
-                            withContext(Dispatchers.Main) {
-                                if (!com.gmscreen.accessible.GMScreenApplication.instance.isAppInForeground) {
-                                    TtsHelper.speak(endMsg)
-                                }
-                                val frag = activeFragmentRef?.get()
-                                if (frag != null && frag.isAdded) {
-                                    frag.syncPhoneRecordingUi()
-                                    AccessibilityHelper.announce(frag.txtInstantRecStatus, endMsg)
-                                }
-                            }
+                            repository.isRecordingOrTimerBusy = true
+                            try {
+                                com.gmscreen.accessible.player.StreamRecorderManager.stopRecording()
+                                // Allow SAT>IP TEARDOWN to finish cleanly before touching STB power
+                                kotlinx.coroutines.delay(900)
 
-                            if (activeTimer.autoPowerOff && repository.isConnected.value) {
-                                try {
-                                    if (repository.isStbPowerOn()) {
-                                        repository.togglePowerWithState()
-                                    }
-                                } catch (_: Exception) {}
-                            }
-
-                            if (activeTimer.autoDelete && activeTimer.repeatMode == 0) {
-                                phoneTimers.remove(activeTimer)
-                                savePhoneTimers()
+                                val endMsg = I18n.f("ضبط زمان‌بندی‌شده {0} در گوشی به پایان رسید", activeTimer.channelName)
                                 withContext(Dispatchers.Main) {
-                                    activeFragmentRef?.get()?.let { if (it.isAdded) it.renderPhoneTimers() }
+                                    if (!GMScreenApplication.instance.isAppInForeground) {
+                                        TtsHelper.speak(endMsg)
+                                    }
+                                    val frag = activeFragmentRef?.get()
+                                    if (frag != null && frag.isAdded) {
+                                        frag.syncPhoneRecordingUi()
+                                        AccessibilityHelper.announce(frag.txtInstantRecStatus, endMsg)
+                                    }
                                 }
+
+                                if (activeTimer.autoPowerOff && repository.isConnected.value) {
+                                    try {
+                                        if (repository.isStbPowerOn()) {
+                                            repository.togglePowerWithState()
+                                        }
+                                    } catch (_: Exception) {}
+                                }
+
+                                if (activeTimer.autoDelete && activeTimer.repeatMode == 0) {
+                                    phoneTimers.remove(activeTimer)
+                                    savePhoneTimersWithCtx(appCtx)
+                                    withContext(Dispatchers.Main) {
+                                        activeFragmentRef?.get()?.let { if (it.isAdded) it.renderPhoneTimers() }
+                                    }
+                                }
+                            } finally {
+                                repository.isRecordingOrTimerBusy = false
                             }
                         }
                     }
@@ -1845,63 +1931,68 @@ class RecordFragment : Fragment() {
                         if (dateOk && canRun && t.startHour == curH && t.startMinute == curM) {
                             t.isTriggered = true
                             t.lastTriggeredDate = todayStr
-                            savePhoneTimers()
+                            savePhoneTimersWithCtx(appCtx)
 
                             val ip = repository.connectedIp.value
                             if (ip.isBlank() || !repository.isConnected.value) {
                                 continue
                             }
 
-                            // Auto wake ONLY if STB is actually in standby, then wait for boot/tuner readiness
-                            if (t.autoWake && repository.isConnected.value) {
-                                try {
-                                    if (!repository.isStbPowerOn()) {
-                                        repository.togglePowerWithState()
-                                        kotlinx.coroutines.delay(5500)
-                                    }
-                                } catch (_: Exception) {}
-                            }
+                            repository.isRecordingOrTimerBusy = true
+                            try {
+                                // Auto wake ONLY if STB is actually in standby, then wait for boot/tuner readiness
+                                if (t.autoWake && repository.isConnected.value) {
+                                    try {
+                                        if (!repository.isStbPowerOn()) {
+                                            repository.togglePowerWithState()
+                                            kotlinx.coroutines.delay(5500)
+                                        }
+                                    } catch (_: Exception) {}
+                                }
 
-                            val ch = repository.channels.value.find { it.serviceId == t.channelId }
-                                ?: repository.currentChannel.value
-                                ?: continue
+                                val ch = repository.channels.value.find { it.serviceId == t.channelId }
+                                    ?: repository.currentChannel.value
+                                    ?: continue
 
-                            if (repository.currentChannel.value?.serviceId != ch.serviceId) {
-                                repository.switchChannel(ch)
-                                kotlinx.coroutines.delay(2000)
-                            }
+                                if (repository.currentChannel.value?.serviceId != ch.serviceId) {
+                                    repository.switchChannel(ch)
+                                    kotlinx.coroutines.delay(2000)
+                                }
 
-                            val appCtx = GMScreenApplication.instance.applicationContext
-                            val startedFile = com.gmscreen.accessible.player.StreamRecorderManager.startRecording(
-                                appCtx,
-                                repository.client,
-                                ip,
-                                ch,
-                                isAudioOnly = t.isAudioOnly || ch.isRadio
-                            )
+                                val startedFile = com.gmscreen.accessible.player.StreamRecorderManager.startRecording(
+                                    appCtx,
+                                    repository.client,
+                                    ip,
+                                    ch,
+                                    isAudioOnly = t.isAudioOnly || ch.isRadio
+                                )
 
-                            if (startedFile != null) {
-                                activePhoneTimer = t
-                                activePhoneTimerEndMs = System.currentTimeMillis() + (t.durationMinutes.coerceAtLeast(1) * 60_000L)
-                                val startMsg = I18n.f("زمان‌بندی ضبط {0} در گوشی آغاز شد", t.channelName)
-                                withContext(Dispatchers.Main) {
-                                    if (!com.gmscreen.accessible.GMScreenApplication.instance.isAppInForeground) {
-                                        TtsHelper.speak(startMsg)
-                                    }
-                                    val frag = activeFragmentRef?.get()
-                                    if (frag != null && frag.isAdded) {
-                                        frag.isScheduledPhoneRecordingActive = true
-                                        frag.syncPhoneRecordingUi()
-                                        AccessibilityHelper.announce(frag.txtInstantRecStatus, startMsg)
+                                if (startedFile != null) {
+                                    activePhoneTimer = t
+                                    activePhoneTimerEndMs = computeExactEndWallMs(t.startHour, t.startMinute, t.endHour, t.endMinute)
+                                    updateRecWakeLock(appCtx)
+                                    val startMsg = I18n.f("زمان‌بندی ضبط {0} در گوشی آغاز شد", t.channelName)
+                                    withContext(Dispatchers.Main) {
+                                        if (!GMScreenApplication.instance.isAppInForeground) {
+                                            TtsHelper.speak(startMsg)
+                                        }
+                                        val frag = activeFragmentRef?.get()
+                                        if (frag != null && frag.isAdded) {
+                                            frag.isScheduledPhoneRecordingActive = true
+                                            frag.syncPhoneRecordingUi()
+                                            AccessibilityHelper.announce(frag.txtInstantRecStatus, startMsg)
+                                        }
                                     }
                                 }
+                            } finally {
+                                repository.isRecordingOrTimerBusy = false
                             }
                         }
                     }
                 } catch (e: Exception) {
                     Log.e("RecordFragment", "Phone timer watcher error", e)
                 }
-                kotlinx.coroutines.delay(5000)
+                kotlinx.coroutines.delay(if (activePhoneTimer != null) 1000L else 2500L)
             }
         }
     }
