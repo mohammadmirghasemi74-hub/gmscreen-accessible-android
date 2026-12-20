@@ -476,22 +476,6 @@ class RecordFragment : Fragment() {
                 }
             }
         }
-        dialog.setOnShowListener {
-            val targetIdx = filteredChannels.indexOfFirst { it.serviceId == jumpTargetChannel.serviceId }
-                .let { if (it >= 0) it else filteredChannels.indexOfFirst { ch -> ch.serviceId == currentChannel.serviceId } }
-            if (targetIdx >= 0) {
-                layoutManager.scrollToPositionWithOffset(targetIdx, 0)
-                val targetCh = filteredChannels[targetIdx]
-                val announceMsg = I18n.f("کانال جاری: {0}", targetCh.serviceName)
-                recyclerView.post {
-                    recyclerView.findViewHolderForAdapterPosition(targetIdx)?.itemView?.let { row ->
-                        row.requestFocus()
-                        row.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED)
-                    }
-                    AccessibilityHelper.announce(recyclerView, announceMsg)
-                }
-            }
-        }
 
         dialog.show()
     }
@@ -519,22 +503,6 @@ class RecordFragment : Fragment() {
                 lv.post {
                     lv.setItemChecked(selectedIdx, true)
                     lv.setSelection(selectedIdx)
-                }
-            }
-        }
-        dialog.setOnShowListener {
-            val targetIdx = filteredChannels.indexOfFirst { it.serviceId == jumpTargetChannel.serviceId }
-                .let { if (it >= 0) it else filteredChannels.indexOfFirst { ch -> ch.serviceId == currentChannel.serviceId } }
-            if (targetIdx >= 0) {
-                layoutManager.scrollToPositionWithOffset(targetIdx, 0)
-                val targetCh = filteredChannels[targetIdx]
-                val announceMsg = I18n.f("کانال جاری: {0}", targetCh.serviceName)
-                recyclerView.post {
-                    recyclerView.findViewHolderForAdapterPosition(targetIdx)?.itemView?.let { row ->
-                        row.requestFocus()
-                        row.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED)
-                    }
-                    AccessibilityHelper.announce(recyclerView, announceMsg)
                 }
             }
         }
