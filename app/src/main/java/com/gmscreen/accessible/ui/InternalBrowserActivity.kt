@@ -48,16 +48,7 @@ class InternalBrowserActivity : AppCompatActivity() {
     }
 
     private fun applyRotationPolicy() {
-        val sysAutoRotate = try {
-            android.provider.Settings.System.getInt(contentResolver, android.provider.Settings.System.ACCELEROMETER_ROTATION, 0) == 1
-        } catch (_: Exception) {
-            false
-        }
-        val target = if (sysAutoRotate) {
-            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        } else {
-            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
+        val target = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         if (requestedOrientation != target) {
             requestedOrientation = target
         }

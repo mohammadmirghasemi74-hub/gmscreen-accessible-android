@@ -70,16 +70,7 @@ class MainActivity : AppCompatActivity() {
     private var autoRotateObserver: android.database.ContentObserver? = null
 
     private fun applyRotationPolicy() {
-        val sysAutoRotate = try {
-            Settings.System.getInt(contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
-        } catch (_: Exception) {
-            false
-        }
-        val targetOrientation = if (sysAutoRotate) {
-            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        } else {
-            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
+        val targetOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         if (requestedOrientation != targetOrientation) {
             requestedOrientation = targetOrientation
         }

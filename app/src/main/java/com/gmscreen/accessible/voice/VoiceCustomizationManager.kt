@@ -93,7 +93,10 @@ object VoiceCustomizationManager {
         VoiceAction("open_settings", "ابزارهای هوشمند", "ورود به بخش تنظیمات", listOf("تنظیمات", "تنظیمات برنامه", "بخش تنظیمات")),
         VoiceAction("open_manual", "ابزارهای هوشمند", "کتابچه راهنمای جامع کاربری", listOf("کتابچه راهنما", "راهنمای نرم افزار", "راهنمای کاربری")),
         VoiceAction("open_voice_help", "ابزارهای هوشمند", "راهنمای فرامین صوتی", listOf("راهنمای صوتی", "فرامین صوتی", "دستورات صوتی")),
-        VoiceAction("open_stb_info", "ابزارهای هوشمند", "مشخصات سخت‌افزاری و مدل رسیور", listOf("مشخصات رسیور", "اطلاعات دستگاه", "مدل رسیور"))
+        VoiceAction("open_stb_info", "ابزارهای هوشمند", "مشخصات سخت‌افزاری و مدل رسیور", listOf("مشخصات رسیور", "اطلاعات دستگاه", "مدل رسیور")),
+        VoiceAction("lang_fa", "ابزارهای هوشمند", "تغییر زبان برنامه به فارسی", listOf("زبان برنامه فارسی", "زبان فارسی", "تغییر زبان به فارسی")),
+        VoiceAction("lang_en", "ابزارهای هوشمند", "تغییر زبان برنامه به انگلیسی", listOf("زبان برنامه انگلیسی", "زبان انگلیسی", "تغییر زبان به انگلیسی")),
+        VoiceAction("lang_ar", "ابزارهای هوشمند", "تغییر زبان برنامه به عربی", listOf("زبان برنامه عربی", "زبان عربی", "تغییر زبان به عربی"))
     )
 
     val DEFAULT_ACTIONS_EN = listOf(
@@ -157,7 +160,10 @@ object VoiceCustomizationManager {
         VoiceAction("open_settings", "Smart Tools & App", "Open Settings", listOf("open settings", "settings")),
         VoiceAction("open_manual", "Smart Tools & App", "Open User Manual", listOf("user manual", "open help", "help manual")),
         VoiceAction("open_voice_help", "Smart Tools & App", "Open Voice Commands Guide", listOf("voice guide", "voice help")),
-        VoiceAction("open_stb_info", "Smart Tools & App", "Receiver Hardware Info", listOf("receiver info", "stb info", "hardware info"))
+        VoiceAction("open_stb_info", "Smart Tools & App", "Receiver Hardware Info", listOf("receiver info", "stb info", "hardware info")),
+        VoiceAction("lang_fa", "Smart Tools & App", "Switch App Language to Persian", listOf("persian language", "switch to persian", "farsi language")),
+        VoiceAction("lang_en", "Smart Tools & App", "Switch App Language to English", listOf("english language", "switch to english")),
+        VoiceAction("lang_ar", "Smart Tools & App", "Switch App Language to Arabic", listOf("arabic language", "switch to arabic"))
     )
 
     val DEFAULT_ACTIONS_AR = listOf(
@@ -221,7 +227,10 @@ object VoiceCustomizationManager {
         VoiceAction("open_settings", "أدوات ذكية", "فتح الإعدادات", listOf("الإعدادات", "افتح الإعدادات")),
         VoiceAction("open_manual", "أدوات ذكية", "دليل الاستخدام الشامل", listOf("دليل الاستخدام", "المساعدة")),
         VoiceAction("open_voice_help", "أدوات ذكية", "دليل الأوامر الصوتية", listOf("دليل الصوت", "قائمة الأوامر الصوتية")),
-        VoiceAction("open_stb_info", "أدوات ذكية", "معلومات ومواصفات الرسيفر", listOf("معلومات الرسيفر", "طراز الرسيفر"))
+        VoiceAction("open_stb_info", "أدوات ذكية", "معلومات ومواصفات الرسيفر", listOf("معلومات الرسيفر", "طراز الرسيفر")),
+        VoiceAction("lang_fa", "أدوات ذكية", "تغيير لغة التطبيق إلى الفارسية", listOf("اللغة الفارسية", "تغيير اللغة للفارسية")),
+        VoiceAction("lang_en", "أدوات ذكية", "تغيير لغة التطبيق إلى الإنجليزية", listOf("اللغة الإنجليزية", "تغيير اللغة للإنجليزية")),
+        VoiceAction("lang_ar", "أدوات ذكية", "تغيير لغة التطبيق إلى العربية", listOf("اللغة العربية", "تغيير اللغة للعربية"))
     )
 
     val DEFAULT_ACTIONS: List<VoiceAction>

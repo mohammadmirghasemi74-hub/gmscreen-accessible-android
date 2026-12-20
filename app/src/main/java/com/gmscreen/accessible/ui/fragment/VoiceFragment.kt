@@ -322,7 +322,7 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
             "status", "reset_counter", "open_manual", "open_voice_help",
             "minimize_app", "close_app", "stop_phone_rec", "open_rec", "stop_stream",
             "tab_connection", "tab_channels", "tab_remote", "tab_record", "tab_voice", "tab_settings", "tab_backup",
-            "open_settings", "open_stb_files", "search_channels"
+            "open_settings", "open_stb_files", "search_channels", "lang_fa", "lang_en", "lang_ar"
         )
         if (!localActions.contains(action) && !repository.isConnected.value) {
             val notConnMsg = I18n.t("رسیور متصل نیست. لطفاً ابتدا به رسیور متصل شوید.")
@@ -357,6 +357,26 @@ class VoiceFragment : Fragment(), VoiceController.VoiceListener {
             }
             "open_voice_help" -> {
                 InternalBrowserActivity.open(requireContext(), com.gmscreen.accessible.util.I18n.helpAsset("voice_help"), I18n.t("راهنمای کامل دستورات صوتی"))
+                return
+            }
+            "lang_fa", "lang_en", "lang_ar" -> {
+                val targetLang = when (action) {
+                    "lang_en" -> I18n.LANG_EN
+                    "lang_ar" -> I18n.LANG_AR
+                    else -> I18n.LANG_FA
+                }
+                val msg = when (targetLang) {
+                    I18n.LANG_EN -> "App language switched to English"
+                    I18n.LANG_AR -> "تم تغيير لغة التطبيق إلى العربية"
+                    else -> "زبان برنامه به فارسی تغییر یافت"
+                }
+                txtExecutionResult.visibility = View.VISIBLE
+                txtExecutionResult.text = msg
+                AccessibilityHelper.announce(txtExecutionResult, msg)
+                android.widget.Toast.makeText(requireContext(), msg, android.widget.Toast.LENGTH_SHORT).show()
+                appConfig.appLanguage = targetLang
+                com.gmscreen.accessible.voice.VoiceCustomizationManager.reloadForLanguage(requireContext())
+                I18n.setLanguageAndApply(activity, targetLang, 4)
                 return
             }
             "minimize_app" -> {

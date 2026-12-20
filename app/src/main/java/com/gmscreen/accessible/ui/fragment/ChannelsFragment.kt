@@ -1697,6 +1697,24 @@ class ChannelsFragment : Fragment() {
             "jump_last_channel" -> { btnJumpToLastChannel.performClick(); return }
             "filter_satellites" -> { showSatelliteSelectionDialog(); return }
             "open_rec" -> { com.gmscreen.accessible.util.RecordingsDialogHelper.showRecordingsDialog(requireContext(), btnBottomMic); return }
+            "lang_fa", "lang_en", "lang_ar" -> {
+                val targetLang = when (action) {
+                    "lang_en" -> I18n.LANG_EN
+                    "lang_ar" -> I18n.LANG_AR
+                    else -> I18n.LANG_FA
+                }
+                val msg = when (targetLang) {
+                    I18n.LANG_EN -> "App language switched to English"
+                    I18n.LANG_AR -> "تم تغيير لغة التطبيق إلى العربية"
+                    else -> "زبان برنامه به فارسی تغییر یافت"
+                }
+                AccessibilityHelper.announce(btnBottomMic, msg)
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                appConfig.appLanguage = targetLang
+                com.gmscreen.accessible.voice.VoiceCustomizationManager.reloadForLanguage(requireContext())
+                I18n.setLanguageAndApply(activity, targetLang, 1)
+                return
+            }
         }
 
         val (keyCode, desc) = when (action) {

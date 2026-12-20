@@ -36,14 +36,18 @@ object ChannelMatcher {
     )
 
     private val FA_NUM_WORDS = mapOf(
-        "صفر" to 0, "یک" to 1, "یکمی" to 1, "اول" to 1, "اولین" to 1,
-        "دو" to 2, "دومی" to 2, "دوم" to 2, "سه" to 3, "سوم" to 3,
-        "چهار" to 4, "چهارم" to 4, "پنج" to 5, "پنجم" to 5,
-        "شش" to 6, "شیش" to 6, "ششم" to 6, "هفت" to 7, "هفتم" to 7,
+        "صفر" to 0, "یک" to 1, "یکم" to 1, "یکمی" to 1, "اول" to 1, "اولین" to 1,
+        "دو" to 2, "دومی" to 2, "دوم" to 2, "سه" to 3, "سوم" to 3, "سومی" to 3,
+        "چهار" to 4, "چهارم" to 4, "چهارمی" to 4, "پنج" to 5, "پنجم" to 5, "پنجمی" to 5,
+        "شش" to 6, "شیش" to 6, "ششم" to 6, "شیشم" to 6, "هفت" to 7, "هفتم" to 7,
         "هشت" to 8, "هشتم" to 8, "نه" to 9, "نهم" to 9, "ده" to 10, "دهم" to 10,
-        "یازده" to 11, "دوازده" to 12, "سیزده" to 13, "چهارده" to 14, "پانزده" to 15, "پونزده" to 15,
-        "شانزده" to 16, "شونزده" to 16, "هفده" to 17, "هیجده" to 18, "هجده" to 18, "نوزده" to 19,
-        "بیست" to 20, "سی" to 30, "چهل" to 40, "پنجاه" to 50, "شصت" to 60,
+        "یازده" to 11, "یازدهم" to 11, "دوازده" to 12, "دوازدهم" to 12,
+        "سیزده" to 13, "سیزدهم" to 13, "چهارده" to 14, "چهاردهم" to 14,
+        "پانزده" to 15, "پونزده" to 15, "پانزدهم" to 15, "پونزدهم" to 15,
+        "شانزده" to 16, "شونزده" to 16, "شانزدهم" to 16, "شونزدهم" to 16,
+        "هفده" to 17, "هفدهم" to 17, "هیجده" to 18, "هجده" to 18, "هیجدهم" to 18, "هجدهم" to 18,
+        "نوزده" to 19, "نوزدهم" to 19,
+        "بیست" to 20, "بیستم" to 20, "سی" to 30, "چهل" to 40, "چهلم" to 40, "پنجاه" to 50, "شصت" to 60,
         "هفتاد" to 70, "هشتاد" to 80, "نود" to 90,
         "صد" to 100, "دویست" to 200, "سیصد" to 300, "چهارصد" to 400, "پانصد" to 500,
         "ششصد" to 600, "هفتصد" to 700, "هشتصد" to 800, "نهصد" to 900, "هزار" to 1000
@@ -77,19 +81,28 @@ object ChannelMatcher {
         "کمدی" to "comedy", "بالیوود" to "bollywood", "اکشن" to "action", "روبیکس" to "rubix",
         "ریور" to "river", "اونیکس" to "onyx", "میفا" to "mifa", "پلاس" to "plus",
         "پرشیانا ست میکس" to "persiana setmix", "پرشیانا ستمیکس" to "persiana setmix",
+        "پرشیانا ست مکس" to "persiana setmix", "پرشیانا سه میکس" to "persiana setmix",
+        "پرشیانا سمیکس" to "persiana setmix", "پرشین ست میکس" to "persiana setmix",
+        "برشیانا ست میکس" to "persiana setmix", "فریشیانا ست میکس" to "persiana setmix",
         "پرشیانا سینما" to "persiana cinema", "پرشیانا رپ" to "persiana rap",
         "پرشیانا کمدی" to "persiana comedy", "پرشیانا فمیلی" to "persiana family",
         "پرشیانا جونیور" to "persiana junior kids", "پرشیانا نوستالژی" to "persiana nostalgia",
         "پرشیانا ساینس" to "persiana science", "پرشیانا کره" to "persiana korea",
-        "پرشیانا ورزش" to "persiana sports", "پرشیانا" to "persiana", "ست میکس" to "setmix",
-        "ست مکس" to "setmix", "ست میک" to "setmix", "ستمیکس" to "setmix",
+        "پرشیانا ورزش" to "persiana sports", "پرشیانا" to "persiana", "فریشیانا" to "persiana",
+        "ست میکس" to "setmix", "ست مکس" to "setmix", "ست میک" to "setmix", "ستمیکس" to "setmix",
+        "سه میکس" to "setmix", "سمیکس" to "setmix", "سیت میکس" to "setmix",
+        "شمشاد" to "shamshad", "پویا" to "pooya pouya",
         "ورزش" to "varzesh sport sports", "اسپورت" to "sport sports varzesh", "رادیو" to "radio",
         "امید دانا" to "omid dana", "امیددانا" to "omid dana", "امید دانه" to "omid dana",
         "اومید دانا" to "omid dana", "اومید دانه" to "omid dana",
         "عمید دانا" to "omid dana", "عمید دانه" to "omid dana",
         "دانا" to "dana", "دانه" to "dana", "امید" to "omid", "اومید" to "omid", "عمید" to "omid",
-        "ایران اینترنشنال" to "iran international intl", "ایران" to "iran",
-        "اینترنشنال" to "international intl", "انترناشونال" to "international intl", "انترناشنال" to "international intl",
+        "ایران اینترنشنال" to "iran international intl", "ایران اینتر نشنال" to "iran international intl",
+        "ایران اینترناشونال" to "iran international intl", "ایران انترنشنال" to "iran international intl",
+        "ایران انتر نشنال" to "iran international intl", "ایران" to "iran",
+        "اینترنشنال" to "international intl", "اینتر نشنال" to "international intl",
+        "اینترناشونال" to "international intl", "انتر نشنال" to "international intl",
+        "انترناشونال" to "international intl", "انترناشنال" to "international intl",
         "موزیک" to "music", "خبر" to "khabar irinn news", "نسیم" to "nasim",
         "آی فیلم" to "ifilm", "ای فیلم" to "ifilm", "آیفیلم" to "ifilm",
         "منوتو" to "manoto", "من و تو" to "manoto", "منو تو" to "manoto",
@@ -115,9 +128,9 @@ object ChannelMatcher {
     private val REGEX_NUM_1_5 = Regex("\\b(\\d{1,5})\\b")
     private val REGEX_PREFIX_EN = Regex("^(?:go\\s+to\\s+channel\\s+|go\\s+to\\s+|switch\\s+to\\s+channel\\s+|switch\\s+to\\s+|open\\s+channel\\s+|open\\s+|play\\s+channel\\s+|channel\\s+|chanell\\s+|ch\\s+)+")
     private val REGEX_PREFIX_AR = Regex("^(?:انتقل\\s+(?:الى|على)\\s+|حول\\s+(?:الى|على)\\s+|افتح\\s+(?:لی\\s+)?|شغل\\s+(?:لی\\s+)?|حط\\s+(?:على\\s+)?|روح\\s+(?:على|الى)\\s+|من\\s+فضلك\\s+|لو\\s+سمحت\\s+|(?:ال)?قنا[هت]\\s+|(?:ال)?محط[هت]\\s+)+")
-    private val REGEX_PREFIX_FA = Regex("^(?:برو\\s*به\\s*|برو\\s*روی\\s*|بزن\\s*روی\\s*|بزن\\s*به\\s*|بزار\\s*روی\\s*|بگذار\\s*روی\\s*|بذار\\s*روی\\s*|لطفا\\s*|کانال\\s+|شبکه\\s+)+")
+    private val REGEX_PREFIX_FA = Regex("^(?:برو\\s*به\\s*|برو\\s*روی\\s*|برو\\s+|بزن\\s*روی\\s*|بزن\\s*به\\s*|بزن\\s+|بزار\\s*روی\\s*|بگذار\\s*روی\\s*|بذار\\s*روی\\s*|بزار\\s+|بذار\\s+|لطفا\\s+|کانال\\s+|شبکه\\s+|شماره\\s+)+")
     private val REGEX_SUFFIX_FA = Regex("\\s+(?:رو\\s*بیار|بیار|رو\\s*باز\\s*کن|باز\\s*کن|رو\\s*پخش\\s*کن|پخش\\s*کن|بزار|بذار)$")
-    private val REGEX_EXPLICIT_NUM_PREFIX = Regex("^(?:go\\s+to\\s+channel|channel|chanell|ch|کانال|شبکه|شماره|رقم|قناه|القناه|قنات|القنات)\\b")
+    private val REGEX_EXPLICIT_NUM_PREFIX = Regex("^(?:go\\s+to\\s+channel|channel|chanell|ch|برو\\s+کانال|برو\\s+شبکه|برو\\s+به\\s+کانال|کانال|شبکه|شماره|رقم|قناه|القناه|قنات|القنات)\\b")
 
     private val WORDS_MAP_COMPILED: List<Pair<Regex, String>> by lazy {
         WORDS_MAP.map { (srcWord, engVal) ->
@@ -353,6 +366,11 @@ object ChannelMatcher {
         val norm = normalizeText(query)
         if (norm.isBlank()) return null
 
+        // Cross-language app language switch commands work in any current UI language
+        if (norm.contains("زبان") && norm.contains("فارسی") || norm.contains("persian language") || norm.contains("switch to persian") || norm.contains("لغه فارس") || norm.contains("اللغه الفارس")) return "lang_fa"
+        if (norm.contains("زبان") && norm.contains("انگلیسی") || norm.contains("english language") || norm.contains("switch to english") || norm.contains("لغه انجليز") || norm.contains("اللغه الانجليز")) return "lang_en"
+        if (norm.contains("زبان") && norm.contains("عربی") || norm.contains("arabic language") || norm.contains("switch to arabic") || norm.contains("لغه عرب") || norm.contains("اللغه العرب")) return "lang_ar"
+
         return when (I18n.currentLang()) {
             I18n.LANG_EN -> matchVoiceActionEn(norm)
             I18n.LANG_AR -> matchVoiceActionAr(norm)
@@ -519,9 +537,23 @@ object ChannelMatcher {
         if (isPureNumericQuery || REGEX_EXPLICIT_NUM_PREFIX.containsMatchIn(rawNorm)) {
             val channelNum = parseChannelNumber(qClean)
             if (channelNum != null && channelNum > 0) {
-                val directCh = channels.find { it.channelNumber == channelNum || it.realChannelNum == channelNum }
-                if (directCh != null && (isPureNumericQuery || qClean.replace(Regex("[0-9\\s]+"), "").isBlank())) {
-                    return Pair(directCh, 50000)
+                val wantRadio = rawNorm.contains("رادیو") || rawNorm.contains("radio") || rawNorm.contains("راديو")
+                val matchesByNum = channels.filter { it.channelNumber == channelNum || it.realChannelNum == channelNum }
+                val directCh = matchesByNum.sortedBy { ch ->
+                    if (wantRadio) { if (ch.isRadio) 0 else 1 } else { if (ch.isRadio) 1 else 0 }
+                }.firstOrNull() ?: channels.getOrNull(channelNum - 1)
+                if (directCh != null) {
+                    val nonNumWords = qClean.split(" ").filter {
+                        it.isNotBlank() &&
+                        it !in listOf("and", "و", "شماره", "رقم", "کانال", "شبکه", "channel") &&
+                        it.toIntOrNull() == null &&
+                        it !in EN_NUM_WORDS &&
+                        it !in AR_NUM_WORDS_NORM &&
+                        it !in FA_NUM_WORDS_NORM
+                    }
+                    if (isPureNumericQuery || nonNumWords.isEmpty()) {
+                        return Pair(directCh, 50000)
+                    }
                 }
             }
         }
@@ -579,7 +611,7 @@ object ChannelMatcher {
                 var phHits = 0
                 val nPhon = meta.nPhon
                 for (qp in qPhonetic) {
-                    if (nPhon.any { it == qp || (qp.length >= 3 && it.contains(qp)) }) {
+                    if (nPhon.any { np -> np == qp || (qp.length >= 3 && np.length >= 3 && np.contains(qp)) }) {
                         score += 140
                         phHits++
                     }
@@ -589,7 +621,7 @@ object ChannelMatcher {
 
             if (matchedTokens == 0 && qSkel.length >= 3) {
                 val nSkel = meta.nSkel
-                if (nSkel.isNotEmpty() && (nSkel == qSkel || nSkel.contains(qSkel) || qSkel.contains(nSkel))) {
+                if (nSkel.length >= 3 && (nSkel == qSkel || ((nSkel.contains(qSkel) || qSkel.contains(nSkel)) && minOf(nSkel.length, qSkel.length) >= (maxOf(nSkel.length, qSkel.length) * 0.60).toInt()))) {
                     score += 360
                     matchedTokens = 1
                 }
@@ -668,7 +700,7 @@ object ChannelMatcher {
             }
 
             if (hasIntl) {
-                if (meta.hasIntl) score += 1500
+                if (meta.hasIntl) score += 3500 else score -= 4000
                 if (meta.hasIran) score += 500
             }
 
