@@ -186,6 +186,8 @@ class VoiceController(
         }
     }
 
+    fun isCurrentlyListening(): Boolean = isListening
+
     private fun speechLocaleTag(): String {
         return when (I18n.currentLang()) {
             I18n.LANG_EN -> "en-US"
