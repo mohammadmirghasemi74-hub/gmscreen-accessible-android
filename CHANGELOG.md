@@ -1,5 +1,14 @@
 # Changelog — GM Screen Accessible (Android)
 
+## [v2.5.6] - 2026-12-20
+- **Voice AI Precision & Language Switching:** Restored proven low-latency `SpeechRecognizer` core (no `BIASING_STRINGS` poisoning or premature cutoffs), upgraded `ChannelMatcher` with Persian ordinal channel number parsing, spaced multi-word channel aliases (`Persiana SetMix`, `Iran International`), and minimum phonetic skeleton ratios to prevent short names from stealing multi-word queries, and added voice commands to switch the app language live (`EN` / `AR` / `FA`).
+- **Portrait Lock for Main UI:** Locked `MainActivity` and `InternalBrowserActivity` cleanly to Portrait orientation to eliminate unwanted TalkBack portrait/landscape announcements when tilting the phone while keeping fullscreen landscape in `VideoPlayerActivity`.
+- **Precision Scheduled Recording & Hardware Power Sync (`v2.5.4`–`v2.5.5`):**
+  - Removed obsolete Section 4 (STB PVR file list & refresh button) from Recording Schedule (`RecordFragment`).
+  - Added auto-scroll + `Current Channel` announcement in the scheduler channel picker, and auto-jump to the selected hour/minute in time pickers.
+  - Replaced fragment-bound loops with shared singleton watchers, exact wall-clock start/stop deadlines (`WakeLock` protected), **18-second pre-wake & channel tune** before `:00` recording start, and real hardware `isStbPowerOn()` / `togglePowerWithState()` verification so standby auto-wake and auto-poweroff work reliably without STB hangs.
+  - Fixed socket contention (`checkTcpReachable` duplicate port-20000 probe removed, lightweight monitor polling while recording) and added fast non-blocking Exit cleanup (`forceDisconnectFast()`).
+
 ## [v2.5.3] - 2026-12-11
 - **Calibrated Receiver Volume Scale (`stbMaxVolume`, Default 25 Steps):** Added configurable receiver volume step ceiling (`25` default verified on MediaStar `MS-4030 PRO`, plus `30`, `32`, `35`, `50`, `100`, and Custom `5–200`) across Quick Access and Accessibility settings, complete with inline calibration tips and a direct **User Manual** button.
 - **FIFO Queued Volume Control & Zero Drift:** Replaced job cancellation with a sequential `Channel<VolumeCommand>` FIFO queue so rapid `+`/`-` taps, TalkBack swipes, `ACTION_SET_PROGRESS`, and manual SeekBar drags never drop key presses. Reaching `0` reliably sends `stbMaxVolume + 5` `VOL_DOWN` presses so `0 -> 1` always lands on the quietest level (`1`). Single volume presses from Remote/Voice tabs stay synchronized automatically.

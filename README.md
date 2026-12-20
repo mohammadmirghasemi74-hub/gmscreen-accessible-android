@@ -1,6 +1,6 @@
 <div align="center">
   <img src="app/src/main/res/drawable/studio_emblem.png" alt="GM Screen Studio Accessible for Android 3D Logo" width="128" height="128" />
-  <h1>GM Screen Studio Accessible for Android (v2.5.3)</h1>
+  <h1>GM Screen Studio Accessible for Android (v2.5.6)</h1>
   <p><strong>Universal Android Broadcast Studio for G-MScreen / ALi SAT&gt;IP Satellite Receivers — Crafted Equally for Sighted Users &amp; Blind / Low-Vision Screen-Reader Users</strong></p>
   <p><strong>Fully Native in English (Default) &bull; العربية (Arabic RTL) &bull; فارسی (Persian RTL) &bull; 3 Studio Visual Themes (Dark / Light / OLED)</strong></p>
   <p>
@@ -17,7 +17,7 @@
   </p>
 </div>
 
-[English](#-english) | [فارسی (`README.fa.md`)](README.fa.md) | [العربية (`README.ar.md`)](README.ar.md) | [Official Web Page](https://mohammadmirghasemi74-hub.github.io/gmscreen-accessible-android/) | [Download APK v2.5.3](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-android/releases/latest) | [Discussions](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-android/discussions) | [Privacy Policy](PRIVACY.md) | [Changelog](CHANGELOG.md) | [Windows Companion](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-windows)
+[English](#-english) | [فارسی (`README.fa.md`)](README.fa.md) | [العربية (`README.ar.md`)](README.ar.md) | [Official Web Page](https://mohammadmirghasemi74-hub.github.io/gmscreen-accessible-android/) | [Download APK v2.5.6](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-android/releases/latest) | [Discussions](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-android/discussions) | [Privacy Policy](PRIVACY.md) | [Changelog](CHANGELOG.md) | [Windows Companion](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-windows)
 
 ---
 
@@ -26,14 +26,14 @@
 
 **GM Screen Studio Accessible for Android** is a complete, redesigned, open-source Android client for **G-MScreen / ALi SAT&gt;IP satellite receivers** (`MediaStar`, `StarSat`, `Geant`, `Viark`, `Tiger`, `Zhennet`, `HiDevice`).
 
-Version **2.5.3** is built equally for **both communities**:
+Version **2.5.6** is built equally for **both communities**:
 - **For Sighted Users:** A modern Kotlin Broadcast Studio interface with custom 3D receiver hardware artwork, live connection telemetry pills, a Now-Playing Spotlight card, color-coded Remote Control, **true edge-to-edge Fullscreen Landscape live video** (`RESIZE_MODE_FILL` with 4-second auto-hiding corner controls), and **3 instant themes** (**Dark Studio**, **Daylight Light**, **Pure OLED Black**).
 - **For Blind &amp; Low-Vision Users:** Uncompromised **100% TalkBack &amp; Jieshuo first accessibility**—semantic descriptions everywhere, fixed-focus Remote Control (prevents focus jumps), non-focusable decorative headers, Bluetooth audio separation, and **individual show/hide toggles in Accessibility Settings** for every Channel Studio Dock button (`Play Video`, `Audio Stream`, `Record Video`, `Record Audio`, `EPG`, `Channel Info`, `Recordings`, `Refresh`, `Voice Mic`, `First/Last Channel`).
 - **Full Trilingual Experience (Zero-Drop Live Switch):** English (default on fresh install), **Arabic (`العربية`)** RTL, and **Persian (`فارسی`)** RTL—switching live in **General Settings** without dropping your active STB TCP session, stream, or channel list, backed by multi-locale TTS (`en-US`, `ar-SA`, `fa-IR`), trilingual HTML guides, and isolated **Voice AI**.
 
 ---
 
-### Visual Interface Showcase (v2.5.3)
+### Visual Interface Showcase (v2.5.6)
 
 | Smart STB Discovery &amp; Studio Header | Channels Spotlight &amp; Studio Dock |
 | :---: | :---: |
@@ -45,7 +45,7 @@ Version **2.5.3** is built equally for **both communities**:
 
 ---
 
-### Standout Capabilities (v2.5.3)
+### Standout Capabilities (v2.5.6)
 
 1. **Calibrated Receiver Volume Control (1-Step, 5%, 10% + Configurable Ceiling):**
    - **Configurable `stbMaxVolume` (`25` default for MediaStar `MS-4030 PRO`, plus `30`, `32`, `35`, `50`, `100`, or custom `5–200`):** Handles every ALi/G-MScreen model accurately, with inline step-finding instructions and a full calibration guide inside the **User Manual**.
@@ -54,10 +54,9 @@ Version **2.5.3** is built equally for **both communities**:
    - Respects the device's system rotation lock while letting sighted users choose **Portrait** (`RESIZE_MODE_FIT`) or **True Fullscreen Landscape** (`RESIZE_MODE_FILL`, edge-to-edge across display cutouts with 3s/4s auto-hiding `Close` &amp; `Record` buttons).
    - Continuous **background audio-only playback** (`WAKE_MODE_NETWORK`) with `MediaStyle` notification controls shown only when backgrounded.
 3. **Isolated Trilingual Voice AI (5,000+ Channels):**
-   - Separate voice command files, wake-words, custom channel aliases, and disabled-command lists per language (`EN` / `AR` / `FA`)—customizing one language never alters another.
-   - Pure-Kotlin phonetic fuzzy matching (**Double Metaphone** + Arabic/Persian skeleton normalization) with spoken channel numbers (`1–5000+`) and automatic channel list sync.
+   - Isolated per-language voice command storage (`EN` / `AR` / `FA`), pure-Kotlin phonetic fuzzy matching (**Double Metaphone** + Arabic/Persian skeleton normalization), spoken channel numbers (`1–5000+`), automatic channel list sync, and **voice-activated app language switching** ("Switch to English" / "زبان برنامه فارسی" / "اللغة العربية").
 4. **Triple Synchronized Recording &amp; Universal USB STB Backup:**
-   - Record on phone (**MP4** video / **AAC/MP3** audio) or trigger **STB USB flash recording** with live synchronized stateful buttons and compact notifications (`Stop` button + completion duration/size).
+   - Record on phone (**MP4** video / **AAC/MP3** audio) or trigger **STB USB flash recording** with synchronized stateful buttons, compact notifications (`Stop` button + duration/size), and **precision wall-clock scheduled recording timers** (with 18s pre-wake, `WakeLock`, smart current-channel/time auto-jump pickers, and verified hardware standby auto power-off).
    - Multi-brand USB `.sdx` hardware backup (MediaStar/StarSat ALi, StarSat Hyper/Geant Classic, Tiger Yellow Upload, GX/Mini, Universal/Sunplus) with automatic timed `EXIT` presses to return to live TV, plus M3U playlist builder and `DOCX` / `TXT` / `HTML` / `JSON` exports.
 
 ---
@@ -66,8 +65,8 @@ Version **2.5.3** is built equally for **both communities**:
 MediaStar (`MS-4030 PRO`, Forever/ALi series), StarSat, Geant, Viark, Tiger, Zhennet, HiDevice, and other **ALi / GX / Montage** satellite set-top boxes supporting **G-MScreen** (`TCP 20000`, `UDP 25860`, SAT&gt;IP `RTSP 554`).
 
 ### Download &amp; Install
-1. Open **[Latest Release (v2.5.3)](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-android/releases/latest)**.
-2. Download **`GMScreen_Accessible_v2.5.3.apk`** and install on Android `7.0+` (`minSdk 24`, `targetSdk 34`).
+1. Open **[Latest Release (v2.5.6)](https://github.com/mohammadmirghasemi74-hub/gmscreen-accessible-android/releases/latest)**.
+2. Download **`GMScreen_Accessible_v2.5.6.apk`** and install on Android `7.0+` (`minSdk 24`, `targetSdk 34`).
 
 ### Building from Source (Developers)
 - Built with Kotlin `1.9.22`, Android Gradle Plugin, `compileSdk 34`, Jetpack Media3 ExoPlayer, Material 3, and Google Play / AndroidX Accessibility APIs.
